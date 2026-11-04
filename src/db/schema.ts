@@ -116,6 +116,8 @@ export const sections = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     position: integer("position").notNull().default(0),
+    /** A paused section's notes stay readable but never come up for review or count as due. */
+    paused: boolean("paused").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("sections_user_idx").on(t.userId, t.position)],

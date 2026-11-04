@@ -2,6 +2,7 @@ import "server-only"
 import { and, count, desc, eq, gt, lte, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notes, reviews, sections, topics } from "@/db/schema"
+import { notInPausedSection } from "@/server/paused"
 import { topicPath } from "@/server/topic-path"
 
 /** A weak spot: reviewed, and forgotten more than once or FSRS rates it hard to remember. */
@@ -47,22 +48,22 @@ export async function activity(userId: string, timeZone: string, days = 26 * 7) 
   return { cells, streak, today, reviewedToday: byDay[today] ?? 0 }
 }
 
-/** Due now, and what's coming tomorrow. */
+/** Due now, and what's coming tomorrow. Paused sections don't count. */
 export async function dueSummary(userId: string) {
   const now = new Date()
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
   const [[due], [soon]] = await Promise.all([
-    db.select({ n: count() }).from(cards).where(and(eq(cards.userId, userId), lte(cards.due, now))),
+    db.select({ n: count() }).from(cards).where(and(eq(cards.userId, userId), lte(cards.due, now), notInPausedSection(cards.noteId))),
     db
       .select({ n: count() })
       .from(cards)
-      .where(and(eq(cards.userId, userId), gt(cards.due, now), lte(cards.due, tomorrow))),
+      .where(and(eq(cards.userId, userId), gt(cards.due, now), lte(cards.due, tomorrow), notInPausedSection(cards.noteId))),
   ])
   return { due: due.n, tomorrow: soon.n }
 }
 
 /**
- * Notes you keep forgetting: forgotten more than once, or FSRS rates them hard to remember.
+ * Notes you keep forgetting: forgotten more than once, or FSRS rates them hard to remember. Paused sections are left out.
  * `reason` is a short human explanation for the list.
  */
 export async function weakSpots(userId: string, limit = 20) {
@@ -82,7 +83,7 @@ export async function weakSpots(userId: string, limit = 20) {
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), isWeak))
+    .where(and(eq(cards.userId, userId), isWeak, eq(sections.paused, false)))
     .orderBy(desc(cards.lapses), desc(cards.difficulty))
     .limit(limit)
   return rows.map((r) => ({

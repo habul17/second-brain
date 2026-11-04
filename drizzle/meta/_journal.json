@@ -22,6 +22,13 @@
       "when": 1793043214027,
       "tag": "0002_smart_bloodstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793799576745,
+      "tag": "0003_volatile_plazm",
+      "breakpoints": true
     }
   ]
 }

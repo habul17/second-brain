@@ -123,8 +123,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                   <span className="truncate text-[1.02rem] font-bold">{s.name}</span>
                   <span className="text-[0.86rem] text-muted-foreground tabular-nums">{plural(s.noteCount, "note")}</span>
                 </span>
-                {s.dueCount > 0 && (
-                  <span className="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums">{s.dueCount} due</span>
+                {s.paused ? (
+                  <span className="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Paused</span>
+                ) : (
+                  s.dueCount > 0 && (
+                    <span className="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums">{s.dueCount} due</span>
+                  )
                 )}
                 <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" />
               </Link>

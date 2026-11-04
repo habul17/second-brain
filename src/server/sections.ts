@@ -2,6 +2,7 @@ import "server-only"
 import { and, asc, count, eq, lte, max, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notes, sections, settings, topics } from "@/db/schema"
+import { notInPausedSection } from "@/server/paused"
 
 export const STARTER_SECTIONS = ["Dev", "DSA", "AI"]
 
@@ -14,7 +15,7 @@ export async function listSections(userId: string) {
   return db.select().from(sections).where(eq(sections.userId, userId)).orderBy(asc(sections.position), asc(sections.createdAt))
 }
 
-/** Sections with how many topics and notes they hold and how many reviews are due. */
+/** Sections with how many topics and notes they hold and how many reviews are due (none while paused). */
 export async function listSectionsWithCounts(userId: string) {
   const now = new Date()
   const rows = await db
@@ -23,9 +24,10 @@ export async function listSectionsWithCounts(userId: string) {
       name: sections.name,
       position: sections.position,
       createdAt: sections.createdAt,
+      paused: sections.paused,
       topicCount: sql<number>`count(distinct ${topics.id})::int`,
       noteCount: sql<number>`count(distinct ${notes.id})::int`,
-      dueCount: sql<number>`count(distinct ${cards.noteId}) filter (where ${cards.due} <= ${now})::int`,
+      dueCount: sql<number>`count(distinct ${cards.noteId}) filter (where ${cards.due} <= ${now} and not ${sections.paused})::int`,
     })
     .from(sections)
     .leftJoin(topics, eq(topics.sectionId, sections.id))
@@ -55,6 +57,11 @@ export async function renameSection(userId: string, id: string, name: string) {
   await db.update(sections).set({ name }).where(and(eq(sections.id, id), eq(sections.userId, userId)))
 }
 
+/** Pausing keeps a section's notes out of reviews and due counts until it is resumed. */
+export async function setSectionPaused(userId: string, id: string, paused: boolean) {
+  await db.update(sections).set({ paused }).where(and(eq(sections.id, id), eq(sections.userId, userId)))
+}
+
 export async function deleteSection(userId: string, id: string) {
   await db.delete(sections).where(and(eq(sections.id, id), eq(sections.userId, userId)))
 }
@@ -72,7 +79,7 @@ export async function countDue(userId: string) {
   const [row] = await db
     .select({ value: count() })
     .from(cards)
-    .where(and(eq(cards.userId, userId), lte(cards.due, new Date())))
+    .where(and(eq(cards.userId, userId), lte(cards.due, new Date()), notInPausedSection(cards.noteId)))
   return row?.value ?? 0
 }
 

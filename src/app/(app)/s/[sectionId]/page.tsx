@@ -43,7 +43,7 @@ export default async function SectionPage({ params }: PageProps<"/s/[sectionId]"
           <h1 className="truncate text-[1.75rem] leading-tight font-bold tracking-tight">{section.name}</h1>
           <p className="text-[0.9rem] text-muted-foreground tabular-nums">
             {plural(notes.length, "note")}
-            {due > 0 && ` · ${due} due`}
+            {section.paused ? " · Reviews paused" : due > 0 && ` · ${due} due`}
           </p>
         </div>
         <div className="flex gap-2">

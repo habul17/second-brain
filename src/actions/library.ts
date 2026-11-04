@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { noteInput, type NoteInput } from "@/lib/note-input"
 import { createNote, deleteNote, moveNote, NoteError, updateNote } from "@/server/notes"
-import { createSection, deleteSection, renameSection, reorderSections } from "@/server/sections"
+import { createSection, deleteSection, renameSection, reorderSections, setSectionPaused } from "@/server/sections"
 import { requireUser } from "@/server/session"
 import { createTopic, deleteTopic, renameTopic } from "@/server/topics"
 
@@ -22,6 +22,12 @@ export async function createSectionAction(raw: string) {
 export async function renameSectionAction(sectionId: string, raw: string) {
   const user = await requireUser()
   await renameSection(user.id, id.parse(sectionId), name.parse(raw))
+  revalidatePath("/", "layout")
+}
+
+export async function setSectionPausedAction(sectionId: string, paused: boolean) {
+  const user = await requireUser()
+  await setSectionPaused(user.id, id.parse(sectionId), z.boolean().parse(paused))
   revalidatePath("/", "layout")
 }
 

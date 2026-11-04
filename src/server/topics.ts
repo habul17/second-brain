@@ -9,6 +9,7 @@ export class TopicError extends Error {}
 
 /**
  * Topics and subtopics, each with its notes (title, kind, and whether it is due or weak), for the folder tree.
+ * Nothing in a paused section shows as due.
  * One section, or every section when `sectionId` is left out (the note page's sidebar can switch between them).
  */
 export async function sectionTree(userId: string, sectionId?: string) {
@@ -25,11 +26,12 @@ export async function sectionTree(userId: string, sectionId?: string) {
         title: notes.title,
         kind: notes.kind,
         topicId: notes.topicId,
-        due: sql<boolean>`coalesce(${cards.due} <= now(), false)`,
+        due: sql<boolean>`coalesce(${cards.due} <= now(), false) and not ${sections.paused}`,
         weak: isWeak,
       })
       .from(notes)
       .innerJoin(topics, eq(topics.id, notes.topicId))
+      .innerJoin(sections, eq(sections.id, topics.sectionId))
       .leftJoin(cards, eq(cards.noteId, notes.id))
       .where(and(eq(notes.userId, userId), inSection))
       .orderBy(asc(notes.createdAt)),

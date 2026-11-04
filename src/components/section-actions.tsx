@@ -2,12 +2,13 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import {
   createTopicAction,
   deleteSectionAction,
   renameSectionAction,
   reorderSectionsAction,
+  setSectionPausedAction,
 } from "@/actions/library"
 import { NameDialog } from "@/components/name-dialog"
 import {
@@ -81,7 +82,7 @@ export function SectionMenu({
   topicCount,
   noteCount,
 }: {
-  section: { id: string; name: string }
+  section: { id: string; name: string; paused: boolean }
   /** Every section id, top to bottom, for moving this one. */
   order: string[]
   topicCount: number
@@ -96,6 +97,11 @@ export function SectionMenu({
     const next = [...order]
     ;[next[index], next[index + by]] = [next[index + by], next[index]]
     await reorderSectionsAction(next)
+    router.refresh()
+  }
+
+  async function setPaused(paused: boolean) {
+    await setSectionPausedAction(section.id, paused)
     router.refresh()
   }
 
@@ -119,6 +125,16 @@ export function SectionMenu({
           {index >= 0 && index < order.length - 1 && (
             <DropdownMenuItem onSelect={() => move(1)}>
               <ArrowDown /> Move later
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          {section.paused ? (
+            <DropdownMenuItem onSelect={() => setPaused(false)}>
+              <Play /> Resume reviews
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onSelect={() => setPaused(true)}>
+              <Pause /> Pause reviews
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />

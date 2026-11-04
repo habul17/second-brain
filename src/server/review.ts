@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, lte, ne } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notePatterns, notes, reviews, sections, topics, type QA, type ReviewMode } from "@/db/schema"
 import { previewDays, schedule, type ReviewRating } from "@/server/fsrs"
+import { notInPausedSection } from "@/server/paused"
 import { getSettings } from "@/server/settings"
 import { topicPath } from "@/server/topic-path"
 
@@ -37,7 +38,7 @@ export async function todayPlan(userId: string, dailyMinutes: number) {
     .select({ kind: notes.kind, timeLimitMin: notes.timeLimitMin })
     .from(cards)
     .innerJoin(notes, eq(notes.id, cards.noteId))
-    .where(and(eq(cards.userId, userId), lte(cards.due, new Date())))
+    .where(and(eq(cards.userId, userId), lte(cards.due, new Date()), notInPausedSection(cards.noteId)))
     .orderBy(...dueOrder)
     .limit(200)
   const { picked, minutes } = fitBudget(rows, dailyMinutes, (r) => minutesFor(r.kind, r.timeLimitMin))
@@ -56,7 +57,7 @@ function interleave<T extends { sectionId: string }>(items: T[]) {
 
 /**
  * Today's review: due notes (oldest first), mixed across sections, cut to the daily time budget.
- * Pass `noteIds` to review exactly those notes instead (mock interview, practice).
+ * Paused sections are left out. Pass `noteIds` to review exactly those notes instead (mock interview, practice).
  */
 export async function buildSession(userId: string, { noteIds }: { noteIds?: string[] } = {}) {
   const settings = await getSettings(userId)
@@ -67,7 +68,7 @@ export async function buildSession(userId: string, { noteIds }: { noteIds?: stri
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), noteIds ? inArray(cards.noteId, noteIds) : lte(cards.due, now)))
+    .where(and(eq(cards.userId, userId), noteIds ? inArray(cards.noteId, noteIds) : and(lte(cards.due, now), eq(sections.paused, false))))
     .orderBy(...dueOrder)
     .limit(200)
 
@@ -141,12 +142,18 @@ export async function recordReview(userId: string, r: ReviewResult) {
   return { due: next?.due ?? card.due }
 }
 
-/** Random notes for a mock interview. `problems` picks DSA problems; otherwise anything you can explain out loud. */
+/** Random notes for a mock interview, never from a paused section. `problems` picks DSA problems; otherwise anything you can explain out loud. */
 export async function mockPick(userId: string, count: number, { problems = false }: { problems?: boolean } = {}) {
   const rows = await db
     .select({ id: notes.id })
     .from(notes)
-    .where(and(eq(notes.userId, userId), problems ? eq(notes.kind, "problem") : and(ne(notes.kind, "problem"), ne(notes.sayIt, ""))))
+    .where(
+      and(
+        eq(notes.userId, userId),
+        problems ? eq(notes.kind, "problem") : and(ne(notes.kind, "problem"), ne(notes.sayIt, "")),
+        notInPausedSection(notes.id),
+      ),
+    )
   const ids = rows.map((r) => r.id)
   // Fisher–Yates shuffle.
   for (let i = ids.length - 1; i > 0; i--) {
