@@ -129,6 +129,19 @@ export interface ReviewResult {
   testsTotal: number | null
 }
 
+/** Every note due by `until` (default now), oldest first, never from a paused section. For Claude's live reviews. */
+export async function listDue(userId: string, until = new Date()) {
+  return db
+    .select({ id: notes.id, title: notes.title, kind: notes.kind, sectionName: sections.name, topicName: topicPath, due: cards.due, reps: cards.reps, lapses: cards.lapses })
+    .from(cards)
+    .innerJoin(notes, eq(notes.id, cards.noteId))
+    .innerJoin(topics, eq(topics.id, notes.topicId))
+    .innerJoin(sections, eq(sections.id, topics.sectionId))
+    .where(and(eq(cards.userId, userId), lte(cards.due, until), eq(sections.paused, false)))
+    .orderBy(...dueOrder)
+    .limit(500)
+}
+
 /** Saves one answer: logs it, and moves the note's next review with FSRS (practice doesn't move it). */
 export async function recordReview(userId: string, r: ReviewResult) {
   const [card] = await db.select().from(cards).where(and(eq(cards.noteId, r.noteId), eq(cards.userId, userId)))

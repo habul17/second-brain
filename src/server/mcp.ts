@@ -6,6 +6,7 @@ import { noteChanges, noteInput } from "@/lib/note-input"
 import { createNote, findNoteByTitle, getNote, moveNote, NoteError, toInput, updateNote } from "@/server/notes"
 import { searchNotes } from "@/server/search"
 import { countDue, findSectionByName, listSections } from "@/server/sections"
+import { listDue, recordReview } from "@/server/review"
 import { getSettings } from "@/server/settings"
 import { activity, dueSummary, weakSpots } from "@/server/stats"
 import { findOrCreateTopic, outline } from "@/server/topics"
@@ -39,6 +40,10 @@ DSA
 - The user codes in C++. starterCode and solution start with #include <bits/stdc++.h> and using namespace std, then class Solution.
 - harness: a C++ int main() that is appended after the user's code. It reads ONE test case with cin, calls Solution, and prints the result with cout exactly as in expected. Use only cin/cout (no scanf, printf or exit) and no global state: main runs once per test in the same program. testCases: 3 to 6, including edge cases; input is exactly what main reads.
 - timeLimitMin: minutes to solve it in an interview (easy 15, medium 25, hard 40).
+
+Live reviews
+- Call list_due to see what is due. Ask one note at a time, interview style, and correct the user until their answer is complete.
+- Then call record_review with an honest rating from their answer: 1 forgot, 2 shaky (needed corrections), 3 nailed it. Add short feedback on what they missed.
 
 Style
 - Plain, simple English. Short sentences. The user has ADHD: one idea per line, no walls of text.
@@ -217,6 +222,59 @@ export const mcpHandler = createMcpHandler(
         const settings = await getSettings(userId)
         const [due, stats, total] = await Promise.all([dueSummary(userId), activity(userId, settings.timezone, 7), countDue(userId)])
         return json({ dueNow: due.due, dueTomorrow: due.tomorrow, streakDays: stats.streak, reviewedToday: stats.reviewedToday, dueTotal: total })
+      },
+    )
+
+    server.registerTool(
+      "list_due",
+      {
+        title: "Notes due for review",
+        description: "Every note due now (or within the next few days), oldest first, with how often it was reviewed and forgotten. Use it to run a live review with the user.",
+        inputSchema: z.object({
+          withinDays: z.number().int().min(0).max(30).default(0).describe("0 = due now; 1 = also what comes due by this time tomorrow"),
+        }),
+        annotations: { readOnlyHint: true },
+      },
+      async ({ withinDays }, ctx) => {
+        const rows = await listDue(userOf(ctx), new Date(Date.now() + withinDays * 24 * 60 * 60 * 1000))
+        return json(rows.map((r) => ({ title: r.title, kind: r.kind, section: r.sectionName, topic: r.topicName, due: r.due, reviews: r.reps, forgotten: r.lapses, url: noteUrl(r.id) })))
+      },
+    )
+
+    server.registerTool(
+      "record_review",
+      {
+        title: "Record a review",
+        description:
+          "Log one review done live with the user and reschedule the note with FSRS, exactly like a review in the app. Rate honestly from the user's final answer: 1 = forgot (needed the answer), 2 = shaky (got there with corrections), 3 = nailed it (10/10 without help).",
+        inputSchema: z.object({
+          note: z.string().min(1).describe("The note's exact title (or id)"),
+          rating: z.union([z.literal(1), z.literal(2), z.literal(3)]).describe("1 forgot, 2 shaky, 3 nailed it"),
+          score: z.number().min(0).max(1).describe("Share of the note's key points the user said in their best answer (0-1)"),
+          tries: z.number().int().min(1).max(100).default(1).describe("How many attempts it took to reach the final answer"),
+          feedback: z.string().max(1500).describe("What the user missed or got wrong, and what they said well"),
+          prompt: z.string().max(400).default("").describe("The question that was asked"),
+        }),
+      },
+      async ({ note, rating, score, tries, feedback, prompt }, ctx) => {
+        const userId = userOf(ctx)
+        const full = await resolveNote(userId, note)
+        if (!full) return fail(`No note called "${note}". Try search_notes.`)
+        if (!full.card) return fail("This note has no review card.")
+        const text = [prompt && `Q: ${prompt}`, `Live review with Claude, ${tries} ${tries === 1 ? "try" : "tries"}.`, feedback].filter(Boolean).join("\n").slice(0, 2000)
+        const { due } = await recordReview(userId, {
+          noteId: full.note.id,
+          rating,
+          mode: "daily",
+          prompt: text,
+          score,
+          durationMs: 0,
+          patternCorrect: null,
+          testsPassed: null,
+          testsTotal: null,
+        })
+        refresh()
+        return json({ recorded: full.note.title, rating, nextReview: due, url: noteUrl(full.note.id) })
       },
     )
   },
