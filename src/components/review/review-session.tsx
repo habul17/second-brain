@@ -8,10 +8,12 @@ import { toast } from "sonner"
 import { cn } from "cn"
 import { submitReviewAction } from "@/actions/review"
 import { Button } from "@/components/ui/button"
+import { Outline, Underline } from "@/components/scribbles"
 import { celebrate } from "@/lib/celebrate"
 import type { ReviewMode } from "@/db/schema"
 import type { ReviewSession as Session } from "@/server/review"
 import { ConceptReview } from "./concept-review"
+import { penButton } from "./parts"
 import { ProblemReview } from "./problem-review"
 
 export interface ReviewOutcome {
@@ -75,30 +77,51 @@ export function ReviewSession({
   }
 
   if (done) {
-    const tally = ([3, 2, 1] as const).filter((r) => counts[r] > 0).map((r) => `${counts[r]} ${LABEL[r].toLowerCase()}`)
+    const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
     return (
-      <div className="mx-auto grid w-full max-w-[520px] justify-items-center gap-3 pt-10 text-center sm:pt-16">
-        <h1 className="text-[1.75rem] font-bold tracking-tight">
+      <div className="mx-auto grid w-full max-w-[520px] gap-2 px-4 pt-16 sm:pt-28">
+        <p className="text-muted-foreground">{date}</p>
+        <h1 className="text-[2rem] leading-tight font-medium tracking-tight sm:text-[2.2rem]">
           {mode === "mock" ? `Mock interview done in ${clock}` : mode === "practice" ? "Practice done" : "Done for today"}
         </h1>
-        <p className="text-muted-foreground tabular-nums">
-          {tally.join(" · ")}
-          {counts[1] > 0 && mode !== "practice" && ". The ones you forgot come back tomorrow."}
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Underline className="w-52" />
+        {/* One row per rating, counted in pen tally marks. */}
+        <ul className="mt-8 grid">
+          {([1, 2, 3] as const).map((r) => (
+            <li key={r} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b py-2.5">
+              <span className={cn("font-hand text-[1.7rem] leading-none", counts[r] === 0 && "text-muted-foreground")}>{LABEL[r].toLowerCase()}</span>
+              <span role="img" className="flex flex-wrap gap-x-1 gap-y-1.5" aria-label={`${counts[r]}`}>
+                {counts[r] === 0 ? (
+                  <span className="text-muted-foreground">–</span>
+                ) : (
+                  Array.from({ length: counts[r] }, (_, i) => (
+                    <svg key={i} viewBox="0 0 10 26" fill="none" aria-hidden="true" className={cn("h-6 w-2.5", i % 5 === 4 && "mr-2")}>
+                      <path d="M5 2 C 4 10, 6 16, 5 24" className="stroke-mark" strokeWidth="2.2" strokeLinecap="round" />
+                    </svg>
+                  ))
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">{r === 1 && counts[1] > 0 && mode !== "practice" ? "back tomorrow" : ""}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link href="/" className={cn(penButton, "w-auto")}>
+            <Outline strong />
+            Back home
+          </Link>
           {mode === "mock" && (
-            <Button asChild variant="outline" size="lg" className="h-12 rounded-xl px-5 text-base">
-              <Link href={`/mock?go=${session.items.some((i) => i.kind === "problem") ? "full" : "quick"}&round=${round + 1}`}>Another mock</Link>
-            </Button>
+            <Link href={`/mock?go=${session.items.some((i) => i.kind === "problem") ? "full" : "quick"}&round=${round + 1}`} className={cn(penButton, "w-auto font-medium")}>
+              <Outline />
+              Another mock
+            </Link>
           )}
           {mode === "daily" && session.remaining > 0 && (
-            <Button asChild variant="outline" size="lg" className="h-12 rounded-xl px-5 text-base">
-              <Link href={`/review?round=${round + 1}`}>One more round ({session.remaining} due)</Link>
-            </Button>
+            <Link href={`/review?round=${round + 1}`} className={cn(penButton, "w-auto font-medium")}>
+              <Outline />
+              One more round ({session.remaining} due)
+            </Link>
           )}
-          <Button asChild size="lg" className="h-12 rounded-xl px-5 text-base">
-            <Link href="/">Back home</Link>
-          </Button>
         </div>
       </div>
     )

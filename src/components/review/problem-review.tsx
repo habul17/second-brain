@@ -7,12 +7,12 @@ import { cn } from "cn"
 import { runCodeAction } from "@/actions/review"
 import { CppInput } from "@/components/editor/fields"
 import { Markdown } from "@/components/markdown"
-import { Button } from "@/components/ui/button"
+import { Outline } from "@/components/scribbles"
 import { matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
 import type { RunResult } from "@/server/runner"
-import { Dock, Heading, Mark, MicButton, PlainCode, RatingButtons, Seg, Stage, Ticks } from "./parts"
+import { Dock, Heading, Mark, MicButton, PlainCode, penButton, RatingButtons, Seg, Stage, Ticks } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 type Step = "approach" | "code" | "compare" | "followup"
@@ -48,7 +48,6 @@ function useCountdown(running: boolean, minutes: number) {
   return { elapsed, over: left < 0, text: `${left < 0 ? "+" : ""}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}` }
 }
 
-const btn = "h-12 rounded-xl text-base"
 
 /**
  * A DSA problem, like a real interview: read it (title hidden), name the pattern and say the approach,
@@ -184,13 +183,15 @@ export function ProblemReview({
         </Stage>
         <Dock>
           {showFollowAnswer ? (
-            <Button size="lg" className={btn} onClick={() => finish(rating!)}>
-              Next <ArrowRight />
-            </Button>
+            <button type="button" className={penButton} onClick={() => finish(rating!)}>
+              <Outline strong />
+              Next <ArrowRight className="size-4" />
+            </button>
           ) : (
-            <Button size="lg" className={btn} onClick={() => setShowFollowAnswer(true)}>
+            <button type="button" className={penButton} onClick={() => setShowFollowAnswer(true)}>
+              <Outline strong />
               Show answer
-            </Button>
+            </button>
           )}
         </Dock>
       </>
@@ -293,23 +294,27 @@ export function ProblemReview({
     step === "code" ? (
       <div className="flex gap-2">
         {item.canRun && (
-          <Button variant="outline" size="lg" className={btn} onClick={runTests} disabled={running}>
-            <Play /> Run tests
-          </Button>
+          <button type="button" className={cn(penButton, "w-auto font-medium")} onClick={runTests} disabled={running}>
+            <Outline />
+            <Play className="size-4" /> Run tests
+          </button>
         )}
-        <Button size="lg" className={cn(btn, "flex-1")} onClick={next}>
-          Done: compare <ArrowRight />
-        </Button>
+        <button type="button" className={cn(penButton, "flex-1 sm:flex-none")} onClick={next}>
+          <Outline strong />
+          Done: compare <ArrowRight className="size-4" />
+        </button>
       </div>
     ) : (
-      <Button size="lg" className={btn} onClick={next}>
-        Next: write the code <ArrowRight />
-      </Button>
+      <button type="button" className={penButton} onClick={next}>
+        <Outline strong />
+        Next: write the code <ArrowRight className="size-4" />
+      </button>
     )
   const toWork = (
-    <Button size="lg" className={btn} onClick={() => setTab("work")}>
-      {hasPatternStep && choosing ? "Next: pick the pattern" : "Next: your approach"} <ArrowRight />
-    </Button>
+    <button type="button" className={penButton} onClick={() => setTab("work")}>
+      <Outline strong />
+      {hasPatternStep && choosing ? "Next: pick the pattern" : "Next: your approach"} <ArrowRight className="size-4" />
+    </button>
   )
 
   return (
@@ -335,8 +340,8 @@ export function ProblemReview({
           <section className={cn("grid content-start gap-5 lg:min-h-[22rem] lg:border-l lg:pl-9", tab !== "work" && "max-lg:hidden")}>{work}</section>
         </div>
       </Stage>
-      {step === "approach" && tab === "problem" && <Dock className="lg:hidden">{toWork}</Dock>}
-      {ready && <Dock className={cn(step === "approach" && tab === "problem" && "max-lg:hidden")}>{action}</Dock>}
+      {step === "approach" && tab === "problem" && <Dock wide className="lg:hidden">{toWork}</Dock>}
+      {ready && <Dock wide className={cn(step === "approach" && tab === "problem" && "max-lg:hidden")}>{action}</Dock>}
     </>
   )
 }

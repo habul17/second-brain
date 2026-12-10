@@ -29,10 +29,10 @@ export function Stage({ children, wide = false }: { children: ReactNode; wide?: 
 }
 
 /** The one thing to do next, pinned to the bottom of the screen. */
-export function Dock({ children, className }: { children: ReactNode; className?: string }) {
+export function Dock({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
   return (
     <div className={cn("sticky bottom-0 z-10 bg-background px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] sm:px-7", className)}>
-      <div className="mx-auto grid w-full max-w-[604px] gap-2">{children}</div>
+      <div className={cn("mx-auto grid w-full gap-2", wide ? "max-w-[1064px] sm:justify-items-end" : "max-w-[604px]")}>{children}</div>
     </div>
   )
 }
