@@ -1,12 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { Layers, Search } from "lucide-react"
-import { Logo } from "@/components/logo"
+import { Search } from "lucide-react"
+import { LogoMark } from "@/components/logo"
+import { Arrow } from "@/components/scribbles"
+import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { SearchPalette, openSearch } from "@/components/search-palette"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { Kbd } from "@/components/ui/kbd"
 
 interface Props {
   user: { name: string; email: string; image: string | null }
@@ -23,35 +22,33 @@ export function TopBar({ user, due }: Props) {
 
   return (
     // Focus mode: hidden while a review runs or a note is edited (marked data-focus). Their X still leads back.
-    <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md [body:has([data-focus])_&]:hidden">
-      <div className="flex h-15 items-center gap-2.5 px-4 sm:px-5">
-        <Link href="/" aria-label="Home" className="mr-auto min-w-0">
-          <Logo />
+    <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md [body:has([data-focus])_&]:hidden">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+        <Link href="/" aria-label="Second Brain, home" className="-ml-1 mr-auto rounded-sm p-1">
+          <LogoMark className="h-[22px] w-10" />
         </Link>
 
-        <Button variant="outline" className="hidden w-56 justify-start font-normal text-muted-foreground md:flex" onClick={openSearch}>
-          <Search /> Search…
-          <Kbd className="ml-auto">Ctrl K</Kbd>
-        </Button>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search" onClick={openSearch}>
-          <Search />
-        </Button>
-
-        <Button asChild variant={due > 0 ? "default" : "outline"}>
-          <Link href="/review">
-            <Layers /> Review
-            <span className={due > 0 ? "rounded-full bg-primary-foreground/20 px-1.5 text-xs tabular-nums" : "text-xs tabular-nums text-muted-foreground"}>
-              {due}
-            </span>
+        {/* The review count is a handwritten note. On phones it sits on Home under the date instead. */}
+        {due > 0 && (
+          <Link href="/review" className="mr-2 hidden items-center gap-2 rounded-md font-hand text-2xl leading-none hover:underline hover:underline-offset-4 sm:flex">
+            <Arrow className="h-6 w-11" />
+            {due} to review
           </Link>
-        </Button>
+        )}
+
+        <button type="button" aria-label="Search (Ctrl K)" title="Search (Ctrl K)" onClick={openSearch} className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
+          <Search className="size-5" />
+        </button>
 
         {/* No menu: everything personal (theme, log out) lives in Settings. */}
-        <Link href="/settings" aria-label="Settings" className="rounded-full outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">
-          <Avatar className="size-8 border">
-            {user.image && <AvatarImage src={user.image} alt="" />}
-            <AvatarFallback className="bg-card text-xs font-bold">{initials}</AvatarFallback>
-          </Avatar>
+        <Link href="/settings" aria-label="Settings" className="grid size-10 place-items-center rounded-lg font-hand text-[26px] leading-none text-muted-foreground hover:text-foreground">
+          {user.image ? (
+            <Avatar className="size-7">
+              <AvatarImage src={user.image} alt="" />
+            </Avatar>
+          ) : (
+            initials.slice(0, 1)
+          )}
         </Link>
       </div>
       <SearchPalette />

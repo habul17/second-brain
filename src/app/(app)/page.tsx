@@ -83,6 +83,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <section aria-labelledby="learned" className={twoCol}>
           <div className="flex flex-col gap-6">
             <p className="text-muted-foreground">{date}</p>
+            {plan.count > 0 && (
+              <Link href="/review" className={cn(hand, "-mt-3 flex items-center gap-2 text-2xl sm:hidden")}>
+                <Arrow className="h-6 w-11" />
+                {plan.count} to review
+              </Link>
+            )}
             <div>
               <h1 id="learned" className="text-muted-foreground">
                 Learned today
@@ -106,23 +112,25 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               >
                 <div className="h-2 rounded-full bg-foreground" style={{ width: `${Math.min(now.minutes / settings.dailyMinutes, 1) * 100}%` }} />
               </div>
-              <span className={cn(hand, "-rotate-4 text-[26px] text-mark")}>{left > 0 ? `${left} min to go!` : "goal done!"}</span>
+              <span className={cn(hand, "shrink-0 -rotate-4 pr-1 text-[22px] text-mark sm:text-[26px]")}>{left > 0 ? `${left} min to go!` : "goal done!"}</span>
             </div>
-            <div className="mt-2 flex items-center gap-14">
-              {stats.streak > 0 && (
-                <div className="relative px-1">
-                  <Circle />
-                  <b className="block text-[28px] font-medium tabular-nums">{plural(stats.streak, "day")}</b>
-                  <span className="text-muted-foreground">in a row</span>
-                </div>
-              )}
-              {remembered !== null && (
-                <div>
-                  <b className="block text-[28px] font-medium tabular-nums">{remembered}%</b>
-                  <span className="text-muted-foreground">remembered</span>
-                </div>
-              )}
-            </div>
+            {(stats.streak > 0 || remembered !== null) && (
+              <div className="mt-2 flex items-center gap-14">
+                {stats.streak > 0 && (
+                  <div className="relative px-1">
+                    <Circle />
+                    <b className="block text-[28px] font-medium tabular-nums">{plural(stats.streak, "day")}</b>
+                    <span className="text-muted-foreground">in a row</span>
+                  </div>
+                )}
+                {remembered !== null && (
+                  <div>
+                    <b className="block text-[28px] font-medium tabular-nums">{remembered}%</b>
+                    <span className="text-muted-foreground">remembered</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <aside className="flex flex-col gap-5 lg:pt-16">
