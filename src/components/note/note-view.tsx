@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "motion/react"
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ExternalLink,
   Eye,
   EyeOff,
@@ -16,6 +15,7 @@ import {
   Volume2,
 } from "lucide-react"
 import { cn } from "cn"
+import { Outline } from "@/components/scribbles"
 import { CodeBlock } from "@/components/code-block"
 import { Flashcards } from "@/components/flashcards"
 import { Markdown, speakable } from "@/components/markdown"
@@ -71,39 +71,6 @@ export function NoteView({ full, nextReview }: Props) {
 
   return (
     <div className="grid grid-cols-1 gap-[18px]">
-      {/* Stepper: four numbered segments; the numbers drop on a phone so the labels fit. */}
-      <nav aria-label="Steps" className="flex gap-1.5 rounded-xl border bg-card p-[5px]">
-        {steps.map((s, i) => {
-          const active = i === step
-          return (
-            <button
-              key={s}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-current={active ? "step" : undefined}
-              className={cn(
-                "relative flex h-[38px] min-w-0 flex-1 items-center justify-center rounded-lg px-1 text-[0.82rem] font-semibold whitespace-nowrap transition-colors sm:px-2 sm:text-[0.92rem]",
-                active ? "text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {active && (
-                <motion.span
-                  layoutId="step-pill"
-                  className="absolute inset-0 rounded-lg bg-foreground"
-                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                />
-              )}
-              <span className="relative flex min-w-0 items-center gap-2">
-                <span className="hidden size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-current text-[0.7rem] sm:grid">
-                  {i < step ? <Check className="size-3" strokeWidth={3} /> : i + 1}
-                </span>
-                <span className="truncate">{STEP_LABEL[s]}</span>
-              </span>
-            </button>
-          )
-        })}
-      </nav>
-
       {/* Step body */}
       <div className="min-h-[22rem] pt-2">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -152,14 +119,19 @@ export function NoteView({ full, nextReview }: Props) {
       </div>
 
       {/* Next bar: sticks to the bottom so Next is always in reach on long notes. */}
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t bg-background/90 pt-3 pb-[max(1.125rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 bg-background/90 pt-3 pb-[max(1.125rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <Button variant="ghost" onClick={() => goTo(step - 1)} disabled={step === 0} className="px-2 text-muted-foreground">
           <ArrowLeft /> Back
         </Button>
         {!isLast && (
-          <Button onClick={() => goTo(step + 1)}>
-            Next: {STEP_LABEL[steps[step + 1]]} <ArrowRight />
-          </Button>
+          <button
+            type="button"
+            onClick={() => goTo(step + 1)}
+            className="group relative inline-flex h-12 items-center gap-2.5 rounded-lg px-6 font-semibold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px"
+          >
+            <Outline strong />
+            Next: {STEP_LABEL[steps[step + 1]]} <ArrowRight className="size-4" />
+          </button>
         )}
       </div>
     </div>

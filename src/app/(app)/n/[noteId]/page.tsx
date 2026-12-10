@@ -67,7 +67,14 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
           <NoteMenu note={note} />
         </div>
 
-        <h1 className="text-2xl leading-[1.15] font-bold tracking-tight text-balance sm:text-[2rem]">{note.title}</h1>
+        <div className="grid gap-1 pt-2">
+          <h1 className="text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem]">{note.title}</h1>
+          {full.card?.due && (
+            <p className="font-hand text-xl text-muted-foreground">
+              {relativeDue(full.card.due) === "due now" ? "due for review now" : `next review ${relativeDue(full.card.due)}`}
+            </p>
+          )}
+        </div>
         {(note.difficulty || patterns.length > 0) && (
           <p className="-mt-2 flex flex-wrap gap-x-1.5 text-[0.92rem] text-muted-foreground">
             {note.difficulty && <span className="capitalize">{note.difficulty}</span>}

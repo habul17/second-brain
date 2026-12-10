@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useState, useSyncExternalStore } from "react"
-import { ChevronsUpDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
+import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
 import { cn } from "cn"
 import { TopicTree } from "@/components/tree/topic-tree"
 import { Button } from "@/components/ui/button"
@@ -60,16 +60,16 @@ export function NoteShell({ sections, topics, sectionId, noteId, children }: Pro
   return (
     <Shell.Provider value={{ hidden, openDrawer: () => setDrawer(true) }}>
       {/* data-full: the app layout lets this page use the whole width. */}
-      <div data-full className={cn("grid min-h-[calc(100svh-3.75rem)]", !hidden && "lg:grid-cols-[280px_minmax(0,1fr)]")}>
+      <div data-full className={cn("grid min-h-[calc(100svh-3.75rem)]", !hidden && "lg:grid-cols-[320px_minmax(0,1fr)]")}>
         {!hidden && (
-          <nav aria-label="Notes" className="sticky top-15 hidden h-[calc(100svh-3.75rem)] overflow-y-auto border-r px-2.5 py-3.5 lg:block">
+          <nav aria-label="Notes" className="sticky top-15 hidden h-[calc(100svh-3.75rem)] overflow-y-auto px-6 py-8 lg:block">
             {body(false)}
           </nav>
         )}
         <div className="min-w-0">{children}</div>
       </div>
       <Sheet open={drawer} onOpenChange={setDrawer}>
-        <SheetContent side="left" showCloseButton={false} className="w-[86%] gap-3 overflow-y-auto px-2.5 py-3.5 lg:hidden">
+        <SheetContent side="left" showCloseButton={false} className="w-[86%] gap-3 overflow-y-auto px-5 py-6 lg:hidden">
           <SheetTitle className="sr-only">Notes</SheetTitle>
           {body(true)}
         </SheetContent>
@@ -108,19 +108,16 @@ function SidebarBody({
   const inSection = topics.filter((t) => t.sectionId === shown)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-5">
       <div className="flex items-center gap-1.5">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex h-[38px] min-w-0 flex-1 items-center gap-[9px] rounded-[10px] border pr-2.5 pl-[7px] text-left font-bold transition-colors hover:bg-accent"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left font-hand text-[1.9rem] leading-none font-bold"
             >
-              <span className="grid size-6 shrink-0 place-items-center rounded-[7px] bg-foreground text-background">
-                <SectionIcon icon={section?.icon} className="size-[13px]" />
-              </span>
-              <span className="min-w-0 flex-1 truncate">{section?.name}</span>
-              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate">{section?.name}</span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
