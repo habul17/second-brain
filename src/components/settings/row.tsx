@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "cn"
+import { Outline } from "@/components/scribbles"
 
 /** One settings line: the name on the left, its value or control on the right. Lines get a hairline between them. */
 export const rowClass = "flex min-h-[54px] w-full min-w-0 items-center gap-3 py-2 text-left [&+&]:border-t"
@@ -10,9 +11,13 @@ export const quietTrigger =
 
 export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)]">
-      <h2 className="mb-0.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">{title}</h2>
-      {children}
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <h2 className="ml-1.5 font-hand text-[1.75rem] leading-none">{title.toLowerCase()}</h2>
+      {/* The rows sit in a pen-drawn box. */}
+      <div className="relative grid grid-cols-[minmax(0,1fr)] px-5 py-1.5 sm:px-7">
+        <Outline />
+        {children}
+      </div>
     </section>
   )
 }

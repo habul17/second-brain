@@ -3,6 +3,7 @@ import { LogOutRow, ThemeRow } from "@/components/settings/account-rows"
 import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
 import { Reminders } from "@/components/settings/reminders"
+import { Underline } from "@/components/scribbles"
 import { Group, Row, Value, rowClass } from "@/components/settings/row"
 import { listApiKeys } from "@/server/api-keys"
 import { requireUser } from "@/server/session"
@@ -18,8 +19,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
 
   return (
-    <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-[30px]">
-      <h1 className="text-[1.75rem] font-bold tracking-tight">Settings</h1>
+    <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-11 pb-10">
+      <div className="grid gap-1">
+        <h1 className="text-[2.2rem] font-medium tracking-tight">Settings</h1>
+        <Underline className="w-48" />
+      </div>
 
       <Group title="Review">
         <DailyMinutes value={settings.dailyMinutes} />
