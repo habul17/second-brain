@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/copy-button"
 import { BrainMap, ComingUp } from "@/components/home/maps"
 import { NewSectionButton } from "@/components/home/new-section-button"
 import { MockSheet, WeakSheet } from "@/components/home/practice-sheets"
-import { Arrow, Circle, Underline } from "@/components/scribbles"
+import { Arrow, Circle, Outline, Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
 import { todayPlan } from "@/server/review"
 import { listSectionsWithCounts } from "@/server/sections"
@@ -29,8 +29,8 @@ function heat(n: number) {
   return "bg-foreground"
 }
 
-const pill =
-  "inline-flex h-11 w-fit items-center gap-2.5 rounded-full bg-foreground px-5.5 font-semibold text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2"
+// The main button, drawn with a pen (see Outline).
+const pill = "group relative inline-flex h-12 w-fit items-center gap-2.5 rounded-lg px-6 font-semibold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px"
 const hand = "font-hand leading-tight"
 // The weak-spot cloud: the more a note slips, the bigger it is written.
 const cloudSizes = ["text-3xl sm:text-[46px]", "text-[28px] sm:text-[38px]", "text-2xl sm:text-[30px]", "text-xl sm:text-[26px]", "text-lg sm:text-[22px]", "text-base sm:text-xl"]
@@ -190,6 +190,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </>
             )}
             <Link href="/review" className={pill}>
+              <Outline strong />
               Start review <ArrowRight className="size-4" />
             </Link>
           </aside>
@@ -220,6 +221,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               startOpen={params.open === "weak"}
               trigger={
                 <button type="button" className={pill}>
+                  <Outline strong />
                   Practice weak spots <ArrowRight className="size-4" />
                 </button>
               }
@@ -288,6 +290,7 @@ function GetStarted({ connected }: { connected: boolean }) {
         <>
           <p className="max-w-[520px] text-muted-foreground">Claude teaches you, and saves each idea here once you understand it. It takes one command in your terminal.</p>
           <Link href="/settings?open=claude" className={pill}>
+            <Outline strong />
             Connect Claude <ArrowRight className="size-4" />
           </Link>
         </>
