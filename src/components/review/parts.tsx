@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react"
 import { highlight } from "sugar-high"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
+import { Circle, Underline } from "@/components/scribbles"
 import type { useSpeechRecognition } from "@/lib/speech-recognition"
 
 type Voice = ReturnType<typeof useSpeechRecognition>
@@ -13,13 +14,6 @@ const RATINGS = [
   { value: 2, label: "Shaky" },
   { value: 3, label: "Nailed it" },
 ] as const
-
-/** Each rating's signal colour: a dot always, a tinted fill when it's the suggested one. */
-const TONE = {
-  1: { dot: "bg-bad", on: "border-bad bg-bad/10 ring-1 ring-bad" },
-  2: { dot: "bg-okay", on: "border-okay bg-okay/10 ring-1 ring-okay" },
-  3: { dot: "bg-good", on: "border-good bg-good/10 ring-1 ring-good" },
-} as const
 
 function days(n: number) {
   return n <= 1 ? "tomorrow" : n < 30 ? `in ${n} days` : `in ${Math.round(n / 30)} months`
@@ -37,18 +31,31 @@ export function Stage({ children, wide = false }: { children: ReactNode; wide?: 
 /** The one thing to do next, pinned to the bottom of the screen. */
 export function Dock({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("sticky bottom-0 z-10 border-t bg-background px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] sm:px-7", className)}>
-      <div className="mx-auto grid w-full max-w-[664px] gap-2">{children}</div>
+    <div className={cn("sticky bottom-0 z-10 bg-background px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] sm:px-7", className)}>
+      <div className="mx-auto grid w-full max-w-[604px] gap-2">{children}</div>
     </div>
   )
 }
 
-export function Heading({ children, sub, over }: { children: ReactNode; sub?: ReactNode; over?: ReactNode }) {
+/** The main button on a review screen: put an <Outline strong /> inside it. Full width on a phone. */
+export const penButton =
+  "group relative inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-lg px-6 font-semibold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px disabled:opacity-60 sm:w-fit"
+
+/** The question. `big` is the asking screen: large, underlined, with a handwritten tip under it. */
+export function Heading({ children, sub, over, big }: { children: ReactNode; sub?: ReactNode; over?: ReactNode; big?: boolean }) {
   return (
-    <div className="grid gap-2">
+    <div className={cn("grid", big ? "gap-4 pt-6 sm:pt-12" : "gap-2.5 pt-4 sm:pt-8")}>
       {over && <p className="-mb-1 text-[0.9rem] text-muted-foreground">{over}</p>}
-      <h1 className="text-[1.4rem] leading-tight font-bold tracking-tight text-balance sm:text-[1.6rem]">{children}</h1>
-      {sub && <p className="text-muted-foreground">{sub}</p>}
+      <h1
+        className={cn(
+          "font-medium tracking-tight text-balance",
+          big ? "text-[2rem] leading-[1.2] sm:text-[2.6rem]" : "text-[1.4rem] leading-tight sm:text-[1.6rem]",
+        )}
+      >
+        {children}
+      </h1>
+      {big && <Underline className="w-56 sm:w-72" />}
+      {sub && <p className={big ? "pt-1 font-hand text-2xl leading-tight text-muted-foreground" : "text-muted-foreground"}>{sub}</p>}
     </div>
   )
 }
@@ -77,43 +84,50 @@ export function RatingButtons({
   }, [onRate, suggested, disabled])
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2 pt-2">
       {RATINGS.map((r) => (
         <button
           key={r.value}
           type="button"
           disabled={disabled}
-          title={`Comes back ${days(preview[r.value])}`}
           onClick={() => onRate(r.value)}
-          className={cn(
-            "flex h-[60px] flex-col items-center justify-center gap-[3px] rounded-xl border text-[0.9rem] font-bold whitespace-nowrap transition-colors disabled:opacity-50 sm:h-[52px] sm:flex-row sm:gap-2 sm:text-[0.98rem]",
-            suggested === r.value ? TONE[r.value].on : "hover:bg-accent",
-          )}
+          className="group flex flex-col items-center gap-1 rounded-lg py-2 disabled:opacity-50"
         >
-          <span className={cn("size-2.5 shrink-0 rounded-full", TONE[r.value].dot)} />
-          {r.label}
+          <span
+            className={cn(
+              "relative font-hand text-[1.9rem] leading-none whitespace-nowrap transition-colors",
+              suggested === r.value ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
+            )}
+          >
+            {suggested === r.value && <Circle />}
+            {r.label.toLowerCase()}
+          </span>
+          <span className="text-xs text-muted-foreground">{days(preview[r.value])}</span>
         </button>
       ))}
     </div>
   )
 }
 
-/** One round mic button. What you said shows quietly under it. */
+/** A mic in a pen circle, with what to do beside it. What you said shows quietly under it. */
 export function MicButton({ voice }: { voice: Voice }) {
   if (!voice.supported) return null
   return (
-    <div className="grid justify-items-center gap-2.5 pt-9 pb-3 text-muted-foreground">
-      <button
-        type="button"
-        onClick={voice.listening ? voice.stop : voice.start}
-        aria-label={voice.listening ? "Stop" : "Talk"}
-        className="relative grid size-16 place-items-center rounded-full bg-foreground text-background transition-transform active:scale-95"
-      >
-        {voice.listening && <span className="absolute inset-0 animate-ping rounded-full bg-foreground/30" />}
-        {voice.listening ? <Square className="size-5" /> : <Mic className="size-6" />}
-      </button>
-      <span aria-live="polite">{voice.listening ? "Listening… tap to stop" : voice.transcript ? "Tap to keep talking" : "Tap to talk"}</span>
-      {voice.transcript && <p className="max-h-40 w-full overflow-y-auto pt-2 leading-relaxed">{voice.transcript}</p>}
+    <div className="grid gap-4 pt-10 pb-3 text-muted-foreground">
+      <div className="flex items-center gap-5">
+        <button
+          type="button"
+          onClick={voice.listening ? voice.stop : voice.start}
+          aria-label={voice.listening ? "Stop" : "Talk"}
+          className="relative grid size-[76px] shrink-0 place-items-center rounded-full text-foreground transition-transform active:scale-95"
+        >
+          <Circle className="inset-0 size-full" />
+          {voice.listening && <span className="absolute inset-2 animate-ping rounded-full bg-foreground/15" />}
+          {voice.listening ? <Square className="size-5" /> : <Mic className="size-7" strokeWidth={1.6} />}
+        </button>
+        <span aria-live="polite">{voice.listening ? "Listening… tap to stop" : voice.transcript ? "Tap to keep talking" : "Tap and answer out loud"}</span>
+      </div>
+      {voice.transcript && <p className="max-h-40 w-full overflow-y-auto leading-relaxed">{voice.transcript}</p>}
       {voice.error && (
         <p className="flex items-center gap-2 text-foreground">
           <MicOff className="size-4" /> {voice.error}
@@ -123,26 +137,22 @@ export function MicButton({ voice }: { voice: Voice }) {
   )
 }
 
-/** The points an answer should hit. Voice ticks them; tap to fix. */
+/** The points an answer should hit, in pen boxes. Voice ticks them; tap to fix. */
 export function Ticks({ items, ticked, onToggle }: { items: string[]; ticked: boolean[]; onToggle: (i: number) => void }) {
   return (
-    <ul className="grid gap-1 border-t pt-3.5">
+    <ul className="grid gap-1">
       {items.map((item, i) => (
         <li key={i}>
           <button
             type="button"
             onClick={() => onToggle(i)}
             aria-pressed={ticked[i]}
-            className={cn("flex w-full items-start gap-3 py-1.5 text-left leading-relaxed", !ticked[i] && "text-muted-foreground")}
+            className={cn("flex w-full items-start gap-3.5 py-2 text-left leading-relaxed", !ticked[i] && "text-muted-foreground")}
           >
-            <span
-              className={cn(
-                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px]",
-                ticked[i] ? "border-good bg-good text-white" : "border-border",
-              )}
-            >
-              {ticked[i] && <Check className="size-3" strokeWidth={3} />}
-            </span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="mt-0.5 size-6 shrink-0">
+              <path d="M3 4 C 9 2, 16 3, 21 3 C 22 9, 21 15, 21 21 C 15 22, 8 21, 3 21 C 2 15, 3 9, 3 4 Z" className="stroke-muted-foreground" strokeWidth="1.5" strokeLinecap="round" />
+              {ticked[i] && <path d="M5 13 C 8 15, 9 17, 10 19 C 13 12, 16 8, 23 2" className="stroke-mark" strokeWidth="2.2" strokeLinecap="round" />}
+            </svg>
             {item.replace(/\*\*/g, "")}
           </button>
         </li>

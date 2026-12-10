@@ -111,15 +111,27 @@ export function ReviewSession({
       <div className={cn("mx-auto flex w-full items-center gap-3.5 px-4 pt-5 sm:px-7", problem ? "max-w-[1120px]" : "max-w-[660px]")}>
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
           {!problem && (
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-accent">
-              <motion.div className="h-full bg-foreground" initial={false} animate={{ width: `${(index / total) * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+            // A pen line, inked in the accent as you go.
+            <div className="relative h-3 flex-1" aria-hidden="true">
+              {[false, true].map((done) => (
+                <svg
+                  key={String(done)}
+                  viewBox="0 0 400 12"
+                  preserveAspectRatio="none"
+                  fill="none"
+                  className={cn("absolute inset-0 size-full transition-[clip-path] duration-500", done ? "text-mark" : "text-border")}
+                  style={done ? { clipPath: `inset(0 ${100 - (index / total) * 100}% 0 0)` } : undefined}
+                >
+                  <path d="M2 7 C 90 3, 200 9, 300 5 S 380 7, 398 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              ))}
             </div>
           )}
           {/* A problem puts its own step bar and clock here. */}
           <div ref={setSlot} className="contents" />
         </div>
         {total > 1 && (
-          <span className="text-[0.9rem] whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="font-hand text-[1.4rem] leading-none whitespace-nowrap text-muted-foreground">
             {index + 1} of {total}
           </span>
         )}

@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Markdown } from "@/components/markdown"
-import { Button } from "@/components/ui/button"
+import { Arrow, Outline } from "@/components/scribbles"
 import { boldWords, matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, Heading, MicButton, RatingButtons, Stage, Ticks } from "./parts"
+import { Dock, Heading, MicButton, penButton, RatingButtons, Stage, Ticks } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 interface Prompt {
@@ -103,13 +103,15 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
         </Stage>
         <Dock>
           {phase === "followup" ? (
-            <Button size="lg" className="h-12 rounded-xl text-base" onClick={() => setPhase("followup-answer")}>
+            <button type="button" className={penButton} onClick={() => setPhase("followup-answer")}>
+              <Outline strong />
               Show answer
-            </Button>
+            </button>
           ) : (
-            <Button size="lg" className="h-12 rounded-xl text-base" onClick={() => finish(rating!)}>
-              Next <ArrowRight />
-            </Button>
+            <button type="button" className={penButton} onClick={() => finish(rating!)}>
+              <Outline strong />
+              Next <ArrowRight className="size-4" />
+            </button>
           )}
         </Dock>
       </>
@@ -119,7 +121,11 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
   return (
     <>
       <Stage>
-        <Heading sub={phase === "ask" && "Say it out loud."} over={prompt.heading !== item.title && item.title}>
+        <Heading
+          big={phase === "ask"}
+          sub={phase === "ask" && (prompt.checks.length ? `say it out loud, aim for ${prompt.checks.length} key points` : "say it out loud")}
+          over={prompt.heading !== item.title && item.title}
+        >
           <Markdown inline>{prompt.heading}</Markdown>
         </Heading>
         {phase === "ask" ? (
@@ -131,16 +137,25 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
               <p className="-mt-3 text-muted-foreground">Signals: {item.signals.join(" · ")}</p>
             )}
             {prompt.checks.length > 0 && (
-              <Ticks items={prompt.checks} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />
+              <div className="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <Ticks items={prompt.checks} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />
+                {usedVoice && (
+                  <p className="flex items-start gap-1.5 font-hand text-[1.4rem] leading-tight">
+                    <Arrow className="hidden h-7 w-12 -scale-x-100 text-muted-foreground sm:block" />
+                    you said {ticked.filter(Boolean).length} of {prompt.checks.length}
+                  </p>
+                )}
+              </div>
             )}
           </>
         )}
       </Stage>
       <Dock>
         {phase === "ask" ? (
-          <Button size="lg" className="h-12 rounded-xl text-base" onClick={reveal}>
+          <button type="button" className={penButton} onClick={reveal}>
+            <Outline strong />
             Show answer
-          </Button>
+          </button>
         ) : (
           <RatingButtons preview={item.preview} suggested={suggested} onRate={rate} disabled={rating !== null} />
         )}
