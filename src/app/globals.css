@@ -12,6 +12,7 @@
   --font-reading: var(--font-sans);
   --font-heading: var(--font-sans);
   /* JetBrains Mono for code only. */
+  --font-hand: var(--font-caveat), cursive;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -33,6 +34,7 @@
   --color-background: var(--background);
   --color-highlight: var(--highlight);
   --color-scrim: var(--scrim);
+  --color-mark: var(--mark);
   --color-good: var(--good);
   --color-okay: var(--okay);
   --color-bad: var(--bad);
@@ -70,6 +72,8 @@
   --radius: 0.75rem;
   --highlight: #d4d4d4;
   --scrim: rgb(0 0 0 / 0.18);
+  /* Accent for hand-drawn marks (underlines, circles, arrows). Settings will let the user pick it. */
+  --mark: #2f7fd8;
   --good: #2f8a57;
   --okay: #c98419;
   --bad: #cf4436;
@@ -96,6 +100,7 @@
   --ring: #a3a3a3;
   --highlight: rgb(255 255 255 / 0.24);
   --scrim: rgb(0 0 0 / 0.45);
+  --mark: #7cb7ff;
   --good: #4cc38a;
   --okay: #f0b44c;
   --bad: #f07a6a;

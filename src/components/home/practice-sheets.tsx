@@ -18,16 +18,18 @@ function useSheet(startOpen: boolean) {
   return { open, onOpenChange }
 }
 
-export function MockSheet({ startOpen, tooFew }: { startOpen: boolean; tooFew: boolean }) {
+export function MockSheet({ startOpen, tooFew, trigger }: { startOpen: boolean; tooFew: boolean; trigger?: React.ReactNode }) {
   return (
     <PickSheet
       {...useSheet(startOpen)}
       title="Mock interview"
       description="Pick a quick round or a full interview."
       trigger={
-        <Button variant="outline" size="sm" className="font-medium">
-          <Swords /> Mock interview
-        </Button>
+        trigger ?? (
+          <Button variant="outline" size="sm" className="font-medium">
+            <Swords /> Mock interview
+          </Button>
+        )
       }
     >
       {tooFew && <p className="px-5 pb-2 text-sm text-muted-foreground">Not enough notes for that yet. Add a few more first.</p>}
@@ -44,7 +46,7 @@ interface WeakNote {
   reason: string
 }
 
-export function WeakSheet({ notes, startOpen }: { notes: WeakNote[]; startOpen: boolean }) {
+export function WeakSheet({ notes, startOpen, trigger }: { notes: WeakNote[]; startOpen: boolean; trigger?: React.ReactNode }) {
   const sections = [...new Set(notes.map((n) => n.sectionName))]
   const practice = notes.slice(0, 10)
   return (
@@ -57,9 +59,11 @@ export function WeakSheet({ notes, startOpen }: { notes: WeakNote[]; startOpen: 
       }
       description="Notes you keep forgetting, by section."
       trigger={
-        <Button variant="outline" size="sm" className="font-medium">
-          <Flame /> Weak spots <span className="text-muted-foreground tabular-nums">{notes.length}</span>
-        </Button>
+        trigger ?? (
+          <Button variant="outline" size="sm" className="font-medium">
+            <Flame /> Weak spots <span className="text-muted-foreground tabular-nums">{notes.length}</span>
+          </Button>
+        )
       }
     >
       <div className="grid max-h-[min(440px,55svh)] grid-cols-[minmax(0,1fr)] overflow-y-auto">

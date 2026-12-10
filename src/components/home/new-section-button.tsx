@@ -1,11 +1,10 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Plus } from "lucide-react"
 import { createSectionAction } from "@/actions/library"
 import { NameDialog } from "@/components/name-dialog"
 
-export function NewSectionRow() {
+export function NewSectionButton() {
   const router = useRouter()
   return (
     <NameDialog
@@ -18,14 +17,8 @@ export function NewSectionRow() {
         router.push(`/s/${id}`)
       }}
       trigger={
-        <button
-          type="button"
-          className="flex min-h-13 w-full items-center gap-3.5 px-4 py-3 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <span className="grid size-[34px] shrink-0 place-items-center">
-            <Plus className="size-[18px]" />
-          </span>
-          New section
+        <button type="button" className="rounded-md text-muted-foreground transition-colors hover:text-foreground">
+          + New section
         </button>
       }
     />
