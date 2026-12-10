@@ -29,6 +29,13 @@
       "when": 1793799576745,
       "tag": "0003_volatile_plazm",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796878317548,
+      "tag": "0004_faulty_wiccan",
+      "breakpoints": true
     }
   ]
 }

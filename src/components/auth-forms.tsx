@@ -86,6 +86,30 @@ function GitHubIcon() {
   )
 }
 
+/** Signs in as a fresh throwaway account filled with sample notes, so visitors can try the app without signing up. */
+function DemoButton() {
+  const router = useRouter()
+  const { pending, error, run } = useSubmit()
+
+  async function start() {
+    const res = await run(() => authClient.signIn.anonymous())
+    if (res && !res.error) {
+      router.replace("/")
+      router.refresh()
+    }
+  }
+
+  return (
+    <div className="grid gap-2 text-center">
+      <Button variant="secondary" size="lg" className="h-12 rounded-xl text-base" onClick={start} disabled={pending}>
+        {pending && <Loader2 className="animate-spin" />} Try the demo
+      </Button>
+      <p className="text-xs text-muted-foreground">No sign-up. Sample notes, deleted after a day.</p>
+      <ErrorText>{error}</ErrorText>
+    </div>
+  )
+}
+
 function SocialButtons({ providers }: { providers: Providers }) {
   const [busy, setBusy] = useState<string | null>(null)
   if (!providers.google && !providers.github) return null
@@ -153,6 +177,10 @@ export function LoginForm({ providers, canReset }: { providers: Providers; canRe
           Create account
         </Link>
       </Links>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+      </div>
+      <DemoButton />
     </Screen>
   )
 }
