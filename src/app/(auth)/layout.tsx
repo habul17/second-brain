@@ -1,19 +1,18 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Brain } from "lucide-react"
+import { Logo } from "@/components/logo"
 import { getUser } from "@/server/session"
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
   if (await getUser()) redirect("/")
   return (
-    // Centred on a laptop; on a phone it sits higher, clear of the keyboard.
-    <div className="grid min-h-svh place-items-center px-5 py-12 max-sm:place-items-start max-sm:justify-center max-sm:pt-[18svh]">
-      <div className="grid w-full max-w-[340px] gap-3.5">
-        <Link href="/login" aria-label="Second Brain" className="mb-0.5 grid size-11 place-items-center justify-self-center rounded-[13px] bg-foreground text-background">
-          <Brain className="size-6" />
+    <div className="min-h-svh px-5 pb-16 sm:px-10">
+      <header className="py-7">
+        <Link href="/" aria-label="Second Brain" className="inline-block rounded-sm">
+          <Logo />
         </Link>
-        {children}
-      </div>
+      </header>
+      <main className="mx-auto w-full max-w-[960px] pt-[6vh] lg:pt-[10vh]">{children}</main>
     </div>
   )
 }

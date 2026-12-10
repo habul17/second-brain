@@ -73,7 +73,7 @@
   --highlight: #d4d4d4;
   --scrim: rgb(0 0 0 / 0.18);
   /* Accent for hand-drawn marks (underlines, circles, arrows). Settings will let the user pick it. */
-  --mark: #2f7fd8;
+  --mark: #0a0a0a;
   --good: #2f8a57;
   --okay: #c98419;
   --bad: #cf4436;
@@ -100,7 +100,7 @@
   --ring: #a3a3a3;
   --highlight: rgb(255 255 255 / 0.24);
   --scrim: rgb(0 0 0 / 0.45);
-  --mark: #7cb7ff;
+  --mark: #ececea;
   --good: #4cc38a;
   --okay: #f0b44c;
   --bad: #f07a6a;

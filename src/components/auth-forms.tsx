@@ -3,55 +3,83 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { ArrowRight, Loader2 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
+import { cn } from "cn"
+import { Arrow, Outline, PenLine, Underline } from "@/components/scribbles"
 
 export interface Providers {
   google: boolean
   github: boolean
 }
 
-function Screen({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
+export interface Note {
+  text: ReactNode
+  accent?: boolean
+}
+
+/**
+ * One auth screen: a small label, a big heading with a pen underline, the form,
+ * and handwritten notes in the margin (under the form on phones).
+ */
+function Screen({ label, title, subtitle, notes = [], children }: { label: string; title: string; subtitle?: ReactNode; notes?: Note[]; children: ReactNode }) {
   return (
-    <div className="grid gap-3.5">
-      <div className="mb-2.5 grid gap-2 text-center">
-        <h1 className="text-[1.6rem] font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="leading-relaxed text-muted-foreground">{subtitle}</p>}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="grid content-start">
+        <p className="mb-1.5 text-muted-foreground">{label}</p>
+        <div className="w-fit max-w-full">
+          <h1 className="text-[2.6rem] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[56px]">{title}</h1>
+          <Underline thick className="h-4" />
+        </div>
+        {subtitle && <p className="mt-4 leading-relaxed text-muted-foreground">{subtitle}</p>}
+        <div className="mt-10 grid gap-5">{children}</div>
       </div>
-      {children}
+      {notes.length > 0 && (
+        <ul className="grid content-center gap-10 lg:pt-44">
+          {notes.map((n, i) => (
+            <li key={i} className={cn("flex items-center gap-2.5 font-hand text-[26px] leading-tight", n.accent ? "text-mark" : "text-muted-foreground")}>
+              <Arrow className="hidden -scale-x-100 lg:block" />
+              <span>{n.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
 
-/** A soft grey box with its name inside as the placeholder (and as its label for screen readers). */
-function Soft({ label, ...props }: { label: string } & React.ComponentProps<"input">) {
+/** A field with its label above and a pen-line underneath. `aside` sits at the label's right (e.g. "Forgot it?"). */
+function Field({ label, aside, ...props }: { label: string; aside?: ReactNode } & React.ComponentProps<"input">) {
   return (
-    <input
-      aria-label={label}
-      placeholder={label}
-      className="h-12 w-full min-w-0 rounded-[11px] border border-transparent bg-accent px-3.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus:border-foreground focus:bg-background"
-      {...props}
-    />
+    <label className="grid gap-0.5">
+      <span className="flex justify-between text-[13px] text-muted-foreground">
+        {label}
+        {aside}
+      </span>
+      <span className="relative">
+        <input className="peer h-12 w-full min-w-0 bg-transparent px-0.5 text-base outline-none placeholder:text-muted-foreground/60" {...props} />
+        <PenLine />
+      </span>
+    </label>
   )
 }
 
 function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="alert" className="text-center text-sm text-bad">
+    <p role="alert" className="text-sm text-bad">
       {children}
     </p>
   )
 }
 
-/** The one line of links under a form. */
-function Links({ children }: { children: ReactNode }) {
-  return <div className="mt-1 flex flex-wrap justify-center gap-x-[22px] gap-y-2 text-[0.92rem] text-muted-foreground">{children}</div>
-}
-
-const strong = "font-semibold text-foreground underline-offset-4 hover:underline"
-const go = "mt-1 h-12 rounded-xl text-base"
+// Buttons are drawn with a pen (see Outline): the main one in the accent, the rest in thin grey.
+const pill =
+  "group relative mt-1.5 inline-flex h-13 w-full items-center justify-center gap-2.5 rounded-lg font-semibold transition-transform active:translate-y-px disabled:opacity-60"
+const ghost =
+  "group relative inline-flex h-12 flex-1 items-center justify-center gap-2.5 rounded-lg text-sm transition-transform active:translate-y-px disabled:opacity-60"
+const link = "text-foreground underline decoration-mark underline-offset-4 hover:decoration-2"
+const quiet = "rounded-sm text-muted-foreground hover:text-foreground"
 
 function useSubmit() {
   const [pending, setPending] = useState(false)
@@ -87,7 +115,7 @@ function GitHubIcon() {
 }
 
 /** Signs in as a fresh throwaway account filled with sample notes, so visitors can try the app without signing up. */
-function DemoButton() {
+function DemoLink() {
   const router = useRouter()
   const { pending, error, run } = useSubmit()
 
@@ -100,13 +128,14 @@ function DemoButton() {
   }
 
   return (
-    <div className="grid gap-2 text-center">
-      <Button variant="secondary" size="lg" className="h-12 rounded-xl text-base" onClick={start} disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />} Try the demo
-      </Button>
-      <p className="text-xs text-muted-foreground">No sign-up. Sample notes, deleted after a day.</p>
-      <ErrorText>{error}</ErrorText>
-    </div>
+    <>
+      just looking?{" "}
+      <button type="button" onClick={start} disabled={pending} className="text-mark underline underline-offset-4 disabled:opacity-60">
+        {pending ? "starting…" : "try the demo"}
+      </button>
+      , no sign-up
+      {error && <span className="block font-sans text-sm text-bad">{error}</span>}
+    </>
   )
 }
 
@@ -120,23 +149,29 @@ function SocialButtons({ providers }: { providers: Providers }) {
   }
 
   return (
-    <>
-      <div className="grid gap-2.5">
-        {providers.google && (
-          <Button variant="outline" size="lg" className="h-12 rounded-xl text-base" onClick={() => signIn("google")} disabled={busy !== null}>
-            {busy === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon />} Continue with Google
-          </Button>
-        )}
-        {providers.github && (
-          <Button variant="outline" size="lg" className="h-12 rounded-xl text-base" onClick={() => signIn("github")} disabled={busy !== null}>
-            {busy === "github" ? <Loader2 className="animate-spin" /> : <GitHubIcon />} Continue with GitHub
-          </Button>
-        )}
-      </div>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-      </div>
-    </>
+    <div className="flex gap-3">
+      {providers.google && (
+        <button type="button" className={ghost} onClick={() => signIn("google")} disabled={busy !== null}>
+          <Outline />
+          {busy === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />} Google
+        </button>
+      )}
+      {providers.github && (
+        <button type="button" className={ghost} onClick={() => signIn("github")} disabled={busy !== null}>
+          <Outline />
+          {busy === "github" ? <Loader2 className="size-4 animate-spin" /> : <GitHubIcon />} GitHub
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Submit({ pending, children }: { pending: boolean; children: ReactNode }) {
+  return (
+    <button type="submit" className={pill} disabled={pending}>
+      <Outline strong />
+      {pending ? <Loader2 className="size-4 animate-spin" /> : null} {children} {!pending && <ArrowRight className="size-4" />}
+    </button>
   )
 }
 
@@ -156,31 +191,40 @@ export function LoginForm({ providers, canReset }: { providers: Providers; canRe
     }
   }
 
+  const notes: Note[] = [
+    ...(canReset ? [{ text: "forgot it? happens. we'll email a link" }] : []),
+    { text: "one tap, back to your notes", accent: true },
+    { text: <DemoLink /> },
+  ]
+
   return (
-    <Screen title="Log in">
-      <SocialButtons providers={providers} />
-      <form onSubmit={onSubmit} className="grid gap-3.5">
-        <Soft label="Email" name="email" type="email" autoComplete="email" required />
-        <Soft label="Password" name="password" type="password" autoComplete="current-password" required />
+    <Screen label="Log in" title="Pick up where you left off" notes={notes}>
+      <form onSubmit={onSubmit} className="grid gap-5.5">
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          aside={
+            canReset && (
+              <Link href="/forgot-password" className={quiet}>
+                Forgot it?
+              </Link>
+            )
+          }
+        />
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" size="lg" className={go} disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Log in
-        </Button>
+        <Submit pending={pending}>Log in</Submit>
       </form>
-      <Links>
-        {canReset && (
-          <Link href="/forgot-password" className="underline-offset-4 hover:text-foreground hover:underline">
-            Forgot password
-          </Link>
-        )}
-        <Link href="/signup" className={strong}>
-          Create account
+      <SocialButtons providers={providers} />
+      <p className="mt-3 text-muted-foreground">
+        No account yet?{" "}
+        <Link href="/signup" className={link}>
+          Create one
         </Link>
-      </Links>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-      </div>
-      <DemoButton />
+      </p>
     </Screen>
   )
 }
@@ -206,26 +250,28 @@ export function SignupForm({ providers }: { providers: Providers }) {
     }
   }
 
+  const notes: Note[] = [
+    { text: "learn with Claude, it saves each note here" },
+    { text: "notes come back right before you'd forget them", accent: true },
+    { text: <DemoLink /> },
+  ]
+
   return (
-    <Screen title="Create account">
-      <SocialButtons providers={providers} />
-      <form onSubmit={onSubmit} className="grid gap-3.5">
-        <Soft label="Name" name="name" autoComplete="name" required />
-        <Soft label="Email" name="email" type="email" autoComplete="email" required />
-        <Soft label="Password (8 or more characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
+    <Screen label="Create account" title="Start your second brain" notes={notes}>
+      <form onSubmit={onSubmit} className="grid gap-5.5">
+        <Field label="Name" name="name" autoComplete="name" required />
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+        <Field label="Password (8 or more characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" size="lg" className={go} disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Create account
-        </Button>
+        <Submit pending={pending}>Create account</Submit>
       </form>
-      <Links>
-        <span>
-          Have an account?{" "}
-          <Link href="/login" className={strong}>
-            Log in
-          </Link>
-        </span>
-      </Links>
+      <SocialButtons providers={providers} />
+      <p className="mt-3 text-muted-foreground">
+        Have an account?{" "}
+        <Link href="/login" className={link}>
+          Log in
+        </Link>
+      </p>
     </Screen>
   )
 }
@@ -241,32 +287,39 @@ export function ForgotPasswordForm() {
     if (res && !res.error) setSent(true)
   }
 
+  const back = (
+    <p className="text-muted-foreground">
+      <Link href="/login" className={link}>
+        Back to log in
+      </Link>
+    </p>
+  )
+
   if (sent) {
     return (
-      <Screen title="Check your inbox" subtitle="If that email has an account, a reset link is on its way. It works for 1 hour.">
-        <Links>
-          <Link href="/login" className={strong}>
-            Back to log in
-          </Link>
-        </Links>
+      <Screen
+        label="Forgot password"
+        title="Check your inbox"
+        subtitle="If that email has an account, a reset link is on its way."
+        notes={[{ text: "not there in a minute? check spam" }, { text: "the link works for 1 hour", accent: true }]}
+      >
+        {back}
       </Screen>
     )
   }
 
   return (
-    <Screen title="Reset password" subtitle="We'll email you a link to choose a new one.">
-      <form onSubmit={onSubmit} className="grid gap-3.5">
-        <Soft label="Email" name="email" type="email" autoComplete="email" required />
+    <Screen
+      label="Forgot password"
+      title="Get a reset link"
+      notes={[{ text: "happens to everyone" }, { text: "we'll email you a link to pick a new one", accent: true }]}
+    >
+      <form onSubmit={onSubmit} className="grid gap-5.5">
+        <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" size="lg" className={go} disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Send reset link
-        </Button>
+        <Submit pending={pending}>Send reset link</Submit>
       </form>
-      <Links>
-        <Link href="/login" className={strong}>
-          Back to log in
-        </Link>
-      </Links>
+      {back}
     </Screen>
   )
 }
@@ -286,22 +339,25 @@ export function ResetPasswordForm() {
 
   if (!token || params.get("error")) {
     return (
-      <Screen title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
-        <Button asChild size="lg" className={go}>
-          <Link href="/forgot-password">Get a new link</Link>
-        </Button>
+      <Screen label="Reset password" title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
+        <Link href="/forgot-password" className={pill}>
+          <Outline strong />
+          Get a new link <ArrowRight className="size-4" />
+        </Link>
       </Screen>
     )
   }
 
   return (
-    <Screen title="Choose a new password">
-      <form onSubmit={onSubmit} className="grid gap-3.5">
-        <Soft label="New password (8 or more characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
+    <Screen
+      label="Reset password"
+      title="Choose a new password"
+      notes={[{ text: "8 or more characters" }, { text: "then log in with it, on every device", accent: true }]}
+    >
+      <form onSubmit={onSubmit} className="grid gap-5.5">
+        <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" size="lg" className={go} disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Save password
-        </Button>
+        <Submit pending={pending}>Save password</Submit>
       </form>
     </Screen>
   )

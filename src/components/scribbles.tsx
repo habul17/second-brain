@@ -29,3 +29,30 @@ export function Arrow({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/**
+ * A wobbly pen box drawn around its parent (the parent must be `relative`).
+ * `strong` for the main action, otherwise a thinner grey pen.
+ */
+export function Outline({ strong }: { strong?: boolean }) {
+  return (
+    <svg viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true" className={cn("pointer-events-none absolute inset-0 size-full transition-colors", strong ? "text-mark" : "text-muted-foreground/70 group-hover:text-foreground")}>
+      <path
+        d={strong ? "M10 6 C 120 2, 300 5, 412 4 C 417 18, 414 34, 416 47 C 300 50, 130 46, 6 49 C 3 34, 6 18, 10 6 Z" : "M7 5 C 120 3, 300 6, 414 4 C 417 18, 415 34, 416 47 C 300 50, 120 46, 5 48 C 3 34, 5 18, 7 5 Z"}
+        stroke="currentColor"
+        strokeWidth={strong ? 2 : 1.6}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+
+/** A wobbly pen line along the bottom of its parent, for text fields. Turns the accent colour when the field before it has focus. */
+export function PenLine() {
+  return (
+    <svg viewBox="0 0 400 8" preserveAspectRatio="none" fill="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2 w-full text-muted-foreground/60 transition-colors peer-focus:text-mark">
+      <path d="M2 5 C 90 2, 200 7, 300 4 S 380 5, 398 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
