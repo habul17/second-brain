@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/landing/index.html"
+        ],
+        "createdAt": "2026-12-10T05:48:26.658Z",
+        "reason": "Claude: taste-skill kit placement; fragments are cut by their panel/frame edge on purpose (cards.md), sections inset text with the .wrap gutter"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "public/landing/index.html"
+        ],
+        "createdAt": "2026-12-10T05:48:26.668Z",
+        "reason": "Claude: kit CSS; the chat typing dots show only while the demo answer types, and .ly-live is unused on this page"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/landing/index.html"
+        ],
+        "createdAt": "2026-12-10T05:48:26.680Z",
+        "reason": "Claude: kit search fragment's selected-row marker, as a real command menu shows it"
+      }
+    ]
+  }
+}

@@ -1,13 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSessionCookie } from "better-auth/cookies"
 
-const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password"]
+const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/landing", "/assets"]
 
 // Fast, optimistic check: no session cookie → go log in. Pages still verify the session for real.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next()
-  if (!getSessionCookie(request)) return NextResponse.redirect(new URL("/login", request.url))
+  if (!getSessionCookie(request)) {
+    // Visitors see the landing page at "/"; every other page sends them to log in.
+    if (pathname === "/") return NextResponse.rewrite(new URL("/landing/index.html", request.url))
+    return NextResponse.redirect(new URL("/login", request.url))
+  }
   return NextResponse.next()
 }
 

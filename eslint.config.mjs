@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Landing page: a static page built with the taste-skill kit, not app code.
+    "public/landing/**",
   ]),
 ]);
 
