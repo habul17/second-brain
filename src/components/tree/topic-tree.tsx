@@ -152,18 +152,21 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
   )
 }
 
-function FolderMenu({
+export function FolderMenu({
   sectionId,
   topic,
   depth,
   noteCount,
   hasSubtopics,
+  shown,
 }: {
   sectionId: string
   topic: TreeTopic
   depth: number
   noteCount: number
   hasSubtopics: boolean
+  /** Always visible, not only on hover. */
+  shown?: boolean
 }) {
   const router = useRouter()
   const [adding, setAdding] = useState(false)
@@ -178,7 +181,7 @@ function FolderMenu({
             variant="ghost"
             size="icon-sm"
             aria-label={`${topic.name} options`}
-            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+            className={cn(!shown && "opacity-0", "group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100")}
           >
             <MoreHorizontal />
           </Button>

@@ -170,7 +170,7 @@ export function SectionMenu({
   )
 }
 
-export function NewTopicButton({ sectionId, size = "default" }: { sectionId: string; size?: "default" | "lg" }) {
+export function NewTopicButton({ sectionId, size = "default" }: { sectionId: string; size?: "default" | "lg" | "hand" }) {
   const router = useRouter()
   return (
     <NameDialog
@@ -183,7 +183,11 @@ export function NewTopicButton({ sectionId, size = "default" }: { sectionId: str
         router.refresh()
       }}
       trigger={
-        size === "lg" ? (
+        size === "hand" ? (
+          <button type="button" className="rounded-md font-hand text-2xl whitespace-nowrap hover:text-mark">
+            + new topic
+          </button>
+        ) : size === "lg" ? (
           <Button size="lg" className="h-11 px-5 text-base">
             <Plus /> New topic
           </Button>
