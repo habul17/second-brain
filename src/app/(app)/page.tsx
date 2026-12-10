@@ -76,7 +76,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const slipped = list.filter((n) => n.slipped).length
 
   return (
-    <div className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-20 pb-6">
+    <div className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-32 pb-6">
       {totalNotes === 0 ? (
         <GetStarted connected={connected} />
       ) : (
