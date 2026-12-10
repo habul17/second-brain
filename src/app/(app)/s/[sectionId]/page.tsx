@@ -81,7 +81,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
 
 /** One topic opened from the map: its notes, grouped by subtopic. */
 function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectionId: string; sectionName: string; topic: TreeTopic; subtopics: TreeTopic[]; notes: TreeTopic["notes"] }) {
-  const groups = [...subtopics.map((s) => ({ topic: s, title: s.name })), ...(topic.notes.length || !subtopics.length ? [{ topic, title: subtopics.length ? "other notes" : null }] : [])]
+  const groups = [...subtopics.map((s) => ({ topic: s, title: s.name })), ...(topic.notes.length || !subtopics.length ? [{ topic, title: subtopics.length ? "Other notes" : null }] : [])]
   return (
     <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-9">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -89,7 +89,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           <Link href={`/s/${sectionId}`} className="flex w-fit items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> {sectionName} map
           </Link>
-          <h1 className="mt-1 truncate font-hand text-[3rem] leading-none font-bold sm:text-[3.4rem]">{topic.name}</h1>
+          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
           <Underline className="w-36" />
           <p className="mt-1 font-hand text-[1.4rem] text-muted-foreground">{count(notes)}</p>
         </div>
@@ -105,7 +105,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
         <section key={g.id} className="grid gap-1">
           {title && (
             <div className="group flex items-center gap-2">
-              <h2 className="font-hand text-[1.6rem] font-bold text-muted-foreground">{title}</h2>
+              <h2 className="text-lg font-semibold text-muted-foreground sm:font-hand sm:text-[1.6rem] sm:font-bold">{title}</h2>
               {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />}
             </div>
           )}
