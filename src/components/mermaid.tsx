@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { useTheme } from "next-themes"
+import { cn } from "cn"
 
 /**
  * Mermaid shrinks wide diagrams to any size to fit the box, which makes the text unreadable.
@@ -20,8 +21,17 @@ function fitPhone(code: string) {
   return code.replace(/^(\s*(?:graph|flowchart)\s+)(LR|RL)\b/m, "$1TD")
 }
 
-/** Draws a ```mermaid diagram. The library (~600 KB) loads only when a note has one. */
-export function Mermaid({ code }: { code: string }) {
+// Pen-drawn look for the Animate step: wobbly lines, but labels in the main font.
+const HAND_COLOURS = {
+  dark: { primaryColor: "#0b0b0c", primaryBorderColor: "#b8b9bf", primaryTextColor: "#ececea", textColor: "#ececea", lineColor: "#9b9da4", edgeLabelBackground: "#0b0b0c", actorBkg: "#0b0b0c", actorBorder: "#b8b9bf", actorTextColor: "#ececea", signalColor: "#9b9da4", signalTextColor: "#ececea" },
+  light: { primaryColor: "#ffffff", primaryBorderColor: "#3f3f46", primaryTextColor: "#111111", textColor: "#111111", lineColor: "#6b6c72", edgeLabelBackground: "#ffffff", actorBkg: "#ffffff", actorBorder: "#3f3f46", actorTextColor: "#111111", signalColor: "#6b6c72", signalTextColor: "#111111" },
+}
+
+/**
+ * Draws a ```mermaid diagram. The library (~600 KB) loads only when a note has one.
+ * `hand`: the pen-drawn look with no box around it, for the Animate step.
+ */
+export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
   const { resolvedTheme } = useTheme()
   const id = `mmd-${useId().replace(/:/g, "")}`
   const [svg, setSvg] = useState<string | null>(null)
@@ -31,12 +41,23 @@ export function Mermaid({ code }: { code: string }) {
     let cancelled = false
     import("mermaid")
       .then(async ({ default: mermaid }) => {
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          theme: resolvedTheme === "dark" ? "dark" : "neutral",
-          fontFamily: "JetBrains Mono Variable, monospace",
-        })
+        mermaid.initialize(
+          hand
+            ? {
+                startOnLoad: false,
+                securityLevel: "strict",
+                look: "handDrawn",
+                theme: "base",
+                themeVariables: { ...HAND_COLOURS[resolvedTheme === "dark" ? "dark" : "light"], fontSize: "15px" },
+                fontFamily: "Atkinson Hyperlegible Next Variable, sans-serif",
+              }
+            : {
+                startOnLoad: false,
+                securityLevel: "strict",
+                theme: resolvedTheme === "dark" ? "dark" : "neutral",
+                fontFamily: "JetBrains Mono Variable, monospace",
+              },
+        )
         const { svg } = await mermaid.render(id, fitPhone(code))
         if (!cancelled) {
           setSvg(readableSize(svg))
@@ -47,7 +68,7 @@ export function Mermaid({ code }: { code: string }) {
     return () => {
       cancelled = true
     }
-  }, [code, id, resolvedTheme])
+  }, [code, id, resolvedTheme, hand])
 
   if (failed) {
     return (
@@ -59,7 +80,7 @@ export function Mermaid({ code }: { code: string }) {
   if (!svg) return <div className="h-40 animate-pulse rounded-2xl bg-muted" aria-label="Loading diagram" />
   return (
     <div
-      className="overflow-x-auto rounded-2xl border bg-card p-4 [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full"
+      className={cn("overflow-x-auto [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full", !hand && "rounded-2xl border bg-card p-4")}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )

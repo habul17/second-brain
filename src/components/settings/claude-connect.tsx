@@ -99,7 +99,7 @@ function ClaudeConnect({ keys, mcpUrl }: { keys: Key[]; mcpUrl: string }) {
         <Step n={3} title="Learn with Claude as usual">
           <p className="text-sm leading-relaxed text-muted-foreground">
             When you fully understand something, say <span className="font-semibold text-foreground">&quot;save this to my second brain&quot;</span>. Claude
-            writes all 4 steps and puts the note in the right section.
+            writes every step and puts the note in the right section.
           </p>
         </Step>
       </ol>

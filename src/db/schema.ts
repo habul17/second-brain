@@ -98,6 +98,12 @@ export interface CodeSnippet {
   notes?: string[]
 }
 
+/** One frame of the Animate step: a Mermaid diagram and a caption under it. */
+export interface Frame {
+  diagram: string
+  caption: string
+}
+
 export interface QA {
   q: string
   a: string
@@ -162,6 +168,7 @@ export const notes = pgTable(
 
     // The 4 steps
     understand: text("understand").notNull().default(""),
+    animate: jsonb("animate").$type<Frame[]>().notNull().default([]),
     code: jsonb("code").$type<CodeSnippet[]>().notNull().default([]),
     sayIt: text("say_it").notNull().default(""),
     keyPoints: jsonb("key_points").$type<string[]>().notNull().default([]),

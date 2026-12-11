@@ -25,6 +25,10 @@ function toMarkdown(n: NoteRow, where: { section: string; topic: string }, patte
   if (n.statement.trim()) out.push("### Problem", "", n.statement, "")
   if (n.signals.length) out.push("### Signals", "", ...n.signals.map((s) => `- ${s}`), "")
   if (n.understand.trim()) out.push(n.understand, "")
+  if (n.animate.length) {
+    out.push("## Animate", "")
+    n.animate.forEach((f, i) => out.push(`${i + 1}. ${f.caption}`, "", "```mermaid", f.diagram, "```", ""))
+  }
   if (n.code.length || n.solution.trim()) {
     out.push("## Code", "")
     for (const c of n.code) out.push(`\`\`\`${c.file.split(".").pop() ?? ""}`, `// ${c.file}`, c.code, "```", ...(c.notes ?? []).map((l) => `- ${l}`), "")

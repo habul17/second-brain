@@ -16,10 +16,11 @@ import type { TopicOption } from "@/server/topics"
 import { AddButton, CodeInput, CppInput, Field, ListInput, QAList } from "./fields"
 import { RichEditor } from "./rich-editor"
 
-type Tab = "understand" | "code" | "say" | "test"
+type Tab = "understand" | "animate" | "code" | "say" | "test"
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "understand", label: "Understand" },
+  { key: "animate", label: "Animate" },
   { key: "code", label: "Code" },
   { key: "say", label: "Say it" },
   { key: "test", label: "Test" },
@@ -35,6 +36,7 @@ export const EMPTY_NOTE: NoteInput = {
   kind: "concept",
   title: "",
   understand: "",
+  animate: [],
   code: [],
   sayIt: "",
   keyPoints: [],
@@ -73,6 +75,7 @@ function clean(input: NoteInput): NoteInput {
     patterns: lines(input.patterns),
     questions: qa(input.questions),
     followUps: qa(input.followUps),
+    animate: input.animate.map((f) => ({ diagram: f.diagram.trim(), caption: f.caption.trim() })).filter((f) => f.diagram && f.caption),
     code: input.code.filter((c) => c.code.trim()).map((c) => ({ ...c, file: c.file.trim() || "snippet", notes: lines(c.notes ?? []) })),
     testCases: input.testCases.filter((t) => t.input.trim() || t.expected.trim()),
     link: input.link?.trim() || null,
@@ -435,6 +438,38 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
               <ListInput value={input.signals} onChange={(v) => set("signals", v)} placeholder='Words in a problem that point here, e.g. "longest substring"' addLabel="Add signal" />
             </Field>
           )}
+        </div>
+
+        {/* Animate: frames that play one after another */}
+        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8", tab !== "animate" && "hidden")}>
+          <Field label="Frames" className="border-t-0 pt-0">
+            <div className="grid grid-cols-[minmax(0,1fr)]">
+              {input.animate.map((frame, i) => (
+                <div key={i} className="grid gap-2 border-b pb-6 [&+&]:pt-5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 shrink-0 font-hand text-xl text-muted-foreground">{i + 1}</span>
+                    <input
+                      value={frame.caption}
+                      onChange={(e) => set("animate", input.animate.map((f, j) => (j === i ? { ...f, caption: e.target.value } : f)))}
+                      placeholder="What happens in this frame"
+                      aria-label={`Frame ${i + 1} caption`}
+                      className={bareInput}
+                    />
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove frame" className="text-muted-foreground" onClick={() => set("animate", input.animate.filter((_, j) => j !== i))}>
+                      <X />
+                    </Button>
+                  </div>
+                  <CodeInput
+                    value={frame.diagram}
+                    onChange={(v) => set("animate", input.animate.map((f, j) => (j === i ? { ...f, diagram: v } : f)))}
+                    placeholder={"flowchart LR\n  B[Browser] -->|log in| S[Server]"}
+                    aria-label={`Frame ${i + 1} diagram (Mermaid)`}
+                  />
+                </div>
+              ))}
+              <AddButton onClick={() => set("animate", [...input.animate, { diagram: input.animate.at(-1)?.diagram ?? "", caption: "" }])}>Add frame</AddButton>
+            </div>
+          </Field>
         </div>
 
         {/* Code */}

@@ -16,6 +16,19 @@ export const noteFields = {
     .describe(
       "Step 1. Markdown. Everything needed to fully understand the idea after one read: plain explanation, analogy, step-by-step, tables, ```mermaid diagrams, examples. Link other notes with [[Note title]].",
     ),
+  animate: z
+    .array(
+      z.object({
+        diagram: z
+          .string()
+          .trim()
+          .min(1)
+          .describe("A small Mermaid flowchart or sequence diagram of the whole picture so far: the last frame's diagram plus what this frame adds. Short labels, no colours or styles."),
+        caption: z.string().trim().min(1).describe("One plain sentence on what happens in this frame."),
+      }),
+    )
+    .max(10)
+    .describe("Step 2, optional. 3 to 8 frames that play one after another, so the idea happens step by step. Leave empty when a picture adds nothing."),
   code: z
     .array(
       z.object({
@@ -64,6 +77,7 @@ export const noteInput = z.object({
   ...F,
   kind: F.kind.default("concept"),
   understand: F.understand.default(""),
+  animate: F.animate.default([]),
   code: F.code.default([]),
   sayIt: F.sayIt.default(""),
   keyPoints: F.keyPoints.default([]),

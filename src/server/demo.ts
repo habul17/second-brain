@@ -103,6 +103,16 @@ On a **sorted** array, start one pointer at each end:
 4. Stop when they meet.
 
 Each step throws away one value for good, so it's O(n) time instead of O(n²) for checking all pairs.`,
+      animate: [
+        { diagram: `flowchart LR
+  a["1 · left"] --- b["3"] --- c["4"] --- d["6"] --- e["8 · right"]`, caption: "Target 10. Left points at 1, right at 8. 1 + 8 = 9, too small." },
+        { diagram: `flowchart LR
+  a["1 · out"] --- b["3 · left"] --- c["4"] --- d["6"] --- e["8 · right"]`, caption: "Too small, so left moves up to 3. 1 is ruled out. 3 + 8 = 11, too big." },
+        { diagram: `flowchart LR
+  a["1 · out"] --- b["3 · left"] --- c["4"] --- d["6 · right"] --- e["8 · out"]`, caption: "Too big, so right moves down to 6. 8 is ruled out. 3 + 6 = 9, too small." },
+        { diagram: `flowchart LR
+  a["1 · out"] --- b["3 · out"] --- c["4 · left"] --- d["6 · right"] --- e["8 · out"]`, caption: "Left moves up to 4. 4 + 6 = 10, found it in 3 moves instead of checking all 10 pairs." },
+      ],
       sayIt: `**Two pointers** keeps two indexes, usually one at **each end of a sorted array**, and moves one of them each step based on a comparison. Each move **rules out one element for good**, so it takes **O(n) time and O(1) space**, instead of O(n²) for checking every pair.`,
       keyPoints: ["two indexes instead of nested loops", "needs sorted input or a clear rule for which pointer moves", "each move rules out an element", "O(n) time, O(1) space"],
       questions: [

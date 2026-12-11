@@ -1,0 +1,1 @@
+ALTER TABLE "notes" ADD COLUMN "animate" jsonb DEFAULT '[]'::jsonb NOT NULL;

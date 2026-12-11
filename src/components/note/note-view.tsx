@@ -17,6 +17,7 @@ import {
 import { cn } from "cn"
 import { Outline } from "@/components/scribbles"
 import { CodeBlock } from "@/components/code-block"
+import { AnimateStep } from "./animate-step"
 import { Flashcards } from "@/components/flashcards"
 import { Markdown, speakable } from "@/components/markdown"
 import { Button } from "@/components/ui/button"
@@ -25,10 +26,11 @@ import { celebrate } from "@/lib/celebrate"
 import { useSpeech } from "@/lib/speech"
 import type { FullNote, Note } from "@/server/notes"
 
-type StepKey = "understand" | "code" | "say" | "test"
+type StepKey = "understand" | "animate" | "code" | "say" | "test"
 
 const STEP_LABEL: Record<StepKey, string> = {
   understand: "Understand",
+  animate: "Animate",
   code: "Code",
   say: "Say it",
   test: "Test",
@@ -43,7 +45,7 @@ interface Props {
 export function NoteView({ full, nextReview }: Props) {
   const { note, linkMap } = full
   const hasCode = note.code.length > 0 || note.solution.trim() !== ""
-  const steps: StepKey[] = ["understand", ...(hasCode ? (["code"] as const) : []), "say", "test"]
+  const steps: StepKey[] = ["understand", ...(note.animate.length ? (["animate"] as const) : []), ...(hasCode ? (["code"] as const) : []), "say", "test"]
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
 
@@ -84,6 +86,7 @@ export function NoteView({ full, nextReview }: Props) {
             className="grid min-w-0 grid-cols-1 gap-7"
           >
             {key === "understand" && <Understand note={note} linkMap={linkMap} />}
+            {key === "animate" && <AnimateStep frames={note.animate} />}
             {key === "code" && <CodeStep note={note} />}
             {key === "say" && <SayIt note={note} linkMap={linkMap} />}
             {key === "test" && (

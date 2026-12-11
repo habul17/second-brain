@@ -26,12 +26,13 @@ Where it goes
 - Call list_sections. Put the note in the right section (e.g. Dev, DSA, AI).
 - Topics can have one level of subtopics, written "React › Hooks". Reuse an existing topic or subtopic when it fits; otherwise name a new short one (it is created for you).
 
-The 4 steps (fill all of them)
+The steps (fill all of them; animate only when a picture helps)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].
-2. code: snippets worth typing out, each with one short line note per important part.
-3. sayIt (Markdown): the answer to say out loud in an interview, about 60 to 120 seconds, strong enough to impress a FAANG interviewer. Wrap the words interviewers listen for in **bold**.
+2. animate (optional): 3 to 8 frames that play one after another, so the idea happens step by step, e.g. a request moving between browser and server. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.
+3. code: snippets worth typing out, each with one short line note per important part.
+4. sayIt (Markdown): the answer to say out loud in an interview, about 60 to 120 seconds, strong enough to impress a FAANG interviewer. Wrap the words interviewers listen for in **bold**.
    keyPoints: 3 to 7 short, specific points the spoken answer must hit. Reviews grade the user's answer against them.
-4. questions: 3 or 4 questions on the idea, each from a different angle, with answers.
+5. questions: 3 or 4 questions on the idea, each from a different angle, with answers.
    followUps: 2 to 4 follow-ups an interviewer would ask next ("Why not X?", "What if...?", "How does it scale?"), with answers.
 
 DSA
@@ -107,7 +108,7 @@ export const mcpHandler = createMcpHandler(
       "get_note",
       {
         title: "Read a note",
-        description: "The full note (all 4 steps), where it lives, and how well the user remembers it.",
+        description: "The full note (every step), where it lives, and how well the user remembers it.",
         inputSchema: z.object({ note: z.string().min(1).describe("The note's exact title (or id)") }),
         annotations: { readOnlyHint: true },
       },
