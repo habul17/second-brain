@@ -121,9 +121,9 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
                     <span className="min-w-0 flex-1 truncate">{n.title}</span>
                     {n.weak && <span className="shrink-0 font-hand text-xl text-muted-foreground">weak</span>}
                     {n.due && (
-                      <span className="relative mr-2 shrink-0 font-hand text-xl">
+                      <span className="relative shrink-0 px-3.5 py-1 font-hand text-xl">
                         due
-                        <Circle />
+                        <Circle className="inset-0 size-full" />
                       </span>
                     )}
                   </Link>
