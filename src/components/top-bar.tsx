@@ -25,7 +25,7 @@ export function TopBar({ user, due }: Props) {
     <header className="sticky top-0 z-30 bg-background/85 backdrop-blur-md [body:has([data-focus])_&]:hidden">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
         <Link href="/" aria-label="Second Brain, home" className="-ml-1 mr-auto rounded-sm p-1">
-          <LogoMark className="h-[22px] w-10" />
+          <LogoMark className="h-[22px] w-[71px]" />
         </Link>
 
         {/* The review count is a handwritten note. On phones it sits on Home under the date instead. */}
