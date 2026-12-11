@@ -291,6 +291,21 @@ export const reviews = pgTable(
   (t) => [index("reviews_user_time_idx").on(t.userId, t.reviewedAt), index("reviews_note_idx").on(t.noteId)],
 )
 
+/** Time spent learning outside reviews (a study round), logged by Claude. Counts toward "Learned today". */
+export const studyBlocks = pgTable(
+  "study_blocks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("study_blocks_user_time_idx").on(t.userId, t.startedAt)],
+)
+
 /** Keys that let Claude (or any MCP client) write to one person's brain. Only the hash is stored. */
 export const apiKeys = pgTable(
   "api_keys",

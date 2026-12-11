@@ -43,6 +43,13 @@
       "when": 1796955496634,
       "tag": "0005_big_fixer",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796956967861,
+      "tag": "0006_study_blocks",
+      "breakpoints": true
     }
   ]
 }

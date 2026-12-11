@@ -8,6 +8,7 @@ import { searchNotes } from "@/server/search"
 import { countDue, findSectionByName, listSections } from "@/server/sections"
 import { listDue, recordReview } from "@/server/review"
 import { getSettings } from "@/server/settings"
+import { logStudyBlock } from "@/server/study"
 import { activity, dueSummary, weakSpots } from "@/server/stats"
 import { findOrCreateTopic, outline } from "@/server/topics"
 
@@ -26,9 +27,9 @@ Where it goes
 - Call list_sections. Put the note in the right section (e.g. Dev, DSA, AI).
 - Topics can have one level of subtopics, written "React › Hooks". Reuse an existing topic or subtopic when it fits; otherwise name a new short one (it is created for you).
 
-The steps (fill all of them; animate only when a picture helps)
+The 5 steps (fill all of them)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].
-2. animate (optional): 3 to 8 frames that play one after another, so the idea happens step by step, e.g. a request moving between browser and server. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.
+2. animate: 3 to 8 frames that play one after another, so the idea happens step by step: a request moving between browser and server, or a DSA problem's pointers or table changing on an example. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.
 3. code: snippets worth typing out, each with one short line note per important part.
 4. sayIt (Markdown): the answer to say out loud in an interview, about 60 to 120 seconds, strong enough to impress a FAANG interviewer. Wrap the words interviewers listen for in **bold**.
    keyPoints: 3 to 7 short, specific points the spoken answer must hit. Reviews grade the user's answer against them.
@@ -276,6 +277,26 @@ export const mcpHandler = createMcpHandler(
         })
         refresh()
         return json({ recorded: full.note.title, rating, nextReview: due, url: noteUrl(full.note.id) })
+      },
+    )
+
+    server.registerTool(
+      "log_study_block",
+      {
+        title: "Log a study block",
+        description:
+          "Log time the user spent learning outside reviews (e.g. a 25-minute study round). It is added to \"Learned today\" on the home page. Call it when a round ends.",
+        inputSchema: z.object({
+          subject: z.string().min(1).max(200).describe("What was studied, e.g. \"DSA: sum of digits\""),
+          startedAt: z.iso.datetime({ offset: true }).describe("When the block started (ISO 8601 with offset)"),
+          endedAt: z.iso.datetime({ offset: true }).describe("When the block ended (ISO 8601 with offset)"),
+        }),
+      },
+      async ({ subject, startedAt, endedAt }, ctx) => {
+        const result = await logStudyBlock(userOf(ctx), subject, new Date(startedAt), new Date(endedAt))
+        if (result.error) return fail(result.error)
+        refresh()
+        return json(result)
       },
     )
   },

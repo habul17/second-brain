@@ -99,7 +99,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               </div>
             </div>
             <p className="text-muted-foreground">
-              {now.reviews > 0 ? [...now.titles.slice(0, 2), plural(now.reviews, "review")].join(" · ") : "No reviews yet today."}
+              {now.reviews + now.blocks > 0
+                ? [...now.titles.slice(0, 2), now.blocks > 0 && plural(now.blocks, "study block"), now.reviews > 0 && plural(now.reviews, "review")].filter(Boolean).join(" · ")
+                : "Nothing learned yet today."}
             </p>
             <div className="flex max-w-[560px] items-center gap-4.5">
               <div

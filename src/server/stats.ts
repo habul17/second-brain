@@ -1,7 +1,7 @@
 import "server-only"
 import { and, asc, count, desc, eq, gt, gte, lte, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { cards, notes, reviews, sections, topics } from "@/db/schema"
+import { cards, notes, reviews, sections, studyBlocks, topics } from "@/db/schema"
 import { notInPausedSection } from "@/server/paused"
 import { topicPath } from "@/server/topic-path"
 
@@ -103,8 +103,19 @@ export async function today(userId: string, timeZone: string) {
     .innerJoin(notes, eq(notes.id, reviews.noteId))
     .where(and(eq(reviews.userId, userId), gt(reviews.reviewedAt, since), onToday))
     .orderBy(desc(reviews.reviewedAt))
-  const ms = rows.reduce((sum, r) => sum + (r.ms ?? 0), 0)
-  return { minutes: Math.round(ms / 60000), reviews: rows.length, titles: [...new Set(rows.map((r) => r.title))] }
+  const blocks = await db
+    .select({ subject: studyBlocks.subject, startedAt: studyBlocks.startedAt, endedAt: studyBlocks.endedAt })
+    .from(studyBlocks)
+    .where(and(eq(studyBlocks.userId, userId), gt(studyBlocks.startedAt, since), sql`to_char(${studyBlocks.startedAt} at time zone ${timeZone}, 'YYYY-MM-DD') = ${day}`))
+    .orderBy(desc(studyBlocks.startedAt))
+  const reviewMs = rows.reduce((sum, r) => sum + (r.ms ?? 0), 0)
+  const studyMs = blocks.reduce((sum, b) => sum + (b.endedAt.getTime() - b.startedAt.getTime()), 0)
+  return {
+    minutes: Math.round((reviewMs + studyMs) / 60000),
+    reviews: rows.length,
+    blocks: blocks.length,
+    titles: [...new Set([...blocks.map((b) => b.subject), ...rows.map((r) => r.title)])],
+  }
 }
 
 /**
