@@ -182,6 +182,7 @@
 .prose-note {
   line-height: 1.75;
   font-size: 1.0625rem;
+  word-spacing: 0.05em;
   font-family: var(--font-reading);
 }
 .prose-note :is(code, pre) { font-family: var(--font-mono); }
@@ -199,7 +200,7 @@
 .prose-note ol { list-style: decimal; padding-left: 1.4rem; }
 /* Inner bullets are a plain dash, so nested points look lighter than the main ones. */
 .prose-note ul ul { list-style-type: "-  "; }
-.prose-note li + li { margin-top: 0.35rem; }
+.prose-note li + li { margin-top: 0.625rem; }
 .prose-note li > ul, .prose-note li > ol { margin-top: 0.35rem; }
 .prose-note strong { font-weight: 700; }
 .prose-note a { text-decoration: underline; text-underline-offset: 3px; }
