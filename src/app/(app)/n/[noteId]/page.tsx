@@ -40,7 +40,7 @@ const label = "mb-2 text-xs font-bold tracking-wider text-muted-foreground upper
 export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
   const { user, full } = await load((await params).noteId)
   const [sections, tree] = await Promise.all([listSections(user.id), sectionTree(user.id)])
-  const { note, section, topic, patterns, problems, backlinks } = full
+  const { note, section, topic, patterns, backlinks } = full
   const icons = sectionIcons(sections)
   // Section › Topic › Subtopic.
   const crumbs = [{ name: section.name }, ...(topic.parent ? [{ name: topic.parent.name }] : []), { name: topic.name }]
@@ -104,23 +104,8 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
             </div>
             <NoteMenu note={note} />
           </div>
-          {(problems.length > 0 || backlinks.length > 0) && (
+          {backlinks.length > 0 && (
             <aside className="grid gap-6 pt-6 pb-10">
-            {problems.length > 0 && (
-              <div>
-                <h2 className={label}>Problems that use this pattern</h2>
-                <ul>
-                  {problems.map((p) => (
-                    <li key={p.id} className="border-b last:border-b-0">
-                      <Link href={`/n/${p.id}`} className="flex items-center gap-3 py-2.5 hover:underline">
-                        <span className="min-w-0 flex-1 truncate">{p.title}</span>
-                        {p.difficulty && <span className="text-sm text-muted-foreground capitalize">{p.difficulty}</span>}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {backlinks.length > 0 && (
               <div>
                 <h2 className={label}>Notes that link here</h2>
