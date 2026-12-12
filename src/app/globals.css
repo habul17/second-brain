@@ -220,10 +220,11 @@
   font-size: 0.85rem;
   line-height: 1.65;
 }
-/* Tables: same text size as the body; the header is a quiet grey label like the section headings. */
+/* Tables: same text size as the body, lines between rows only, a small grey header in normal case (code stays as written). */
 .prose-note table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
-.prose-note th, .prose-note td { border: 1px solid var(--border); padding: 0.5rem 0.9rem; text-align: left; vertical-align: top; }
-.prose-note th { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); }
+.prose-note th, .prose-note td { border-bottom: 1px solid var(--border); padding: 0.5rem 2rem 0.5rem 0; text-align: left; vertical-align: top; }
+.prose-note tr:last-child td { border-bottom: 0; }
+.prose-note th { font-size: 0.85rem; font-weight: 600; color: var(--muted-foreground); }
 .prose-note hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .prose-note img { border-radius: var(--radius-lg); border: 1px solid var(--border); }
 
