@@ -298,14 +298,34 @@ function Problem({ note, linkMap }: { note: Note; linkMap: Record<string, string
   )
 }
 
+/**
+ * A pattern note whose explanation opens with a "## " heading shows that first section ("What it is")
+ * above the signals, and the rest below them.
+ */
+function splitFirstSection(markdown: string): [string, string] {
+  const text = markdown.trim()
+  if (!text.startsWith("## ")) return ["", text]
+  const next = text.indexOf("\n## ")
+  return next === -1 ? [text, ""] : [text.slice(0, next).trim(), text.slice(next).trim()]
+}
+
 function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
+  const [first, rest] = note.kind === "pattern" ? splitFirstSection(note.understand) : ["", note.understand]
   return (
     <>
       {note.kind === "problem" && note.statement.trim() && <Problem note={note} linkMap={linkMap} />}
 
+      {first && (
+        <div className="min-w-0">
+          <Markdown linkMap={linkMap} className="max-w-[65ch]">
+            {first}
+          </Markdown>
+        </div>
+      )}
+
       {note.kind === "pattern" && note.signals.length > 0 && (
         <div className="min-w-0">
-          <h2 className={H2}>Reach for it when you see</h2>
+          <h2 className={H2}>When to use it</h2>
           <ul className="grid max-w-[65ch] gap-2">
             {note.signals.map((s, i) => (
               <li key={i} className="flex gap-3 leading-relaxed">
@@ -319,14 +339,14 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
         </div>
       )}
 
-      {note.understand.trim() ? (
+      {rest.trim() ? (
         <div className="min-w-0">
           {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
           <Markdown linkMap={linkMap} className="max-w-[65ch]">
-            {note.understand}
+            {rest}
           </Markdown>
         </div>
-      ) : (
+      ) : first ? null : (
         <Empty noteId={note.id} what="No explanation yet." />
       )}
     </>
