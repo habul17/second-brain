@@ -15,7 +15,7 @@ import {
   Volume2,
 } from "lucide-react"
 import { cn } from "cn"
-import { Outline } from "@/components/scribbles"
+import { Circle, Outline } from "@/components/scribbles"
 import { CodeBlock } from "@/components/code-block"
 import { AnimateStep } from "./animate-step"
 import { Flashcards } from "@/components/flashcards"
@@ -40,9 +40,26 @@ interface Props {
   full: FullNote
   /** "in 3 days", worked out on the server so it matches on both sides. */
   nextReview: string
+  /** The title block, shown above the step in the text column. */
+  header: React.ReactNode
+  /** Shown under the step in the text column: review date, related notes. */
+  children?: React.ReactNode
 }
 
-export function NoteView({ full, nextReview }: Props) {
+/** Rough minutes a step takes, so the step list can say "about 2 min". */
+function minutes(note: Note, key: StepKey) {
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length
+  const secs = {
+    understand: ((words(note.statement) + words(note.understand)) / 200) * 60,
+    animate: note.animate.length * 8,
+    code: note.code.reduce((n, c) => n + c.code.split("\n").length, 0) * 4 + note.solution.split("\n").length * 2,
+    say: (words(note.sayIt) / 130) * 60 * 2,
+    test: (note.questions.length + note.followUps.length) * 30,
+  }[key]
+  return Math.max(1, Math.round(secs / 60))
+}
+
+export function NoteView({ full, nextReview, header, children }: Props) {
   const { note, linkMap } = full
   const hasCode = note.code.length > 0 || note.solution.trim() !== ""
   const steps: StepKey[] = ["understand", ...(note.animate.length ? (["animate"] as const) : []), ...(hasCode ? (["code"] as const) : []), "say", "test"]
@@ -72,7 +89,35 @@ export function NoteView({ full, nextReview }: Props) {
   const isLast = step === steps.length - 1
 
   return (
-    <div className="grid grid-cols-1 gap-[18px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,700px)] lg:gap-x-24">
+      {/* Laptop: the 5 steps down the left, level with the title, current one circled. */}
+      <nav aria-label="Steps" className="sticky top-24 hidden self-start pl-2 lg:row-span-2 lg:block">
+        <ol>
+          {steps.map((s, i) => {
+            const on = i === step
+            return (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-current={on ? "step" : undefined}
+                  className="grid w-full grid-cols-[30px_1fr] items-center gap-x-4 rounded-md py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <span className={cn("relative grid h-7 place-items-center font-hand text-xl", on ? "text-foreground" : "text-muted-foreground")}>
+                    {i + 1}
+                    <Circle className={cn("inset-0 size-full", !on && "text-muted-foreground/40")} />
+                  </span>
+                  <span className={cn(on ? "font-semibold" : "text-muted-foreground hover:text-foreground")}>{STEP_LABEL[s]}</span>
+                  {on && <span className="col-start-2 font-hand text-lg leading-none text-muted-foreground">about {minutes(note, s)} min</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+
+      <div className="grid min-w-0 grid-cols-1 content-start gap-[18px]">
+      {header}
       {/* Step body */}
       <div className="min-h-[22rem] pt-2">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -137,6 +182,8 @@ export function NoteView({ full, nextReview }: Props) {
           </button>
         )}
       </div>
+      {children}
+      </div>
     </div>
   )
 }
@@ -164,13 +211,13 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
       {note.kind === "problem" && note.statement.trim() && (
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-3">
-            <Label>Problem</Label>
+            <h2 className="mb-2.5 text-[1.375rem] font-semibold tracking-tight">The problem</h2>
             {note.link && (
               <a
                 href={note.link}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                className="mb-2.5 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
               >
                 Open original <ExternalLink className="size-3.5" />
               </a>
@@ -184,7 +231,7 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
 
       {note.kind === "pattern" && note.signals.length > 0 && (
         <div className="min-w-0">
-          <Label>Reach for it when you see</Label>
+          <h2 className="mb-2.5 text-[1.375rem] font-semibold tracking-tight">Reach for it when you see</h2>
           <ul className="grid max-w-[65ch] gap-2">
             {note.signals.map((s, i) => (
               <li key={i} className="flex gap-3 leading-relaxed">

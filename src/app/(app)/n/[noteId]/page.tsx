@@ -49,50 +49,70 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
     { name: topic.name, phone: true },
   ]
 
+  // Review date, difficulty and patterns: under the title on a phone, after the step on a laptop.
+  const meta = (
+    <div className="grid gap-1">
+      {full.card?.due && (
+        <p className="font-hand text-xl text-muted-foreground">
+          {relativeDue(full.card.due) === "due now" ? "due for review now" : `next review ${relativeDue(full.card.due)}`}
+        </p>
+      )}
+      {(note.difficulty || patterns.length > 0) && (
+        <p className="flex flex-wrap gap-x-1.5 text-[0.92rem] text-muted-foreground">
+          {note.difficulty && <span className="capitalize">{note.difficulty}</span>}
+          {patterns.map((p, i) => (
+            <Fragment key={p.id}>
+              {(i > 0 || note.difficulty) && <span aria-hidden>·</span>}
+              <Link href={`/n/${p.id}`} className="underline-offset-4 hover:text-foreground hover:underline">
+                {p.title}
+              </Link>
+            </Fragment>
+          ))}
+        </p>
+      )}
+    </div>
+  )
+
   return (
     <NoteShell sections={sections.map((s) => ({ id: s.id, name: s.name, icon: icons[s.id] }))} topics={tree} sectionId={section.id} noteId={note.id}>
-      <div className="mx-auto grid w-full max-w-[760px] grid-cols-[minmax(0,1fr)] content-start gap-[18px] px-4 pt-5 sm:px-8 sm:pt-[22px]">
-        <div className="flex items-center gap-2">
-          <SidebarToggle />
-          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 text-[0.9rem] text-muted-foreground">
-            {crumbs.map((c, i) => (
-              <Fragment key={i}>
-                {i > 0 && <ChevronRight className={c.phone && crumbs[i - 1].phone ? "size-3.5 shrink-0" : "size-3.5 shrink-0 max-sm:hidden"} />}
-                <Link href={`/s/${section.id}`} className={c.phone ? "truncate hover:text-foreground" : "truncate hover:text-foreground max-sm:hidden"}>
-                  {c.name}
-                </Link>
-              </Fragment>
-            ))}
-          </nav>
-          <NoteMenu note={note} />
-        </div>
+      <div className="mx-auto grid w-full max-w-[760px] grid-cols-[minmax(0,1fr)] content-start px-4 pt-5 sm:px-8 sm:pt-[22px] lg:mx-0 lg:max-w-none lg:px-6 lg:pt-10">
+        <NoteView
+          full={full}
+          nextReview={relativeDue(full.card?.due)}
+          header={
+            <>
+              {/* Phone and tablet: breadcrumb row. A laptop has the sidebar and step list instead. */}
+              <div className="flex items-center gap-2 lg:hidden">
+                <SidebarToggle />
+                <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 text-[0.9rem] text-muted-foreground">
+                  {crumbs.map((c, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <ChevronRight className={c.phone && crumbs[i - 1].phone ? "size-3.5 shrink-0" : "size-3.5 shrink-0 max-sm:hidden"} />}
+                      <Link href={`/s/${section.id}`} className={c.phone ? "truncate hover:text-foreground" : "truncate hover:text-foreground max-sm:hidden"}>
+                        {c.name}
+                      </Link>
+                    </Fragment>
+                  ))}
+                </nav>
+                <NoteMenu note={note} />
+              </div>
 
-        <div className="grid gap-1 pt-2">
-          <h1 className="text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem]">{note.title}</h1>
-          {full.card?.due && (
-            <p className="font-hand text-xl text-muted-foreground">
-              {relativeDue(full.card.due) === "due now" ? "due for review now" : `next review ${relativeDue(full.card.due)}`}
-            </p>
-          )}
-        </div>
-        {(note.difficulty || patterns.length > 0) && (
-          <p className="-mt-2 flex flex-wrap gap-x-1.5 text-[0.92rem] text-muted-foreground">
-            {note.difficulty && <span className="capitalize">{note.difficulty}</span>}
-            {patterns.map((p, i) => (
-              <Fragment key={p.id}>
-                {(i > 0 || note.difficulty) && <span aria-hidden>·</span>}
-                <Link href={`/n/${p.id}`} className="underline-offset-4 hover:text-foreground hover:underline">
-                  {p.title}
-                </Link>
-              </Fragment>
-            ))}
-          </p>
-        )}
-
-        <NoteView full={full} nextReview={relativeDue(full.card?.due)} />
-
-        {(problems.length > 0 || backlinks.length > 0) && (
-          <aside className="grid gap-6 pb-10">
+              <div className="flex items-start gap-3 pt-2 lg:pt-0">
+                <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem] lg:text-[2.75rem] lg:font-semibold">
+                  {note.title}
+                </h1>
+                <div className="hidden items-center gap-2 pt-1.5 lg:flex">
+                  <SidebarToggle />
+                  <NoteMenu note={note} />
+                </div>
+              </div>
+              <div className="-mt-2 lg:hidden">{meta}</div>
+            </>
+          }
+        >
+          <div className="hidden pt-6 lg:block">{meta}</div>
+          {(problems.length > 0 || backlinks.length > 0) && (
+            <aside className="grid gap-6 pt-6 pb-10">
             {problems.length > 0 && (
               <div>
                 <h2 className={label}>Problems that use this pattern</h2>
@@ -122,8 +142,9 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
                 </ul>
               </div>
             )}
-          </aside>
-        )}
+            </aside>
+          )}
+        </NoteView>
       </div>
     </NoteShell>
   )
