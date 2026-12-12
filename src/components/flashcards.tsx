@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react"
 import { Check, RotateCcw } from "lucide-react"
 import { Markdown } from "@/components/markdown"
 import { Button } from "@/components/ui/button"
-import { Kbd } from "@/components/ui/kbd"
 
 export interface Flashcard {
   q: string
@@ -150,15 +149,15 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
                 </Markdown>
               </div>
               <span className="text-sm text-muted-foreground">
-                Answer out loud, then tap to flip <Kbd className="ml-1">Space</Kbd>
+                Answer out loud, then tap to flip
               </span>
             </div>
-            <div className="flip-face flex min-h-72 [transform:rotateY(180deg)] flex-col justify-between gap-8 rounded-3xl border border-foreground bg-foreground p-7 text-background shadow-sm [grid-area:stack] sm:p-10">
-              <span className="font-mono text-xs font-semibold tracking-wider text-background/60 uppercase">Answer</span>
-              <Markdown linkMap={linkMap} className="text-base leading-[1.85] sm:text-lg [&_code]:bg-background/15 [&_pre]:text-foreground">
+            <div className="flip-face flex min-h-72 [transform:rotateY(180deg)] flex-col justify-between gap-8 rounded-3xl border bg-card p-7 shadow-sm [grid-area:stack] sm:p-10">
+              <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">Answer</span>
+              <Markdown linkMap={linkMap} className="text-base leading-[1.85] sm:text-lg">
                 {card.a}
               </Markdown>
-              <span className="text-sm text-background/60">Be honest. Did you know it?</span>
+              <span className="text-sm text-muted-foreground">Be honest. Did you know it?</span>
             </div>
           </motion.button>
         </motion.div>
@@ -168,15 +167,15 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
       {flipped ? (
         <div className="grid grid-cols-2 gap-4">
           <Button variant="outline" size="lg" className="h-12 border-bad/60 text-base hover:bg-bad/10" onClick={() => answer(false)}>
-            <RotateCcw className="text-bad" /> Not yet <Kbd className="ml-1 hidden sm:inline-flex">1</Kbd>
+            <RotateCcw className="text-bad" /> Not yet
           </Button>
           <Button variant="outline" size="lg" className="h-12 border-good/60 text-base hover:bg-good/10" onClick={() => answer(true)}>
-            <Check className="text-good" /> Knew it <Kbd className="ml-1 hidden sm:inline-flex">2</Kbd>
+            <Check className="text-good" /> Knew it
           </Button>
         </div>
       ) : (
         <Button size="lg" className="h-12 text-base" onClick={() => setFlipped(true)}>
-          Show answer <Kbd className="ml-1 hidden bg-background/20 text-background sm:inline-flex">Space</Kbd>
+          Show answer
         </Button>
       )}
     </div>
