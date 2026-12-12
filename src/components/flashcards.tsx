@@ -32,7 +32,6 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
   const [pos, setPos] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [missed, setMissed] = useState<Set<number>>(() => new Set())
-  const [known, setKnown] = useState<Set<number>>(() => new Set())
   const [result, setResult] = useState<DeckResult | null>(null)
   const cardRef = useRef<HTMLButtonElement>(null)
 
@@ -42,8 +41,7 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
     if (!flipped || result) return
     let nextQueue = queue
     const nextMissed = new Set(missed)
-    if (knewIt) setKnown((k) => new Set(k).add(current))
-    else {
+    if (!knewIt) {
       nextMissed.add(current)
       setMissed(nextMissed)
       nextQueue = [...queue, current]
@@ -65,7 +63,6 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
     setPos(0)
     setFlipped(false)
     setMissed(new Set())
-    setKnown(new Set())
     setResult(null)
   }
 
@@ -113,9 +110,6 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
         <span className="tabular-nums">
           Card {Math.min(pos + 1, queue.length)} of {queue.length}
         </span>
-        <span className="flex items-center gap-1.5 tabular-nums">
-          <Check className="size-3.5 text-foreground" /> {known.size} / {cards.length} known
-        </span>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -148,16 +142,15 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
                   {card.q}
                 </Markdown>
               </div>
-              <span className="text-sm text-muted-foreground">
-                Answer out loud, then tap to flip
-              </span>
+              {/* Empty spacer keeps the question centred in the card. */}
+              <span aria-hidden="true" />
             </div>
             <div className="flip-face flex min-h-72 [transform:rotateY(180deg)] flex-col justify-between gap-8 rounded-3xl border bg-card p-7 shadow-sm [grid-area:stack] sm:p-10">
               <span className="text-[0.8rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Answer</span>
               <Markdown linkMap={linkMap} className="text-base leading-[1.85] sm:text-lg">
                 {card.a}
               </Markdown>
-              <span className="text-sm text-muted-foreground">Be honest. Did you know it?</span>
+              <span aria-hidden="true" />
             </div>
           </motion.button>
         </motion.div>
