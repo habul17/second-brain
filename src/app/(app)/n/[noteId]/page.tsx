@@ -1,7 +1,4 @@
-import { Fragment } from "react"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ChevronRight } from "lucide-react"
 import { z } from "zod"
 import { NoteMenu } from "@/components/note/note-menu"
 import { NoteShell, SidebarToggle } from "@/components/note/note-shell"
@@ -35,39 +32,11 @@ function relativeDue(due: Date | undefined) {
   return `in ${months} month${months === 1 ? "" : "s"}`
 }
 
-const label = "mb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase"
-
 export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
   const { user, full } = await load((await params).noteId)
   const [sections, tree] = await Promise.all([listSections(user.id), sectionTree(user.id)])
-  const { note, section, topic, patterns, backlinks } = full
+  const { note, section } = full
   const icons = sectionIcons(sections)
-  // Section › Topic › Subtopic.
-  const crumbs = [{ name: section.name }, ...(topic.parent ? [{ name: topic.parent.name }] : []), { name: topic.name }]
-
-  // Review date, difficulty and patterns, shown after the step.
-  const meta = (
-    <div className="grid gap-1">
-      {full.card?.due && (
-        <p className="font-hand text-xl text-muted-foreground">
-          {relativeDue(full.card.due) === "due now" ? "due for review now" : `next review ${relativeDue(full.card.due)}`}
-        </p>
-      )}
-      {(note.difficulty || patterns.length > 0) && (
-        <p className="flex flex-wrap gap-x-1.5 text-[0.92rem] text-muted-foreground">
-          {note.difficulty && <span className="capitalize">{note.difficulty}</span>}
-          {patterns.map((p, i) => (
-            <Fragment key={p.id}>
-              {(i > 0 || note.difficulty) && <span aria-hidden>·</span>}
-              <Link href={`/n/${p.id}`} className="underline-offset-4 hover:text-foreground hover:underline">
-                {p.title}
-              </Link>
-            </Fragment>
-          ))}
-        </p>
-      )}
-    </div>
-  )
 
   return (
     <NoteShell sections={sections.map((s) => ({ id: s.id, name: s.name, icon: icons[s.id] }))} topics={tree} sectionId={section.id} noteId={note.id}>
@@ -80,49 +49,14 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
               <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem] lg:text-[2.75rem] lg:font-semibold">
                 {note.title}
               </h1>
-              {/* ☰ on a phone; on a laptop only while the sidebar is hidden. */}
-              <div className="pt-1 lg:pt-2">
+              {/* Edit and Practice; ☰ on a phone, and on a laptop only while the sidebar is hidden. */}
+              <div className="flex items-center gap-1.5 pt-1 lg:pt-2">
+                <NoteMenu note={note} />
                 <SidebarToggle />
               </div>
             </div>
           }
-        >
-          {/* Where the note lives, when it comes back, and what else to do with it: after the step, not before. */}
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-4 border-t pt-6">
-            <div className="grid min-w-0 gap-1.5">
-              <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-[0.9rem] text-muted-foreground">
-                {crumbs.map((c, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && <ChevronRight className="size-3.5 shrink-0" />}
-                    <Link href={`/s/${section.id}`} className="truncate hover:text-foreground">
-                      {c.name}
-                    </Link>
-                  </Fragment>
-                ))}
-              </nav>
-              {meta}
-            </div>
-            <NoteMenu note={note} />
-          </div>
-          {backlinks.length > 0 && (
-            <aside className="grid gap-6 pt-6 pb-10">
-            {backlinks.length > 0 && (
-              <div>
-                <h2 className={label}>Notes that link here</h2>
-                <ul>
-                  {backlinks.map((b) => (
-                    <li key={b.id} className="border-b last:border-b-0">
-                      <Link href={`/n/${b.id}`} className="block truncate py-2.5 hover:underline">
-                        {b.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            </aside>
-          )}
-        </NoteView>
+        />
       </div>
     </NoteShell>
   )

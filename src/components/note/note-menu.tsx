@@ -7,22 +7,22 @@ import type { NoteKind } from "@/db/schema"
 export function NoteMenu({ note }: { note: { id: string; kind: NoteKind } }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <Button asChild variant="outline" size="icon" aria-label="Edit">
+      <Button asChild variant="outline" size="icon" aria-label="Edit" title="Edit">
         <Link href={`/n/${note.id}/edit`}>
           <Pencil />
         </Link>
       </Button>
       {/* Problems: solving is the main thing to do here. Other notes: a quick practice round. */}
       {note.kind === "problem" ? (
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" size="icon" aria-label="Solve" title="Solve">
           <Link href={`/practice?notes=${note.id}`}>
-            <Code2 /> Solve
+            <Code2 />
           </Link>
         </Button>
       ) : (
-        <Button asChild variant="outline" aria-label="Practice">
+        <Button asChild variant="outline" size="icon" aria-label="Practice" title="Practice">
           <Link href={`/practice?notes=${note.id}`}>
-            <Dumbbell /> <span className="hidden sm:inline">Practice</span>
+            <Dumbbell />
           </Link>
         </Button>
       )}
