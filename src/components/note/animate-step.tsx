@@ -37,7 +37,7 @@ export function AnimateStep({ frames }: { frames: Frame[] }) {
   const pen = "relative grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:text-mark disabled:opacity-40 disabled:hover:text-current"
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 gap-10 pt-6">
       {/* Every frame is drawn up front and stacked, so moving between them is a fade, not a reload. */}
       <div className="grid min-w-0 [&>*]:[grid-area:1/1]">
         {frames.map((f, i) => (
