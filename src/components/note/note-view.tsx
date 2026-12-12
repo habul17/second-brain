@@ -156,7 +156,7 @@ export function NoteView({ full, nextReview, header, children }: Props) {
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="grid min-w-0 grid-cols-1 gap-11"
           >
-            {key === "understand" && <Understand note={note} linkMap={linkMap} />}
+            {key === "understand" && <Understand note={note} linkMap={linkMap} problems={full.problems} />}
             {key === "animate" && <AnimateStep frames={note.animate} />}
             {key === "code" && <CodeStep note={note} />}
             {key === "say" && <SayIt note={note} linkMap={linkMap} />}
@@ -309,7 +309,7 @@ function splitFirstSection(markdown: string): [string, string] {
   return next === -1 ? [text, ""] : [text.slice(0, next).trim(), text.slice(next).trim()]
 }
 
-function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
+function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<string, string>; problems: FullNote["problems"] }) {
   const [first, rest] = note.kind === "pattern" ? splitFirstSection(note.understand) : ["", note.understand]
   return (
     <>
@@ -327,13 +327,13 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
         <div className="min-w-0">
           <h2 className={H2}>When to use it</h2>
           {note.signals.length === 1 ? (
-            <p className="max-w-[65ch] leading-relaxed">
+            <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75]">
               <Markdown inline>{note.signals[0]}</Markdown>
             </p>
           ) : (
             <ul className="grid max-w-[65ch] gap-2">
               {note.signals.map((s, i) => (
-                <li key={i} className="flex gap-3 leading-relaxed">
+                <li key={i} className="flex gap-3 text-[1.0625rem] leading-[1.75]">
                   <span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground" />
                   <span>
                     <Markdown inline>{s}</Markdown>
@@ -356,6 +356,21 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
         <Empty noteId={note.id} what="No explanation yet." />
       )}
 
+      {problems.length > 0 && (
+        <div className="min-w-0">
+          <h2 className={H2}>Problems that use this pattern</h2>
+          <ul>
+            {problems.map((p) => (
+              <li key={p.id} className="border-b last:border-b-0">
+                <Link href={`/n/${p.id}`} className="flex items-center gap-3 py-2.5 text-[1.0625rem] hover:underline">
+                  <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                  {p.difficulty && <span className="text-sm text-muted-foreground capitalize">{p.difficulty}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   )
 }

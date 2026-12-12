@@ -46,7 +46,7 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
           nextReview={relativeDue(full.card?.due)}
           header={
             <div className="flex items-start gap-3">
-              <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem] lg:text-[2.75rem] lg:font-semibold">
+              <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.3rem] lg:text-[2.5rem]">
                 {note.title}
               </h1>
               {/* Edit and Practice; ☰ on a phone, and on a laptop only while the sidebar is hidden. */}
