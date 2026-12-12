@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useState, type ReactNode } from "react"
+import { Children, Fragment, isValidElement, useState, type ReactNode } from "react"
 import Link from "next/link"
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -74,10 +74,12 @@ interface Props {
   hideKeywords?: boolean
   /** One line of text: no paragraph spacing. */
   inline?: boolean
+  /** A bullet with sub-bullets opens and closes: its first line is the toggle (the Follow-ups section). */
+  collapsible?: boolean
   className?: string
 }
 
-export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords = false, inline = false, className }: Props) {
+export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords = false, inline = false, collapsible = false, className }: Props) {
   let order = 0
   const components: Components = {
     a({ href = "", children, title }) {
@@ -114,6 +116,20 @@ export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords =
     },
     pre({ children }) {
       return <>{children}</>
+    },
+    li({ node, children }) {
+      const nested = node?.children.some((c) => c.type === "element" && (c.tagName === "ul" || c.tagName === "ol"))
+      if (!collapsible || !nested) return <li>{children}</li>
+      const kids = Children.toArray(children)
+      const at = kids.findIndex((k) => isValidElement(k) && (k.type === "ul" || k.type === "ol"))
+      return (
+        <li className="collapsible">
+          <details>
+            <summary>{kids.slice(0, at)}</summary>
+            {kids.slice(at)}
+          </details>
+        </li>
+      )
     },
     code({ className: lang, children }) {
       const text = String(children ?? "")

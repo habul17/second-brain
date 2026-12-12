@@ -309,8 +309,19 @@ function splitFirstSection(markdown: string): [string, string] {
   return next === -1 ? [text, ""] : [text.slice(0, next).trim(), text.slice(next).trim()]
 }
 
+/** Splits off a "## Follow-ups" section, so its points can open and close. */
+function splitFollowUps(markdown: string): [string, string] {
+  const at = markdown.search(/^## Follow-ups\s*$/m)
+  if (at === -1) return [markdown, ""]
+  const after = markdown.slice(at)
+  const end = after.slice(1).search(/^## /m)
+  const section = end === -1 ? after : after.slice(0, end + 1)
+  return [(markdown.slice(0, at) + (end === -1 ? "" : after.slice(end + 1))).trim(), section.trim()]
+}
+
 function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<string, string>; problems: FullNote["problems"] }) {
-  const [first, rest] = note.kind === "pattern" ? splitFirstSection(note.understand) : ["", note.understand]
+  const [first, body] = note.kind === "pattern" ? splitFirstSection(note.understand) : ["", note.understand]
+  const [rest, followUps] = splitFollowUps(body)
   return (
     <>
       {note.kind === "problem" && note.statement.trim() && <Problem note={note} linkMap={linkMap} />}
@@ -352,8 +363,16 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
             {rest}
           </Markdown>
         </div>
-      ) : first ? null : (
+      ) : first || followUps ? null : (
         <Empty noteId={note.id} what="No explanation yet." />
+      )}
+
+      {followUps && (
+        <div className="min-w-0">
+          <Markdown linkMap={linkMap} collapsible className="note-sections max-w-[65ch]">
+            {followUps}
+          </Markdown>
+        </div>
       )}
 
       {problems.length > 0 && (
