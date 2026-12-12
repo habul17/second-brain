@@ -142,7 +142,7 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
             className="grid w-full rounded-3xl text-left outline-none [grid-template-areas:'stack'] focus-visible:ring-4 focus-visible:ring-ring/40"
           >
             <div className="flip-face flex min-h-72 flex-col justify-between gap-8 rounded-3xl border bg-card p-7 shadow-sm [grid-area:stack] sm:p-10">
-              <span className="font-mono text-xs font-semibold tracking-wider uppercase">{card.label ?? "Question"}</span>
+              <span className="text-[0.8rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">{card.label ?? "Question"}</span>
               <div className="text-lg leading-snug font-medium text-balance sm:text-xl">
                 <Markdown inline linkMap={linkMap}>
                   {card.q}
@@ -153,7 +153,7 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
               </span>
             </div>
             <div className="flip-face flex min-h-72 [transform:rotateY(180deg)] flex-col justify-between gap-8 rounded-3xl border bg-card p-7 shadow-sm [grid-area:stack] sm:p-10">
-              <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">Answer</span>
+              <span className="text-[0.8rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">Answer</span>
               <Markdown linkMap={linkMap} className="text-base leading-[1.85] sm:text-lg">
                 {card.a}
               </Markdown>
@@ -174,7 +174,7 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
           </Button>
         </div>
       ) : (
-        <Button size="lg" className="h-12 text-base" onClick={() => setFlipped(true)}>
+        <Button variant="outline" size="lg" className="h-12 text-base" onClick={() => setFlipped(true)}>
           Show answer
         </Button>
       )}
