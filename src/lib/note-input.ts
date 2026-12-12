@@ -28,7 +28,7 @@ export const noteFields = {
       }),
     )
     .max(10)
-    .describe("Step 2, optional. 3 to 8 frames that play one after another, so the idea happens step by step. Leave empty when a picture adds nothing."),
+    .describe("Step 2. 3 to 8 frames that play one after another, so the idea happens step by step, e.g. a request moving between services, or a DSA example traced one move at a time."),
   code: z
     .array(
       z.object({
