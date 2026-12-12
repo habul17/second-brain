@@ -231,7 +231,7 @@ function Label({ children, className }: { children: string; className?: string }
   return <div className={cn("mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase", className)}>{children}</div>
 }
 
-const H2 = "mb-3 text-[1.375rem] font-semibold tracking-tight"
+const H2 = "mb-3 text-[0.8rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
 
 /** Splits a problem statement into the task, its "**Example:**" lines and its "**Constraints:**" line. */
 function splitStatement(text: string) {
@@ -326,23 +326,29 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
       {note.kind === "pattern" && note.signals.length > 0 && (
         <div className="min-w-0">
           <h2 className={H2}>When to use it</h2>
-          <ul className="grid max-w-[65ch] gap-2">
-            {note.signals.map((s, i) => (
-              <li key={i} className="flex gap-3 leading-relaxed">
-                <span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground" />
-                <span>
-                  <Markdown inline>{s}</Markdown>
-                </span>
-              </li>
-            ))}
-          </ul>
+          {note.signals.length === 1 ? (
+            <p className="max-w-[65ch] leading-relaxed">
+              <Markdown inline>{note.signals[0]}</Markdown>
+            </p>
+          ) : (
+            <ul className="grid max-w-[65ch] gap-2">
+              {note.signals.map((s, i) => (
+                <li key={i} className="flex gap-3 leading-relaxed">
+                  <span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground" />
+                  <span>
+                    <Markdown inline>{s}</Markdown>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
       {rest.trim() ? (
         <div className="min-w-0">
           {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
-          <Markdown linkMap={linkMap} className="max-w-[65ch]">
+          <Markdown linkMap={linkMap} className="note-sections max-w-[65ch]">
             {rest}
           </Markdown>
         </div>
