@@ -154,7 +154,7 @@ export function NoteView({ full, nextReview, header, children }: Props) {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: direction * -28 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="grid min-w-0 grid-cols-1 gap-7"
+            className="grid min-w-0 grid-cols-1 gap-11"
           >
             {key === "understand" && <Understand note={note} linkMap={linkMap} />}
             {key === "animate" && <AnimateStep frames={note.animate} />}
@@ -231,7 +231,7 @@ function Label({ children, className }: { children: string; className?: string }
   return <div className={cn("mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase", className)}>{children}</div>
 }
 
-const H2 = "mb-2.5 text-[1.375rem] font-semibold tracking-tight"
+const H2 = "mb-3 text-[1.375rem] font-semibold tracking-tight"
 
 /** Splits a problem statement into the task, its "**Example:**" lines and its "**Constraints:**" line. */
 function splitStatement(text: string) {

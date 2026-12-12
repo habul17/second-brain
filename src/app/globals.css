@@ -188,7 +188,8 @@
 .prose-note > * + * { margin-top: 1rem; }
 .prose-note > :first-child { margin-top: 0; }
 .prose-note h1 { font-size: 1.5rem; font-weight: 700; margin-top: 2rem; letter-spacing: -0.01em; }
-.prose-note h2 { font-size: 1.375rem; font-weight: 600; margin-top: 2.25rem; letter-spacing: -0.015em; }
+.prose-note h2 { font-size: 1.375rem; font-weight: 600; margin-top: 2.75rem; letter-spacing: -0.015em; }
+.prose-note h2 + * { margin-top: 0.75rem; }
 .prose-note h3 { font-size: 1.05rem; font-weight: 700; margin-top: 1.5rem; }
 /* A pattern note's opening "What it is": a quiet label over one bigger lead line, so it doesn't compete with the title. */
 .prose-note.note-lead > * + * { margin-top: 0.5rem; }
