@@ -228,6 +228,11 @@
 .prose-note hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .prose-note img { border-radius: var(--radius-lg); border: 1px solid var(--border); }
 
+/* Animate step diagrams: arrow labels sit just above the line, so the arrows stay whole. */
+.mermaid-hand .edgeLabels foreignObject { overflow: visible; }
+.mermaid-hand .edgeLabels :is(.labelBkg, span.edgeLabel, p) { background: transparent !important; }
+.mermaid-hand .edgeLabels .labelBkg { transform: translateY(-0.85em); }
+
 /* Tiptap editor: same look as rendered notes. */
 .tiptap { outline: none; }
 .tiptap p.is-editor-empty:first-child::before {
