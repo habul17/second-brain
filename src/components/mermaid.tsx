@@ -15,6 +15,22 @@ function readableSize(svg: string) {
   return svg.replace('width="100%"', `width="${width}"`).replace(max[0], `min-width: ${Math.round(width * 0.7)}px;`)
 }
 
+/**
+ * Animate diagrams: an arrow that goes down gets its label below the line, one that goes up or across gets it above,
+ * so a label never sits on its own arrow. Edge paths and edge labels come out in the same order.
+ */
+function placeEdgeLabels(svg: string) {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml")
+  const paths = [...doc.querySelectorAll(".edgePaths > path")]
+  const labels = [...doc.querySelectorAll(".edgeLabels > g.edgeLabel")]
+  if (!paths.length || paths.length !== labels.length) return svg
+  paths.forEach((path, i) => {
+    const nums = (path.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? []
+    if (nums.length >= 4 && nums[nums.length - 1] - nums[1] > 4) labels[i].classList.add("label-below")
+  })
+  return new XMLSerializer().serializeToString(doc.documentElement)
+}
+
 /** Phones: left-to-right flowcharts read better top-to-bottom. */
 function fitPhone(code: string) {
   if (!window.matchMedia("(max-width: 39.99rem)").matches) return code
@@ -60,7 +76,7 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
         )
         const { svg } = await mermaid.render(id, fitPhone(code))
         if (!cancelled) {
-          setSvg(readableSize(svg))
+          setSvg(readableSize(hand ? placeEdgeLabels(svg) : svg))
           setFailed(false)
         }
       })
