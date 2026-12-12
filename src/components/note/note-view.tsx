@@ -118,6 +118,32 @@ export function NoteView({ full, nextReview, header, children }: Props) {
 
       <div className="grid min-w-0 grid-cols-1 content-start gap-[18px]">
       {header}
+      {/* Phone and tablet: the same steps as one row of circled numbers, the current one named under it. */}
+      <div className="grid gap-1.5 lg:hidden">
+        <ol aria-label="Steps" className="flex items-center gap-3">
+          {steps.map((s, i) => {
+            const on = i === step
+            return (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-current={on ? "step" : undefined}
+                  aria-label={STEP_LABEL[s]}
+                  className={cn("relative grid h-8 w-9 place-items-center rounded-md font-hand text-xl focus-visible:outline-2 focus-visible:outline-offset-2", on ? "text-foreground" : "text-muted-foreground")}
+                >
+                  {i + 1}
+                  <Circle className={cn("inset-0 size-full", !on && "text-muted-foreground/40")} />
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="flex items-baseline gap-2">
+          <span className="font-semibold">{STEP_LABEL[key]}</span>
+          <span className="font-hand text-lg leading-none text-muted-foreground">about {minutes(note, key)} min</span>
+        </p>
+      </div>
       {/* Step body */}
       <div className="min-h-[22rem] pt-2">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -205,33 +231,81 @@ function Label({ children, className }: { children: string; className?: string }
   return <div className={cn("mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase", className)}>{children}</div>
 }
 
+const H2 = "mb-2.5 text-[1.375rem] font-semibold tracking-tight"
+
+/** Splits a problem statement into the task, its "**Example:**" lines and its "**Constraints:**" line. */
+function splitStatement(text: string) {
+  const blocks = text.trim().split(/\n\s*\n/)
+  const task: string[] = []
+  const examples: string[] = []
+  const limits: string[] = []
+  for (const block of blocks) {
+    const ex = block.match(/^\*\*Example[^*]*\*\*:?\s*([\s\S]*)$/i)
+    const lim = block.match(/^\*\*Constraints?:?\*\*:?\s*([\s\S]*)$/i)
+    if (ex) examples.push(ex[1].trim())
+    else if (lim) limits.push(lim[1].trim())
+    else task.push(block)
+  }
+  return { task: task.join("\n\n"), examples, limits }
+}
+
+function Problem({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
+  const { task, examples, limits } = splitStatement(note.statement)
+  return (
+    <>
+      <div className="min-w-0">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={H2}>The problem</h2>
+          {note.link && (
+            <a
+              href={note.link}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            >
+              Open original <ExternalLink className="size-3.5" />
+            </a>
+          )}
+        </div>
+        {task && (
+          <Markdown linkMap={linkMap} className="max-w-[65ch]">
+            {task}
+          </Markdown>
+        )}
+        {limits.map((l, i) => (
+          <p key={i} className="mt-2 max-w-[65ch] text-[0.95rem] text-muted-foreground">
+            <Markdown inline>{l}</Markdown>
+          </p>
+        ))}
+      </div>
+      {examples.length > 0 && (
+        <div className="min-w-0">
+          <h2 className={H2}>Examples</h2>
+          {/* Pen-drawn box, one row per example. */}
+          <div className="relative max-w-[65ch] px-5 py-2 sm:px-6">
+            <Outline />
+            <ul className="relative divide-y">
+              {examples.map((e, i) => (
+                <li key={i} className="py-3 leading-relaxed">
+                  <Markdown inline>{e}</Markdown>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
   return (
     <>
-      {note.kind === "problem" && note.statement.trim() && (
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="mb-2.5 text-[1.375rem] font-semibold tracking-tight">The problem</h2>
-            {note.link && (
-              <a
-                href={note.link}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="mb-2.5 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-              >
-                Open original <ExternalLink className="size-3.5" />
-              </a>
-            )}
-          </div>
-          <Markdown linkMap={linkMap} className="max-w-[65ch]">
-            {note.statement}
-          </Markdown>
-        </div>
-      )}
+      {note.kind === "problem" && note.statement.trim() && <Problem note={note} linkMap={linkMap} />}
 
       {note.kind === "pattern" && note.signals.length > 0 && (
         <div className="min-w-0">
-          <h2 className="mb-2.5 text-[1.375rem] font-semibold tracking-tight">Reach for it when you see</h2>
+          <h2 className={H2}>Reach for it when you see</h2>
           <ul className="grid max-w-[65ch] gap-2">
             {note.signals.map((s, i) => (
               <li key={i} className="flex gap-3 leading-relaxed">
@@ -246,9 +320,12 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
       )}
 
       {note.understand.trim() ? (
-        <Markdown linkMap={linkMap} className="max-w-[65ch] min-w-0">
-          {note.understand}
-        </Markdown>
+        <div className="min-w-0">
+          {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
+          <Markdown linkMap={linkMap} className="max-w-[65ch]">
+            {note.understand}
+          </Markdown>
+        </div>
       ) : (
         <Empty noteId={note.id} what="No explanation yet." />
       )}

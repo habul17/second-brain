@@ -14,7 +14,7 @@ export function NoteMenu({ note }: { note: { id: string; kind: NoteKind } }) {
       </Button>
       {/* Problems: solving is the main thing to do here. Other notes: a quick practice round. */}
       {note.kind === "problem" ? (
-        <Button asChild>
+        <Button asChild variant="outline">
           <Link href={`/practice?notes=${note.id}`}>
             <Code2 /> Solve
           </Link>

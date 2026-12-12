@@ -42,14 +42,10 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
   const [sections, tree] = await Promise.all([listSections(user.id), sectionTree(user.id)])
   const { note, section, topic, patterns, problems, backlinks } = full
   const icons = sectionIcons(sections)
-  // Section › Topic › Subtopic. A phone drops the section: the ☰ drawer shows it.
-  const crumbs = [
-    { name: section.name, phone: false },
-    ...(topic.parent ? [{ name: topic.parent.name, phone: true }] : []),
-    { name: topic.name, phone: true },
-  ]
+  // Section › Topic › Subtopic.
+  const crumbs = [{ name: section.name }, ...(topic.parent ? [{ name: topic.parent.name }] : []), { name: topic.name }]
 
-  // Review date, difficulty and patterns: under the title on a phone, after the step on a laptop.
+  // Review date, difficulty and patterns, shown after the step.
   const meta = (
     <div className="grid gap-1">
       {full.card?.due && (
@@ -80,37 +76,34 @@ export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
           full={full}
           nextReview={relativeDue(full.card?.due)}
           header={
-            <>
-              {/* Phone and tablet: breadcrumb row. A laptop has the sidebar and step list instead. */}
-              <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-start gap-3">
+              <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem] lg:text-[2.75rem] lg:font-semibold">
+                {note.title}
+              </h1>
+              {/* ☰ on a phone; on a laptop only while the sidebar is hidden. */}
+              <div className="pt-1 lg:pt-2">
                 <SidebarToggle />
-                <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1 text-[0.9rem] text-muted-foreground">
-                  {crumbs.map((c, i) => (
-                    <Fragment key={i}>
-                      {i > 0 && <ChevronRight className={c.phone && crumbs[i - 1].phone ? "size-3.5 shrink-0" : "size-3.5 shrink-0 max-sm:hidden"} />}
-                      <Link href={`/s/${section.id}`} className={c.phone ? "truncate hover:text-foreground" : "truncate hover:text-foreground max-sm:hidden"}>
-                        {c.name}
-                      </Link>
-                    </Fragment>
-                  ))}
-                </nav>
-                <NoteMenu note={note} />
               </div>
-
-              <div className="flex items-start gap-3 pt-2 lg:pt-0">
-                <h1 className="min-w-0 flex-1 text-[1.9rem] leading-[1.15] font-medium tracking-tight text-balance sm:text-[2.4rem] lg:text-[2.75rem] lg:font-semibold">
-                  {note.title}
-                </h1>
-                <div className="hidden items-center gap-2 pt-1.5 lg:flex">
-                  <SidebarToggle />
-                  <NoteMenu note={note} />
-                </div>
-              </div>
-              <div className="-mt-2 lg:hidden">{meta}</div>
-            </>
+            </div>
           }
         >
-          <div className="hidden pt-6 lg:block">{meta}</div>
+          {/* Where the note lives, when it comes back, and what else to do with it: after the step, not before. */}
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-4 border-t pt-6">
+            <div className="grid min-w-0 gap-1.5">
+              <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-[0.9rem] text-muted-foreground">
+                {crumbs.map((c, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <ChevronRight className="size-3.5 shrink-0" />}
+                    <Link href={`/s/${section.id}`} className="truncate hover:text-foreground">
+                      {c.name}
+                    </Link>
+                  </Fragment>
+                ))}
+              </nav>
+              {meta}
+            </div>
+            <NoteMenu note={note} />
+          </div>
           {(problems.length > 0 || backlinks.length > 0) && (
             <aside className="grid gap-6 pt-6 pb-10">
             {problems.length > 0 && (

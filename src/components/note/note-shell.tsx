@@ -10,15 +10,15 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { SectionIcon, type SectionIconName } from "@/lib/icons"
 import type { TreeTopic } from "@/server/topics"
 
-// Whether the laptop sidebar is hidden, kept in this browser.
+// Whether the laptop sidebar is hidden, kept in this browser. Hidden until the reader opens it.
 const KEY = "sb:sidebar"
 const listeners = new Set<() => void>()
 
 function readHidden() {
   try {
-    return localStorage.getItem(KEY) === "hidden"
+    return localStorage.getItem(KEY) !== "shown"
   } catch {
-    return false
+    return true
   }
 }
 
@@ -51,7 +51,7 @@ interface Props {
 
 /** The note page: a sidebar with every topic and note on a laptop (can be hidden), a ☰ drawer on a phone. */
 export function NoteShell({ sections, topics, sectionId, noteId, children }: Props) {
-  const hidden = useSyncExternalStore(subscribe, readHidden, () => false)
+  const hidden = useSyncExternalStore(subscribe, readHidden, () => true)
   const [drawer, setDrawer] = useState(false)
   const body = (inDrawer: boolean) => (
     <SidebarBody sections={sections} topics={topics} sectionId={sectionId} noteId={noteId} inDrawer={inDrawer} onClose={() => setDrawer(false)} />
