@@ -145,7 +145,7 @@ export function NoteView({ full, nextReview, header, children }: Props) {
         </p>
       </div>
       {/* Step body */}
-      <div className="min-h-[22rem] pt-2">
+      <div className="min-h-[22rem] pt-4 sm:pt-6 lg:pt-10">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.section
             key={key}
@@ -317,7 +317,7 @@ function Understand({ note, linkMap }: { note: Note; linkMap: Record<string, str
 
       {first && (
         <div className="min-w-0">
-          <Markdown linkMap={linkMap} className="max-w-[65ch]">
+          <Markdown linkMap={linkMap} className="note-lead max-w-[65ch]">
             {first}
           </Markdown>
         </div>
