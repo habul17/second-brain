@@ -145,7 +145,7 @@ export function NoteView({ full, nextReview, header, children }: Props) {
         </p>
       </div>
       {/* Step body */}
-      <div className="min-h-[22rem] pt-4 sm:pt-6 lg:pt-10">
+      <div className="min-h-[22rem] pt-4 pb-16 sm:pt-6 lg:pt-10 lg:pb-24">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.section
             key={key}
