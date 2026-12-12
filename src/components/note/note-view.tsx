@@ -442,7 +442,8 @@ function SayIt({ note, linkMap }: { note: Note; linkMap: Record<string, string> 
 
       <div className="min-w-0">
         <Markdown key={round} linkMap={linkMap} mode="marker" hideKeywords={practice} className="max-w-[65ch] leading-[1.9]">
-          {note.sayIt}
+          {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
+          {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
         </Markdown>
         {practice && <p className="mt-5 text-sm text-muted-foreground">Say the full answer out loud. Tap a blank only if you get stuck.</p>}
       </div>

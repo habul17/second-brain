@@ -149,6 +149,7 @@ export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords =
 export function speakable(markdown: string) {
   return markdown
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\[pause\]/gi, " ")
     .replace(WIKI_LINK, (_, title: string, label?: string) => label ?? title)
     .replace(/[*_`#>|]/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
