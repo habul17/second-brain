@@ -377,7 +377,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
 function CodeStep({ note }: { note: Note }) {
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-8 pt-6">
       {note.code.map((snippet, i) => (
         <CodeBlock key={i} file={snippet.file} code={snippet.code} notes={snippet.notes} />
       ))}
