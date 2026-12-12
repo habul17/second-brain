@@ -80,7 +80,7 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
   if (!svg) return <div className="h-40 animate-pulse rounded-2xl bg-muted" aria-label="Loading diagram" />
   return (
     <div
-      className={cn("overflow-x-auto [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full", !hand && "rounded-2xl border bg-card p-4")}
+      className={cn("overflow-x-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full", hand ? "[&_svg]:mr-auto" : "[&_svg]:mx-auto rounded-2xl border bg-card p-4")}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )
