@@ -109,7 +109,7 @@ export function SectionMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Section options">
+          <Button variant="outline" size="icon" aria-label="Section options" className="max-sm:size-8 max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none dark:max-sm:bg-transparent">
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
