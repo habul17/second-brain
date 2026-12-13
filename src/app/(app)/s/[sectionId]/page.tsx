@@ -43,8 +43,8 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
   const notes = topics.flatMap((t) => t.notes)
 
   return (
-    <div className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:items-end sm:gap-x-6 sm:gap-y-3">
+    <div className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-12 sm:gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-6 sm:gap-y-3">
         <div className="contents sm:grid sm:min-w-0 sm:flex-1 sm:gap-1">
           <Link href="/" className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> Home
@@ -84,7 +84,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
 function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectionId: string; sectionName: string; topic: TreeTopic; subtopics: TreeTopic[]; notes: TreeTopic["notes"] }) {
   const groups = [...subtopics.map((s) => ({ topic: s, title: s.name })), ...(topic.notes.length || !subtopics.length ? [{ topic, title: subtopics.length ? "Other notes" : null }] : [])]
   return (
-    <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-14 sm:gap-9">
+    <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-12 sm:gap-9">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-6 sm:gap-y-3">
         <div className="contents sm:grid sm:min-w-0 sm:flex-1 sm:gap-1">
           <Link href={`/s/${sectionId}`} className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
