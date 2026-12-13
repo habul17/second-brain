@@ -83,15 +83,15 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
 function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectionId: string; sectionName: string; topic: TreeTopic; subtopics: TreeTopic[]; notes: TreeTopic["notes"] }) {
   const groups = [...subtopics.map((s) => ({ topic: s, title: s.name })), ...(topic.notes.length || !subtopics.length ? [{ topic, title: subtopics.length ? "Other notes" : null }] : [])]
   return (
-    <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-9">
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+    <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-14 sm:gap-9">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-5 sm:gap-y-3">
         <div className="grid min-w-0 flex-1 gap-1">
-          <Link href={`/s/${sectionId}`} className="flex w-fit items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
+          <Link href={`/s/${sectionId}`} className="mb-3 flex w-fit sm:mb-0 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> {sectionName} map
           </Link>
           <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
           <Underline className="w-36" />
-          <p className="mt-1 font-hand text-[1.4rem] text-muted-foreground">{count(notes)}</p>
+          <p className="mt-4 font-hand text-[1.4rem] text-muted-foreground sm:mt-1">{count(notes)}</p>
         </div>
         <div className="flex items-center gap-3">
           <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-2xl whitespace-nowrap hover:text-mark">
@@ -102,7 +102,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
       </div>
 
       {groups.map(({ topic: g, title }) => (
-        <section key={g.id} className="grid gap-1">
+        <section key={g.id} className="grid gap-3 sm:gap-1">
           {title && (
             <div className="group flex items-center gap-2">
               <h2 className="text-lg font-semibold text-muted-foreground sm:font-hand sm:text-[1.6rem] sm:font-bold">{title}</h2>
@@ -117,7 +117,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
             <ul className="grid">
               {g.notes.map((n) => (
                 <li key={n.id} className="relative">
-                  <Link href={`/n/${n.id}`} className="flex min-h-[52px] items-center gap-4 py-2 hover:text-mark">
+                  <Link href={`/n/${n.id}`} className="flex min-h-[60px] items-center gap-4 py-2 hover:text-mark sm:min-h-[52px]">
                     <span className="min-w-0 flex-1 truncate">{n.title}</span>
                     {n.weak && <span className="shrink-0 font-hand text-xl text-muted-foreground">weak</span>}
                     {n.due && (

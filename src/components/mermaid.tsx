@@ -17,7 +17,7 @@ function readableSize(svg: string) {
 
 /**
  * Animate diagrams: an arrow that goes down gets its label below the line, one that goes up or across gets it above,
- * so a label never sits on its own arrow. Edge paths and edge labels come out in the same order.
+ * so a label never sits on its own arrow. On phones, labels on arrows going down sit beside the line instead. Edge paths and edge labels come out in the same order.
  */
 function placeEdgeLabels(svg: string) {
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml")
@@ -26,7 +26,13 @@ function placeEdgeLabels(svg: string) {
   if (!paths.length || paths.length !== labels.length) return svg
   paths.forEach((path, i) => {
     const nums = (path.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? []
-    if (nums.length >= 4 && nums[nums.length - 1] - nums[1] > 4) labels[i].classList.add("label-below")
+    if (nums.length < 4) return
+    const dx = nums[nums.length - 2] - nums[0]
+    const dy = nums[nums.length - 1] - nums[1]
+    if (dy <= 4) return
+    labels[i].classList.add("label-below")
+    // Phones: a label on an arrow going down sits beside the line, on the side the arrow bends to.
+    labels[i].classList.add(dx < -4 ? "label-left" : "label-right")
   })
   return new XMLSerializer().serializeToString(doc.documentElement)
 }

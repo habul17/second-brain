@@ -240,6 +240,11 @@
 .mermaid-hand .edgeLabels :is(.labelBkg, span.edgeLabel, p) { background: transparent !important; }
 .mermaid-hand .edgeLabels .labelBkg { transform: translateY(-0.85em); }
 .mermaid-hand .edgeLabels .label-below .labelBkg { transform: translateY(0.85em); }
+@media (max-width: 39.99rem) {
+  .mermaid-hand svg { overflow: visible; }
+  .mermaid-hand .edgeLabels .label-left .labelBkg { transform: translateX(calc(-50% - 0.6em)); }
+  .mermaid-hand .edgeLabels .label-right .labelBkg { transform: translateX(calc(50% + 0.6em)); }
+}
 
 /* Tiptap editor: same look as rendered notes. */
 .tiptap { outline: none; }

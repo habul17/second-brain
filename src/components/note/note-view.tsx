@@ -139,10 +139,6 @@ export function NoteView({ full, nextReview, header, children }: Props) {
             )
           })}
         </ol>
-        <p className="flex items-baseline gap-2">
-          <span className="font-semibold">{STEP_LABEL[key]}</span>
-          <span className="font-hand text-lg leading-none text-muted-foreground">about {minutes(note, key)} min</span>
-        </p>
       </div>
       {/* Step body */}
       <div className="min-h-[22rem] pt-4 pb-16 sm:pt-6 lg:pt-10 lg:pb-24">
