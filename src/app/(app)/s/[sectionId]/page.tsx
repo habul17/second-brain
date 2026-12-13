@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronLeft, Plus } from "lucide-react"
 import { z } from "zod"
+import { cn } from "cn"
 import { NewTopicButton, SectionMenu } from "@/components/section-actions"
 import { Circle, PenLine, Underline } from "@/components/scribbles"
 import { TopicMap } from "@/components/section/topic-map"
@@ -49,8 +50,8 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
             <ChevronLeft className="size-4" /> Home
           </Link>
           <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:text-[2.6rem]">{section.name}</h1>
-          <Underline className="w-36" />
-          <p className="mt-1 font-hand text-[1.4rem] text-muted-foreground">{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>
+          <Underline className="hidden w-36 sm:block" />
+          <p className={cn("mt-1 font-hand text-[1.4rem] text-muted-foreground", !section.paused && "hidden sm:block")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>
         </div>
         <div className="flex items-center gap-4">
           {topics.length > 0 && <NewTopicButton sectionId={section.id} size="hand" />}
@@ -90,14 +91,14 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
             <ChevronLeft className="size-4" /> {sectionName} map
           </Link>
           <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
-          <Underline className="w-36" />
-          <p className="mt-4 font-hand text-[1.4rem] text-muted-foreground sm:mt-1">{count(notes)}</p>
+          <Underline className="hidden w-36 sm:block" />
+          <p className="mt-1 hidden font-hand text-[1.4rem] text-muted-foreground sm:block">{count(notes)}</p>
         </div>
         <div className="flex items-center gap-3">
           <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-2xl whitespace-nowrap hover:text-mark">
             + new note
           </Link>
-          <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown />
+          <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown subtopics={subtopics} />
         </div>
       </div>
 
@@ -106,7 +107,11 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           {title && (
             <div className="group flex items-center gap-2">
               <h2 className="text-lg font-semibold text-muted-foreground sm:font-hand sm:text-[1.6rem] sm:font-bold">{title}</h2>
-              {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />}
+              {g.id !== topic.id && (
+                <div className="hidden sm:contents">
+                  <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />
+                </div>
+              )}
             </div>
           )}
           {g.notes.length === 0 ? (

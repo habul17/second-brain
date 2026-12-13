@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -152,6 +154,8 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
   )
 }
 
+type Target = { topic: TreeTopic; noteCount: number; hasSubtopics: boolean }
+
 export function FolderMenu({
   sectionId,
   topic,
@@ -159,6 +163,7 @@ export function FolderMenu({
   noteCount,
   hasSubtopics,
   shown,
+  subtopics,
 }: {
   sectionId: string
   topic: TreeTopic
@@ -167,11 +172,14 @@ export function FolderMenu({
   hasSubtopics: boolean
   /** Always visible, not only on hover. */
   shown?: boolean
+  /** Phones: the subtopics' own actions, listed in this menu instead of a menu on each subtopic. */
+  subtopics?: TreeTopic[]
 }) {
   const router = useRouter()
+  const self: Target = { topic, noteCount, hasSubtopics }
   const [adding, setAdding] = useState(false)
-  const [renaming, setRenaming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [renaming, setRenaming] = useState<Target | null>(null)
+  const [deleting, setDeleting] = useState<Target | null>(null)
 
   return (
     <>
@@ -197,13 +205,33 @@ export function FolderMenu({
               <Folder /> New subtopic
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => setRenaming(true)}>
+          <DropdownMenuItem onSelect={() => setRenaming(self)}>
             <Pencil /> Rename
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
+          <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(self)}>
             <Trash2 /> Delete
           </DropdownMenuItem>
+          {subtopics?.map((sub) => {
+            const target: Target = { topic: sub, noteCount: sub.notes.length, hasSubtopics: false }
+            return (
+              <DropdownMenuGroup key={sub.id} className="sm:hidden">
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="truncate text-xs text-muted-foreground">{sub.name}</DropdownMenuLabel>
+                <DropdownMenuItem asChild>
+                  <Link href={`/new?topic=${sub.id}`}>
+                    <Plus /> New note
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setRenaming(target)}>
+                  <Pencil /> Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(target)}>
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            )
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -220,27 +248,30 @@ export function FolderMenu({
         }}
       />
       <NameDialog
-        open={renaming}
-        onOpenChange={setRenaming}
+        key={renaming?.topic.id}
+        open={!!renaming}
+        onOpenChange={(open) => !open && setRenaming(null)}
         title="Rename"
-        initial={topic.name}
+        initial={renaming?.topic.name ?? ""}
         submitLabel="Save"
         onSubmit={async (name) => {
-          await renameTopicAction(topic.id, name)
+          if (!renaming) return
+          await renameTopicAction(renaming.topic.id, name)
           router.refresh()
         }}
       />
       <ConfirmDelete
-        open={deleting}
-        onOpenChange={setDeleting}
-        title={`Delete "${topic.name}"?`}
+        open={!!deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={`Delete "${deleting?.topic.name ?? ""}"?`}
         description={
-          noteCount > 0
-            ? `This deletes ${plural(noteCount, "note")} inside it${hasSubtopics ? " and its subtopics" : ""}, with their review history. You can't undo this.`
+          deleting && deleting.noteCount > 0
+            ? `This deletes ${plural(deleting.noteCount, "note")} inside it${deleting.hasSubtopics ? " and its subtopics" : ""}, with their review history. You can't undo this.`
             : "It's empty. You can't undo this."
         }
         onConfirm={async () => {
-          await deleteTopicAction(topic.id)
+          if (!deleting) return
+          await deleteTopicAction(deleting.topic.id)
           router.refresh()
         }}
       />
