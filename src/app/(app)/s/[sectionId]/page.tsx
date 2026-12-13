@@ -49,7 +49,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
           <Link href="/" className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> Home
           </Link>
-          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:text-[2.6rem]">{section.name}</h1>
+          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-semibold tracking-tight sm:text-[2.6rem] sm:font-medium">{section.name}</h1>
           <Underline className="hidden w-36 sm:block" />
           <p className={cn("mt-1 font-hand max-sm:col-span-2 text-[1.4rem] text-muted-foreground", !section.paused && "hidden sm:block")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>
         </div>
@@ -90,12 +90,12 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           <Link href={`/s/${sectionId}`} className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> {sectionName} map
           </Link>
-          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
+          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-semibold tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
           <Underline className="hidden w-36 sm:block" />
           <p className="mt-1 hidden font-hand text-[1.4rem] text-muted-foreground sm:block">{count(notes)}</p>
         </div>
         <div className="flex items-center gap-3 max-sm:-mr-2">
-          <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-2xl whitespace-nowrap hover:text-mark">
+          <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-xl whitespace-nowrap hover:text-mark sm:text-2xl">
             + new note
           </Link>
           <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown subtopics={subtopics} />

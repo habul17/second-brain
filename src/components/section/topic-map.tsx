@@ -161,10 +161,10 @@ export function TopicMap({ sectionId, sectionName, topics }: { sectionId: string
 
       <ul className="grid sm:hidden">
         {topics.map((t) => (
-          <li key={t.id} className="border-b last:border-b-0">
-            <Link href={`/s/${sectionId}?topic=${t.id}`} className="flex min-h-12 items-baseline justify-between gap-4 py-3">
-              <span className="truncate text-lg font-medium">{t.name}</span>
-              <span className={cn("shrink-0 font-hand text-xl", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
+          <li key={t.id} className="border-b">
+            <Link href={`/s/${sectionId}?topic=${t.id}`} className="flex min-h-[60px] items-center justify-between gap-4 py-3">
+              <span className="truncate text-[1.0625rem]">{t.name}</span>
+              <span className={cn("shrink-0 font-hand text-lg", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
             </Link>
           </li>
         ))}

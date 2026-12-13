@@ -184,7 +184,7 @@ export function NewTopicButton({ sectionId, size = "default" }: { sectionId: str
       }}
       trigger={
         size === "hand" ? (
-          <button type="button" className="rounded-md font-hand text-2xl whitespace-nowrap hover:text-mark">
+          <button type="button" className="rounded-md font-hand text-xl whitespace-nowrap hover:text-mark sm:text-2xl">
             + new topic
           </button>
         ) : size === "lg" ? (
