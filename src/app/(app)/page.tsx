@@ -184,12 +184,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
           <aside className="flex flex-col items-start gap-3.5 lg:pt-17">
             {slipped > 0 && (
-              <>
+              <div className="hidden sm:contents">
                 <span className={cn(hand, "text-[26px] text-muted-foreground")}>
                   {slipped === 1 ? "1 of these slipped last time." : `${slipped} of these slipped last time.`}
                 </span>
                 <Arrow className="text-mark" />
-              </>
+              </div>
             )}
             <Link href="/review" className={pill}>
               <Outline strong />
