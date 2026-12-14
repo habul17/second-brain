@@ -116,7 +116,7 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
           )
         })}
       </svg>
-      <p className="font-hand text-2xl text-muted-foreground">bigger dot = more reviews that day</p>
+      <p className="hidden font-hand text-2xl text-muted-foreground sm:block">bigger dot = more reviews that day</p>
     </div>
   )
 }
