@@ -14,9 +14,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -164,7 +162,6 @@ export function FolderMenu({
   noteCount,
   hasSubtopics,
   shown,
-  subtopics,
 }: {
   sectionId: string
   topic: TreeTopic
@@ -173,8 +170,6 @@ export function FolderMenu({
   hasSubtopics: boolean
   /** Always visible, not only on hover. */
   shown?: boolean
-  /** Phones: the subtopics' own actions, listed in this menu instead of a menu on each subtopic. */
-  subtopics?: TreeTopic[]
 }) {
   const router = useRouter()
   const self: Target = { topic, noteCount, hasSubtopics }
@@ -219,31 +214,6 @@ export function FolderMenu({
           <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(self)}>
             <Trash2 /> Delete
           </DropdownMenuItem>
-          {subtopics?.map((sub) => {
-            const target: Target = { topic: sub, noteCount: sub.notes.length, hasSubtopics: false }
-            return (
-              <DropdownMenuGroup key={sub.id} className="sm:hidden">
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel className="truncate text-xs text-muted-foreground">{sub.name}</DropdownMenuLabel>
-                <DropdownMenuItem asChild>
-                  <Link href={`/new?topic=${sub.id}`}>
-                    <Plus /> New note
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setRenaming(target)}>
-                  <Pencil /> Rename
-                </DropdownMenuItem>
-                {target.noteCount > 0 && (
-                  <DropdownMenuItem onSelect={() => archive(target)}>
-                    <Archive /> Archive all notes
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(target)}>
-                  <Trash2 /> Delete
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            )
-          })}
         </DropdownMenuContent>
       </DropdownMenu>
 

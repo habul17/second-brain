@@ -99,7 +99,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-xl whitespace-nowrap hover:text-mark sm:text-2xl">
             + new note
           </Link>
-          <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown subtopics={subtopics} />
+          <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown />
         </div>
       </div>
 
@@ -108,11 +108,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           {title && (
             <div className="group flex items-center gap-2">
               <h2 className="text-lg font-semibold text-muted-foreground sm:font-hand sm:text-[1.6rem] sm:font-bold">{title}</h2>
-              {g.id !== topic.id && (
-                <div className="hidden sm:contents">
-                  <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />
-                </div>
-              )}
+              {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />}
             </div>
           )}
           {g.notes.length === 0 ? (
