@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, noteLinks, notePatterns, notes, sections, topics } from "@/db/schema"
 import type { NoteInput } from "@/lib/note-input"
@@ -274,7 +274,7 @@ export async function recentNotes(userId: string, limit = 6) {
     .from(notes)
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(eq(notes.userId, userId))
+    .where(and(eq(notes.userId, userId), isNull(notes.archivedAt)))
     .orderBy(desc(notes.createdAt))
     .limit(limit)
 }
@@ -294,4 +294,54 @@ export async function listNoteTitles(userId: string) {
     .from(notes)
     .where(eq(notes.userId, userId))
     .orderBy(asc(notes.title))
+}
+
+/** Archives notes: they leave the lists and reviews but stay readable and searchable. Returns the ids it archived (for Undo). */
+export async function archiveNotes(userId: string, noteIds: string[]) {
+  if (!noteIds.length) return []
+  const rows = await db
+    .update(notes)
+    .set({ archivedAt: new Date() })
+    .where(and(eq(notes.userId, userId), inArray(notes.id, noteIds), isNull(notes.archivedAt)))
+    .returning({ id: notes.id })
+  return rows.map((r) => r.id)
+}
+
+/** Every note in a topic and its subtopics. Returns the ids it archived (for Undo). */
+export async function archiveTopic(userId: string, topicId: string) {
+  const inTopic = await db
+    .select({ id: notes.id })
+    .from(notes)
+    .innerJoin(topics, eq(topics.id, notes.topicId))
+    .where(and(eq(notes.userId, userId), or(eq(topics.id, topicId), eq(topics.parentId, topicId))))
+  return archiveNotes(userId, inTopic.map((n) => n.id))
+}
+
+/**
+ * Brings archived notes back into the lists. `fresh` restarts their reviews like a new note (first review tomorrow);
+ * Undo right after archiving leaves the schedule as it was.
+ */
+export async function unarchiveNotes(userId: string, noteIds: string[], { fresh }: { fresh: boolean }) {
+  if (!noteIds.length) return []
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(notes)
+      .set({ archivedAt: null })
+      .where(and(eq(notes.userId, userId), inArray(notes.id, noteIds), isNotNull(notes.archivedAt)))
+      .returning({ id: notes.id })
+    const ids = rows.map((r) => r.id)
+    if (fresh && ids.length) await tx.update(cards).set(newCard()).where(and(eq(cards.userId, userId), inArray(cards.noteId, ids)))
+    return ids
+  })
+}
+
+/** Archived notes, most recently archived first. */
+export async function listArchived(userId: string) {
+  return db
+    .select({ id: notes.id, title: notes.title, kind: notes.kind, topicName: topicPath, sectionName: sections.name, archivedAt: notes.archivedAt })
+    .from(notes)
+    .innerJoin(topics, eq(topics.id, notes.topicId))
+    .innerJoin(sections, eq(sections.id, topics.sectionId))
+    .where(and(eq(notes.userId, userId), isNotNull(notes.archivedAt)))
+    .orderBy(desc(notes.archivedAt), asc(notes.title))
 }

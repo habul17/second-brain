@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { noteInput, type NoteInput } from "@/lib/note-input"
-import { createNote, deleteNote, moveNote, NoteError, updateNote } from "@/server/notes"
+import { archiveNotes, archiveTopic, createNote, deleteNote, moveNote, NoteError, unarchiveNotes, updateNote } from "@/server/notes"
 import { createSection, deleteSection, renameSection, reorderSections, setSectionPaused } from "@/server/sections"
 import { requireUser } from "@/server/session"
 import { createTopic, deleteTopic, renameTopic } from "@/server/topics"
@@ -93,4 +93,28 @@ export async function deleteNoteAction(noteId: string, sectionId: string) {
   await deleteNote(user.id, id.parse(noteId))
   revalidatePath("/", "layout")
   redirect(`/s/${sectionId}`)
+}
+
+const ids = z.array(id).min(1).max(500)
+
+/** Returns the ids archived, so the toast's Undo can bring exactly those back. */
+export async function archiveNotesAction(noteIds: string[]) {
+  const user = await requireUser()
+  const done = await archiveNotes(user.id, ids.parse(noteIds))
+  revalidatePath("/", "layout")
+  return done
+}
+
+export async function archiveTopicAction(topicId: string) {
+  const user = await requireUser()
+  const done = await archiveTopic(user.id, id.parse(topicId))
+  revalidatePath("/", "layout")
+  return done
+}
+
+/** Undo keeps the review schedule as it was. Bringing a note back later (`fresh`) restarts its reviews. */
+export async function unarchiveNotesAction(noteIds: string[], fresh: boolean) {
+  const user = await requireUser()
+  await unarchiveNotes(user.id, ids.parse(noteIds), { fresh: z.boolean().parse(fresh) })
+  revalidatePath("/", "layout")
 }

@@ -190,6 +190,9 @@ export const notes = pgTable(
     patternTitles: jsonb("pattern_titles").$type<string[]>().notNull().default([]),
     timeLimitMin: integer("time_limit_min"),
 
+    /** Archived notes stay readable and searchable, but leave the lists and never come up for review. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+
     search: tsvector("search").generatedAlwaysAs(
       sql`setweight(to_tsvector('english', coalesce("title", '')), 'A') ||
           setweight(to_tsvector('english', coalesce("say_it", '') || ' ' || coalesce("statement", '') || ' ' || coalesce("key_points"::text, '') || ' ' || coalesce("signals"::text, '')), 'B') ||

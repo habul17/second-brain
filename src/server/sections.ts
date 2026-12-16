@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, count, eq, lte, max, sql } from "drizzle-orm"
+import { and, asc, count, eq, isNull, lte, max, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notes, sections, settings, topics } from "@/db/schema"
 import { notInPausedSection } from "@/server/paused"
@@ -15,7 +15,7 @@ export async function listSections(userId: string) {
   return db.select().from(sections).where(eq(sections.userId, userId)).orderBy(asc(sections.position), asc(sections.createdAt))
 }
 
-/** Sections with how many topics and notes they hold and how many reviews are due (none while paused). */
+/** Sections with how many topics and notes they hold and how many reviews are due (none while paused). Archived notes don't count. */
 export async function listSectionsWithCounts(userId: string) {
   const now = new Date()
   const rows = await db
@@ -31,7 +31,7 @@ export async function listSectionsWithCounts(userId: string) {
     })
     .from(sections)
     .leftJoin(topics, eq(topics.sectionId, sections.id))
-    .leftJoin(notes, eq(notes.topicId, topics.id))
+    .leftJoin(notes, and(eq(notes.topicId, topics.id), isNull(notes.archivedAt)))
     .leftJoin(cards, eq(cards.noteId, notes.id))
     .where(eq(sections.userId, userId))
     .groupBy(sections.id)

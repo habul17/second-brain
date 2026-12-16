@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache"
 import { createMcpHandler } from "mcp-handler"
 import { z } from "zod"
 import { noteChanges, noteInput } from "@/lib/note-input"
-import { createNote, findNoteByTitle, getNote, moveNote, NoteError, toInput, updateNote } from "@/server/notes"
+import { archiveNotes, createNote, findNoteByTitle, getNote, moveNote, NoteError, toInput, unarchiveNotes, updateNote } from "@/server/notes"
 import { searchNotes } from "@/server/search"
 import { countDue, findSectionByName, listSections } from "@/server/sections"
 import { listDue, recordReview } from "@/server/review"
@@ -101,7 +101,7 @@ export const mcpHandler = createMcpHandler(
       },
       async ({ query }, ctx) => {
         const hits = await searchNotes(userOf(ctx), query, null, 10)
-        return json(hits.map((h) => ({ title: h.title, kind: h.kind, section: h.sectionName, topic: h.topicName, url: noteUrl(h.id) })))
+        return json(hits.map((h) => ({ title: h.title, kind: h.kind, section: h.sectionName, topic: h.topicName, ...(h.archived && { archived: true }), url: noteUrl(h.id) })))
       },
     )
 
@@ -121,6 +121,7 @@ export const mcpHandler = createMcpHandler(
           section: full.section.name,
           topic: full.topic.name,
           url: noteUrl(full.note.id),
+          archived: !!full.note.archivedAt,
           review: full.card && { due: full.card.due, reviews: full.card.reps, forgotten: full.card.lapses },
           linkedFrom: full.backlinks.map((b) => b.title),
           problemsUsingThisPattern: full.problems.map((p) => p.title),
@@ -194,6 +195,28 @@ export const mcpHandler = createMcpHandler(
           if (e instanceof NoteError) return fail(e.message)
           throw e
         }
+      },
+    )
+
+    server.registerTool(
+      "archive_note",
+      {
+        title: "Archive a note",
+        description:
+          "Archive a note when the user asks: it leaves the lists and never comes up for review, but stays readable and searchable. With archive false, bring it back; its reviews then start fresh, like a new note.",
+        inputSchema: z.object({
+          note: z.string().min(1).describe("The note's exact title (or id)"),
+          archive: z.boolean().default(true).describe("true = archive; false = bring it back"),
+        }),
+      },
+      async ({ note, archive }, ctx) => {
+        const userId = userOf(ctx)
+        const full = await resolveNote(userId, note)
+        if (!full) return fail(`No note called "${note}". Try search_notes.`)
+        const changed = archive ? await archiveNotes(userId, [full.note.id]) : await unarchiveNotes(userId, [full.note.id], { fresh: true })
+        if (!changed.length) return json({ note: full.note.title, unchanged: archive ? "It was already archived." : "It wasn't archived." })
+        refresh()
+        return json({ [archive ? "archived" : "broughtBack"]: full.note.title, url: noteUrl(full.note.id) })
       },
     )
 

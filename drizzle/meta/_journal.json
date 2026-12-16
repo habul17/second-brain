@@ -50,6 +50,13 @@
       "when": 1796956967861,
       "tag": "0006_study_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797423454535,
+      "tag": "0007_archive_notes",
+      "breakpoints": true
     }
   ]
 }

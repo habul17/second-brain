@@ -3,10 +3,11 @@
 import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChevronDown, ChevronRight, Flame, Folder, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { Archive, ChevronDown, ChevronRight, Flame, Folder, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
 import { cn } from "cn"
 import { Underline } from "@/components/scribbles"
-import { createTopicAction, deleteTopicAction, renameTopicAction } from "@/actions/library"
+import { archiveTopicAction, createTopicAction, deleteTopicAction, renameTopicAction } from "@/actions/library"
+import { archiveWithUndo } from "@/components/note/archive"
 import { NameDialog } from "@/components/name-dialog"
 import { ConfirmDelete } from "@/components/section-actions"
 import { Button } from "@/components/ui/button"
@@ -180,6 +181,7 @@ export function FolderMenu({
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Target | null>(null)
   const [deleting, setDeleting] = useState<Target | null>(null)
+  const archive = (t: Target) => archiveWithUndo(() => archiveTopicAction(t.topic.id), router, `every note in ${t.topic.name}`)
 
   return (
     <>
@@ -208,6 +210,11 @@ export function FolderMenu({
           <DropdownMenuItem onSelect={() => setRenaming(self)}>
             <Pencil /> Rename
           </DropdownMenuItem>
+          {noteCount > 0 && (
+            <DropdownMenuItem onSelect={() => archive(self)}>
+              <Archive /> Archive all notes
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(self)}>
             <Trash2 /> Delete
@@ -226,6 +233,11 @@ export function FolderMenu({
                 <DropdownMenuItem onSelect={() => setRenaming(target)}>
                   <Pencil /> Rename
                 </DropdownMenuItem>
+                {target.noteCount > 0 && (
+                  <DropdownMenuItem onSelect={() => archive(target)}>
+                    <Archive /> Archive all notes
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(target)}>
                   <Trash2 /> Delete
                 </DropdownMenuItem>

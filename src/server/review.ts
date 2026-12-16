@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, eq, inArray, lte, ne } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lte, ne } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notePatterns, notes, reviews, sections, topics, type QA, type ReviewMode } from "@/db/schema"
 import { previewDays, schedule, type ReviewRating } from "@/server/fsrs"
@@ -68,7 +68,7 @@ export async function buildSession(userId: string, { noteIds }: { noteIds?: stri
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), noteIds ? inArray(cards.noteId, noteIds) : and(lte(cards.due, now), eq(sections.paused, false))))
+    .where(and(eq(cards.userId, userId), noteIds ? inArray(cards.noteId, noteIds) : and(lte(cards.due, now), eq(sections.paused, false), isNull(notes.archivedAt))))
     .orderBy(...dueOrder)
     .limit(200)
 
@@ -137,7 +137,7 @@ export async function listDue(userId: string, until = new Date()) {
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), lte(cards.due, until), eq(sections.paused, false)))
+    .where(and(eq(cards.userId, userId), lte(cards.due, until), eq(sections.paused, false), isNull(notes.archivedAt)))
     .orderBy(...dueOrder)
     .limit(500)
 }

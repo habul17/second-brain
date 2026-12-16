@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Search } from "lucide-react"
+import { Archive, Search } from "lucide-react"
 import { LogoMark } from "@/components/logo"
 import { Arrow } from "@/components/scribbles"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
@@ -35,6 +35,10 @@ export function TopBar({ user, due }: Props) {
             {due} to review
           </Link>
         )}
+
+        <Link href="/archive" aria-label="Archive" title="Archive" className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
+          <Archive className="size-5" />
+        </Link>
 
         <button type="button" aria-label="Search (Ctrl K)" title="Search (Ctrl K)" onClick={openSearch} className="grid size-10 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
           <Search className="size-5" />

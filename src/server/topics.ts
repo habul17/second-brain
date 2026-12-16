@@ -9,7 +9,7 @@ export class TopicError extends Error {}
 
 /**
  * Topics and subtopics, each with its notes (title, kind, and whether it is due or weak), for the folder tree.
- * Nothing in a paused section shows as due.
+ * Nothing in a paused section shows as due. Archived notes are left out.
  * One section, or every section when `sectionId` is left out (the note page's sidebar can switch between them).
  */
 export async function sectionTree(userId: string, sectionId?: string) {
@@ -33,7 +33,7 @@ export async function sectionTree(userId: string, sectionId?: string) {
       .innerJoin(topics, eq(topics.id, notes.topicId))
       .innerJoin(sections, eq(sections.id, topics.sectionId))
       .leftJoin(cards, eq(cards.noteId, notes.id))
-      .where(and(eq(notes.userId, userId), inSection))
+      .where(and(eq(notes.userId, userId), isNull(notes.archivedAt), inSection))
       .orderBy(asc(notes.createdAt)),
   ])
   return topicRows.map((t) => ({
@@ -127,7 +127,7 @@ export async function outline(userId: string) {
     db
       .select({ topicId: notes.topicId, n: sql<number>`count(*)::int` })
       .from(notes)
-      .where(eq(notes.userId, userId))
+      .where(and(eq(notes.userId, userId), isNull(notes.archivedAt)))
       .groupBy(notes.topicId),
   ])
   return sectionRows.map((s) => ({

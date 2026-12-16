@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, count, desc, eq, gt, gte, lte, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, gte, isNull, lte, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notes, reviews, sections, studyBlocks, topics } from "@/db/schema"
 import { notInPausedSection } from "@/server/paused"
@@ -83,7 +83,7 @@ export async function weakSpots(userId: string, limit = 20) {
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), isWeak, eq(sections.paused, false)))
+    .where(and(eq(cards.userId, userId), isWeak, eq(sections.paused, false), isNull(notes.archivedAt)))
     .orderBy(desc(cards.lapses), desc(cards.difficulty))
     .limit(limit)
   return rows.map((r) => ({
@@ -130,7 +130,7 @@ export async function dueNotes(userId: string, limit: number) {
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .innerJoin(topics, eq(topics.id, notes.topicId))
     .innerJoin(sections, eq(sections.id, topics.sectionId))
-    .where(and(eq(cards.userId, userId), lte(cards.due, new Date()), eq(sections.paused, false)))
+    .where(and(eq(cards.userId, userId), lte(cards.due, new Date()), eq(sections.paused, false), isNull(notes.archivedAt)))
     .orderBy(asc(cards.due), asc(cards.noteId))
     .limit(limit)
   return rows.map(({ lastRating, ...r }) => ({ ...r, slipped: lastRating != null && lastRating < 3 }))

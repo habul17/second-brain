@@ -131,6 +131,7 @@ export function SearchPalette() {
                   <Marked text={hit.title} query={q} />
                 </span>
                 <span className="truncate text-sm text-muted-foreground sm:max-w-[45%] sm:shrink-0">
+                  {hit.archived && <span className="mr-2 rounded-md border px-1.5 py-px text-[0.75rem] font-semibold">Archived</span>}
                   {hit.sectionName} › {hit.topicName}
                 </span>
               </span>

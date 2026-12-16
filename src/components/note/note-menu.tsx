@@ -1,10 +1,11 @@
 import Link from "next/link"
 import { Code2, Dumbbell, Pencil } from "lucide-react"
+import { ArchiveNoteButton } from "@/components/note/archive"
 import { Button } from "@/components/ui/button"
 import type { NoteKind } from "@/db/schema"
 
-/** Edit, and Solve (problems) or Practice. Move and Delete live in the editor. */
-export function NoteMenu({ note }: { note: { id: string; kind: NoteKind } }) {
+/** Edit, Solve (problems) or Practice, and Archive. Move and Delete live in the editor. */
+export function NoteMenu({ note }: { note: { id: string; kind: NoteKind; archivedAt: Date | null } }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       <Button asChild variant="outline" size="icon" aria-label="Edit" title="Edit">
@@ -26,6 +27,7 @@ export function NoteMenu({ note }: { note: { id: string; kind: NoteKind } }) {
           </Link>
         </Button>
       )}
+      <ArchiveNoteButton noteId={note.id} archived={!!note.archivedAt} />
     </div>
   )
 }

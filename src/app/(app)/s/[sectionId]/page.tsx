@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { ChevronLeft, Plus } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
+import { NoteRowMenu } from "@/components/note/archive"
 import { NewTopicButton, SectionMenu } from "@/components/section-actions"
 import { Circle, PenLine, Underline } from "@/components/scribbles"
 import { TopicMap } from "@/components/section/topic-map"
@@ -121,8 +122,8 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           ) : (
             <ul className="grid">
               {g.notes.map((n) => (
-                <li key={n.id} className="relative">
-                  <Link href={`/n/${n.id}`} className="flex min-h-[60px] items-center gap-4 py-2 hover:text-mark sm:min-h-[52px]">
+                <li key={n.id} className="group relative flex items-center gap-2">
+                  <Link href={`/n/${n.id}`} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-4 py-2 hover:text-mark sm:min-h-[52px]">
                     <span className="min-w-0 flex-1 truncate">{n.title}</span>
                     {n.weak && <span className="shrink-0 font-hand text-xl text-muted-foreground">weak</span>}
                     {n.due && (
@@ -132,6 +133,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
                       </span>
                     )}
                   </Link>
+                  <NoteRowMenu noteId={n.id} title={n.title} />
                   <PenLine />
                 </li>
               ))}
