@@ -382,7 +382,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {first && (
         <div className="min-w-0">
-          <Markdown linkMap={linkMap} className="note-lead note-calm max-w-[65ch]">
+          <Markdown linkMap={linkMap} collapsible="info" className="note-lead note-calm max-w-[65ch]">
             {first}
           </Markdown>
         </div>
@@ -413,7 +413,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
       {rest.trim() ? (
         <div className="min-w-0">
           {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
-          <Markdown linkMap={linkMap} className="note-sections note-calm max-w-[65ch]">
+          <Markdown linkMap={linkMap} collapsible="info" className="note-sections note-calm max-w-[65ch]">
             {rest}
           </Markdown>
         </div>

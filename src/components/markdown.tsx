@@ -8,6 +8,7 @@ import { motion } from "motion/react"
 import { highlight } from "sugar-high"
 import { cn } from "cn"
 import type { Link as MdLink, Parent, PhrasingContent, Root } from "mdast"
+import { ChevronDown } from "lucide-react"
 import { Mermaid } from "@/components/mermaid"
 
 const WIKI_LINK = /\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g
@@ -74,8 +75,12 @@ interface Props {
   hideKeywords?: boolean
   /** One line of text: no paragraph spacing. */
   inline?: boolean
-  /** A bullet with sub-bullets opens and closes: its first line is the toggle (the Follow-ups section). */
-  collapsible?: boolean
+  /**
+   * A bullet with sub-bullets opens and closes: its first line is the toggle.
+   * true: an arrow marks it (the Follow-ups section). "info": a small down arrow at the end of the line marks
+   * that more detail is hidden; tapping the line opens it right below (the Understand step).
+   */
+  collapsible?: boolean | "info"
   className?: string
 }
 
@@ -122,6 +127,23 @@ export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords =
       if (!collapsible || !nested) return <li>{children}</li>
       const kids = Children.toArray(children)
       const at = kids.findIndex((k) => isValidElement(k) && (k.type === "ul" || k.type === "ol"))
+      if (collapsible === "info") {
+        return (
+          <li className="collapsible info">
+            <details className="group">
+              <summary>
+                {kids.slice(0, at)}
+                <ChevronDown
+                  aria-hidden
+                  className="ml-1.5 inline size-[0.9em] -translate-y-px text-muted-foreground transition-transform group-open:rotate-180 group-open:text-foreground"
+                />
+                <span className="sr-only">More detail</span>
+              </summary>
+              {kids.slice(at)}
+            </details>
+          </li>
+        )
+      }
       return (
         <li className="collapsible">
           <details>

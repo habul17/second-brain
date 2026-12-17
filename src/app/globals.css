@@ -266,5 +266,9 @@
 .prose-note.note-calm ul > li::before { content: "–"; position: absolute; left: 0; color: var(--muted-foreground); }
 .prose-note.note-calm ul > li.collapsible { padding-left: 1.25rem; }
 .prose-note.note-calm ul > li.collapsible::before { content: none; }
+/* Understand: a bullet with hidden detail keeps its dash; a small down arrow at the end of the line is the only hint; it flips up when open. */
+.prose-note li.collapsible.info > details > summary { list-style: none; }
+.prose-note li.collapsible.info > details > summary::-webkit-details-marker { display: none; }
+.prose-note.note-calm ul > li.collapsible.info::before { content: "–"; }
 .prose-note.note-calm strong,
 .prose-note.note-calm th { font-weight: 500; }
