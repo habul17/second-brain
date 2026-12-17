@@ -256,3 +256,15 @@
   pointer-events: none;
 }
 .tiptap .selectedCell { background: var(--accent); }
+
+/* Reading a note (17 Dec look): plain headings, dash bullets, medium-weight key words. */
+.prose-note.note-calm h1,
+.prose-note.note-calm h3 { font-weight: 500; }
+.prose-note.note-calm h2 { font-size: 1.125rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--foreground); margin-top: 2.25rem; }
+.prose-note.note-calm ul { list-style: none; padding-left: 0; }
+.prose-note.note-calm ul > li { position: relative; padding-left: 1.25rem; }
+.prose-note.note-calm ul > li::before { content: "–"; position: absolute; left: 0; color: var(--muted-foreground); }
+.prose-note.note-calm ul > li.collapsible { padding-left: 1.25rem; }
+.prose-note.note-calm ul > li.collapsible::before { content: none; }
+.prose-note.note-calm strong,
+.prose-note.note-calm th { font-weight: 500; }

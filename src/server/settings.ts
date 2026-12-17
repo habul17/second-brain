@@ -8,7 +8,7 @@ export type Settings = typeof settings.$inferSelect
 export async function getSettings(userId: string): Promise<Settings> {
   const [row] = await db.select().from(settings).where(eq(settings.userId, userId))
   if (row) return row
-  const [created] = await db.insert(settings).values({ userId }).onConflictDoNothing().returning()
+  const [created] = await db.insert(settings).values({ userId, dailyMinutes: 5 }).onConflictDoNothing().returning()
   return created ?? (await db.select().from(settings).where(eq(settings.userId, userId)))[0]
 }
 

@@ -13,7 +13,7 @@ export function Logo({ withName = true }: { withName?: boolean }) {
   return (
     <span className="flex min-w-0 items-center gap-2 font-semibold">
       <LogoMark />
-      {withName && <span className="truncate font-hand text-[26px] leading-none font-bold">Second Brain</span>}
+      {withName && <span className="truncate text-xl leading-none font-medium">Second Brain</span>}
     </span>
   )
 }

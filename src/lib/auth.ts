@@ -1,4 +1,5 @@
 import "server-only"
+import { eq } from "drizzle-orm"
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
@@ -6,7 +7,7 @@ import { anonymous } from "better-auth/plugins"
 import { db } from "@/db"
 import * as schema from "@/db/schema"
 import { sendEmail } from "@/lib/email"
-import { seedDemo } from "@/server/demo"
+import { keepGuestNotes } from "@/server/guest"
 import { createStarterSections } from "@/server/sections"
 
 const google =
@@ -54,15 +55,29 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // Every new brain starts with the three default sections; demo brains also get sample notes.
+        // Every new brain starts with the three default sections. "Try the demo" adds the sample notes itself
+        // (seedDemoAction), so a guest from the first 2 minutes starts with only their own first note.
         after: async (user) => {
           await createStarterSections(user.id)
-          if (user.isAnonymous) await seedDemo(user.id)
         },
       },
     },
   },
-  plugins: [anonymous({ generateName: () => "Demo" }), nextCookies()],
+  plugins: [
+    anonymous({
+      generateName: () => "Demo",
+      // We delete the throwaway account ourselves, after a guest's notes are safely moved (keepGuestNotes).
+      disableDeleteAnonymousUser: true,
+      onLinkAccount: async ({ anonymousUser, newUser }) => {
+        const from = anonymousUser.user.id
+        if (from === newUser.user.id) return
+        // A guest from the first 2 minutes keeps their notes. The demo's sample notes aren't kept.
+        if (anonymousUser.user.name === "Guest") await keepGuestNotes(from, newUser.user.id)
+        else await db.delete(schema.user).where(eq(schema.user.id, from))
+      },
+    }),
+    nextCookies(),
+  ],
 })
 
 export type Session = typeof auth.$Infer.Session

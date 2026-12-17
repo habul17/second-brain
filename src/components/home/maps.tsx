@@ -58,7 +58,7 @@ export function BrainMap({ sections }: { sections: Section[] }) {
           })}
           <path d={`M${CX - 58} ${CY} C ${CX - 56} ${CY - 36}, ${CX + 60} ${CY - 38}, ${CX + 58} ${CY + 2} C ${CX + 56} ${CY + 36}, ${CX - 50} ${CY + 38}, ${CX - 56} ${CY + 4}`} className="fill-background stroke-foreground" strokeWidth="2" />
         </svg>
-        <span className="absolute top-1/2 left-1/2 -translate-1/2 font-hand text-[28px]">my brain</span>
+        <span className="absolute top-1/2 left-1/2 -translate-1/2 text-lg font-medium">my brain</span>
         {spots.map(({ s, x, y }) => (
           <Link
             key={s.id}
@@ -67,7 +67,7 @@ export function BrainMap({ sections }: { sections: Section[] }) {
             className="group absolute w-44 -translate-x-1/2 -translate-y-1/2 rounded-md text-center"
           >
             <span className="block truncate text-2xl font-medium tracking-tight group-hover:underline group-hover:decoration-mark group-hover:underline-offset-4">{s.name}</span>
-            <span className={cn("font-hand text-[21px]", s.dueCount > 0 && !s.paused ? "text-mark" : "text-muted-foreground")}>{detail(s)}</span>
+            <span className={cn("text-sm", s.dueCount > 0 && !s.paused ? "text-mark" : "text-muted-foreground")}>{detail(s)}</span>
           </Link>
         ))}
       </div>
@@ -77,7 +77,7 @@ export function BrainMap({ sections }: { sections: Section[] }) {
           <li key={s.id} className="border-b last:border-b-0">
             <Link href={`/s/${s.id}`} className="flex min-h-12 items-baseline justify-between gap-4 py-3">
               <span className="truncate text-lg font-medium">{s.name}</span>
-              <span className={cn("shrink-0 font-hand text-xl", s.dueCount > 0 && !s.paused ? "text-mark" : "text-muted-foreground")}>{detail(s)}</span>
+              <span className={cn("shrink-0 text-sm", s.dueCount > 0 && !s.paused ? "text-mark" : "text-muted-foreground")}>{detail(s)}</span>
             </Link>
           </li>
         ))}
@@ -91,7 +91,7 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
   const busiest = Math.max(...days.map((d) => d.n))
   const weekday = (ymd: string) => new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`))
   const summary = days.map((d, i) => `${i === 0 ? "tomorrow" : weekday(d.day)} ${d.n}`).join(", ")
-  if (busiest === 0) return <p className="mt-6 font-hand text-2xl text-muted-foreground">nothing due in the next 7 days</p>
+  if (busiest === 0) return <p className="mt-6 text-muted-foreground">Nothing due in the next 7 days.</p>
   const points = days.map((d, i) => ({ ...d, x: 40 + i * 140, y: i % 2 ? 160 : 142 }))
   // A smooth line that passes through every day's dot.
   const line = `M10 146 ${points.map((p) => `S ${p.x - 70} ${p.y}, ${p.x} ${p.y}`).join(" ")} S 960 150, 990 148`
@@ -106,7 +106,7 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
           return (
             <g key={d.day}>
               <circle cx={x} cy={y} r={r} strokeWidth="1.5" className={d.n === 0 ? "fill-background stroke-muted-foreground/40" : top ? "fill-mark stroke-mark" : "fill-foreground stroke-foreground"} />
-              <text x={x} y={y - r - 10} textAnchor="middle" className={cn("font-hand text-[28px]", top ? "fill-mark" : "fill-foreground")}>
+              <text x={x} y={y - r - 10} textAnchor="middle" className={cn("text-[15px] font-medium", top ? "fill-mark" : "fill-foreground")}>
                 {d.n === 0 ? "rest" : d.n}
               </text>
               <text x={x} y={y + r + 22} textAnchor="middle" className="fill-muted-foreground text-[13px]">
@@ -116,7 +116,7 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
           )
         })}
       </svg>
-      <p className="hidden font-hand text-2xl text-muted-foreground sm:block">bigger dot = more reviews that day</p>
+      <p className="hidden text-sm text-muted-foreground sm:block">Bigger dot: more reviews that day.</p>
     </div>
   )
 }

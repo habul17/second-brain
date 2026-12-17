@@ -8,8 +8,9 @@ import { getSettings } from "@/server/settings"
 import { topicPath } from "@/server/topic-path"
 
 /** Rough minutes one review takes, to fit the daily budget. */
-function minutesFor(kind: string, timeLimitMin: number | null) {
-  return kind === "problem" ? Math.min(timeLimitMin ?? 20, 30) + 3 : 1.5
+/** A daily review card: a problem is said out loud in short words (no coding: that's Practice), about 2 minutes. */
+function minutesFor(kind: string) {
+  return kind === "problem" ? 2 : 1.5
 }
 
 /** Takes items in order while they fit the budget (always at least one). Returns them and the minutes they need. */
@@ -35,13 +36,13 @@ const dueOrder = [asc(cards.due), asc(cards.noteId)]
  */
 export async function todayPlan(userId: string, dailyMinutes: number) {
   const rows = await db
-    .select({ kind: notes.kind, timeLimitMin: notes.timeLimitMin })
+    .select({ kind: notes.kind })
     .from(cards)
     .innerJoin(notes, eq(notes.id, cards.noteId))
     .where(and(eq(cards.userId, userId), lte(cards.due, new Date()), notInPausedSection(cards.noteId)))
     .orderBy(...dueOrder)
     .limit(200)
-  const { picked, minutes } = fitBudget(rows, dailyMinutes, (r) => minutesFor(r.kind, r.timeLimitMin))
+  const { picked, minutes } = fitBudget(rows, dailyMinutes, (r) => minutesFor(r.kind))
   return { count: picked.length, minutes: Math.ceil(minutes), later: rows.length - picked.length }
 }
 
@@ -72,7 +73,7 @@ export async function buildSession(userId: string, { noteIds }: { noteIds?: stri
     .orderBy(...dueOrder)
     .limit(200)
 
-  const picked = noteIds ? rows : fitBudget(rows, settings.dailyMinutes, (r) => minutesFor(r.note.kind, r.note.timeLimitMin)).picked
+  const picked = noteIds ? rows : fitBudget(rows, settings.dailyMinutes, (r) => minutesFor(r.note.kind)).picked
   const ordered = noteIds ? noteIds.flatMap((id) => picked.filter((r) => r.note.id === id)) : interleave(picked)
 
   // Patterns for the "which pattern is it?" step of DSA problems.
@@ -105,6 +106,7 @@ export async function buildSession(userId: string, { noteIds }: { noteIds?: stri
     testCount: note.testCases.length,
     timeLimitMin: note.timeLimitMin,
     patterns: links.filter((l) => l.problemId === note.id).map((l) => l.title),
+    recall: note.recall,
     reps: card.reps,
     preview: previewDays(card, now),
   }))

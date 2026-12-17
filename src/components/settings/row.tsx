@@ -12,7 +12,7 @@ export const quietTrigger =
 export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <h2 className="ml-1.5 font-hand text-[1.75rem] leading-none">{title.toLowerCase()}</h2>
+      <h2 className="ml-1.5 text-lg font-medium">{title}</h2>
       {/* The rows sit in a pen-drawn box. */}
       <div className="relative grid grid-cols-[minmax(0,1fr)] px-5 py-1.5 sm:px-7">
         <Outline />

@@ -152,6 +152,14 @@ There is exactly one solution, and you may not use the same element twice. Use o
         { input: "5\n1 2 3 4 9\n13", expected: "4 5" },
       ],
       timeLimitMin: 25,
+      recall: {
+        summary: "Return the 1-based indexes of two numbers in a sorted array that add up to target. [2,7,11,15], 9 → [1,2]",
+        brute: { pattern: "Nested loops", time: "O(n^2)", space: "O(1)" },
+        better: { pattern: "Two Pointers", time: "O(n)", space: "O(1)" },
+        clue: "The array is sorted, and you need a pair with a given sum → Two Pointers.",
+        watchOut: ["Return 1-based indexes, not 0-based."],
+        keyLines: "int l = 0, r = numbers.size() - 1;\nwhile (l < r) {\n  int sum = numbers[l] + numbers[r];\n  if (sum == target) return {l + 1, r + 1};\n  if (sum < target) l++; else r--;\n}",
+      },
     },
   },
   {

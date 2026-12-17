@@ -5,6 +5,12 @@ const qa = z.object({
   a: z.string().trim().min(1).describe("The answer (Markdown)"),
 })
 
+const way = z.object({
+  pattern: z.string().trim().min(1).describe('The pattern, in the words the user would say: "Nested loops", "Hashing", "Two Pointers", "Sliding Window"…'),
+  time: z.string().trim().min(1).describe('Big-O time, e.g. "O(n^2)", "O(n)", "O(n log n)".'),
+  space: z.string().trim().min(1).describe('Big-O extra space, e.g. "O(1)", "O(n)".'),
+})
+
 /** Every note field, with no defaults: what Claude may send when changing a note. */
 export const noteFields = {
   kind: z
@@ -67,7 +73,18 @@ export const noteFields = {
   testCases: z
     .array(z.object({ input: z.string(), expected: z.string() }))
     .describe("DSA problem only: stdin input and exact expected stdout for each test (3–6 tests incl. edge cases)."),
-  timeLimitMin: z.number().int().min(1).max(120).nullable().describe("DSA problem only: minutes to solve it in review."),
+  timeLimitMin: z.number().int().min(1).max(120).nullable().describe("DSA problem only: minutes to solve it in practice."),
+  recall: z
+    .object({
+      summary: z.string().trim().min(1).describe('The problem in one line, with one example. E.g. "Return the indexes of two numbers that add up to target. [2,7,11,15], 9 → [0,1]"'),
+      brute: way.nullable().describe("The brute force. Null when an interviewer expects only one way (format B)."),
+      better: way.describe("The better (optimal) way."),
+      clue: z.string().trim().min(1).describe('What in the problem points to the better pattern, e.g. "find two numbers that add up to target → Hashing".'),
+      watchOut: z.array(z.string().trim().min(1)).max(5).describe("The user's own past mistakes on this problem, one short line each (an Important-to-know point). Empty if none."),
+      keyLines: z.string().describe("The 2 to 6 C++ lines that matter most (the core of the better way), not the whole solution."),
+    })
+    .nullable()
+    .describe("DSA problem only: what the 2-minute review card asks the user to say out loud. Fill it for every problem."),
 }
 
 const F = noteFields
@@ -93,6 +110,7 @@ export const noteInput = z.object({
   harness: F.harness.default(""),
   testCases: F.testCases.default([]),
   timeLimitMin: F.timeLimitMin.default(null),
+  recall: F.recall.default(null),
 })
 export type NoteInput = z.infer<typeof noteInput>
 

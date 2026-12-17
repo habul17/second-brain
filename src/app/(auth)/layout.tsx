@@ -4,7 +4,9 @@ import { Logo } from "@/components/logo"
 import { getUser } from "@/server/session"
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
-  if (await getUser()) redirect("/")
+  // A guest (or demo) may sign in or sign up: that keeps a guest's notes (keepGuestNotes).
+  const user = await getUser()
+  if (user && !user.isAnonymous) redirect("/")
   return (
     <div className="min-h-svh px-5 pb-16 sm:px-10">
       <header className="py-7">

@@ -52,6 +52,7 @@ export const EMPTY_NOTE: NoteInput = {
   harness: "",
   testCases: [],
   timeLimitMin: null,
+  recall: null,
 }
 
 interface Props {
@@ -447,7 +448,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
               {input.animate.map((frame, i) => (
                 <div key={i} className="grid gap-2 border-b pb-6 [&+&]:pt-5">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 shrink-0 font-hand text-xl text-muted-foreground">{i + 1}</span>
+                    <span className="w-6 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}</span>
                     <input
                       value={frame.caption}
                       onChange={(e) => set("animate", input.animate.map((f, j) => (j === i ? { ...f, caption: e.target.value } : f)))}

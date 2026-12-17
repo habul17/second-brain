@@ -134,7 +134,7 @@ export function TopicMap({ sectionId, sectionName, topics }: { sectionId: string
           className={cn("absolute grid h-[68px] w-[170px] -translate-1/2 place-items-center", drag?.id === CENTRE && drag.moved ? "cursor-grabbing" : "cursor-grab")}
         >
           <Circle className="inset-0 size-full text-foreground" />
-          <span className="max-w-[140px] truncate font-hand text-[34px] font-bold">{sectionName}</span>
+          <span className="max-w-[140px] truncate text-xl font-medium">{sectionName}</span>
         </div>
 
         {topics.map((t) => (
@@ -151,20 +151,20 @@ export function TopicMap({ sectionId, sectionName, topics }: { sectionId: string
           >
             <Circle className={cn("inset-0 size-full transition-colors", t.dueCount > 0 ? "text-mark" : "text-muted-foreground/50 group-hover:text-foreground")} />
             <span className="grid max-w-[170px]">
-              <span className="truncate font-hand text-[30px] font-bold">{t.name}</span>
-              <span className={cn("font-hand text-lg", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
+              <span className="truncate text-lg font-medium">{t.name}</span>
+              <span className={cn("text-sm", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
             </span>
           </Link>
         ))}
       </div>
-      <p className="hidden text-center font-hand text-xl text-muted-foreground sm:block">drag to move · click a topic to open it</p>
+      <p className="hidden text-center text-sm text-muted-foreground sm:block">Drag to move. Click a topic to open it.</p>
 
       <ul className="grid sm:hidden">
         {topics.map((t) => (
           <li key={t.id} className="border-b">
             <Link href={`/s/${sectionId}?topic=${t.id}`} className="flex min-h-[60px] items-center justify-between gap-4 py-3">
               <span className="truncate text-[1.0625rem]">{t.name}</span>
-              <span className={cn("shrink-0 font-hand text-lg", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
+              <span className={cn("shrink-0 text-sm", t.dueCount > 0 ? "text-mark" : "text-muted-foreground")}>{detail(t)}</span>
             </Link>
           </li>
         ))}

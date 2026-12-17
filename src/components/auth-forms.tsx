@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight, Loader2 } from "lucide-react"
+import { seedDemoAction } from "@/actions/start"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "cn"
 import { Arrow, Outline, PenLine, Underline } from "@/components/scribbles"
@@ -37,7 +38,7 @@ function Screen({ label, title, subtitle, notes = [], children }: { label: strin
       {notes.length > 0 && (
         <ul className="grid content-center gap-10 lg:pt-44">
           {notes.map((n, i) => (
-            <li key={i} className={cn("flex items-center gap-2.5 font-hand text-[26px] leading-tight", n.accent ? "text-mark" : "text-muted-foreground")}>
+            <li key={i} className={cn("flex items-center gap-2.5 text-lg leading-snug", n.accent ? "text-mark" : "text-muted-foreground")}>
               <Arrow className="hidden -scale-x-100 lg:block" />
               <span>{n.text}</span>
             </li>
@@ -122,6 +123,7 @@ function DemoLink() {
   async function start() {
     const res = await run(() => authClient.signIn.anonymous())
     if (res && !res.error) {
+      await seedDemoAction()
       router.replace("/")
       router.refresh()
     }
@@ -175,7 +177,10 @@ function Submit({ pending, children }: { pending: boolean; children: ReactNode }
   )
 }
 
-export function LoginForm({ providers, canReset }: { providers: Providers; canReset: boolean }) {
+/** Who's signing in: a guest from the first 2 minutes (their notes are kept), someone in the demo, or a visitor. */
+type Visitor = "guest" | "demo" | null
+
+export function LoginForm({ providers, canReset, visitor = null }: { providers: Providers; canReset: boolean; visitor?: Visitor }) {
   const router = useRouter()
   const { pending, error, run } = useSubmit()
 
@@ -194,7 +199,8 @@ export function LoginForm({ providers, canReset }: { providers: Providers; canRe
   const notes: Note[] = [
     ...(canReset ? [{ text: "forgot it? happens. we'll email a link" }] : []),
     { text: "one tap, back to your notes", accent: true },
-    { text: <DemoLink /> },
+    // Already a guest or in the demo: a second throwaway account isn't allowed.
+    ...(visitor ? [] : [{ text: <DemoLink /> }]),
   ]
 
   return (
@@ -229,7 +235,7 @@ export function LoginForm({ providers, canReset }: { providers: Providers; canRe
   )
 }
 
-export function SignupForm({ providers }: { providers: Providers }) {
+export function SignupForm({ providers, visitor = null }: { providers: Providers; visitor?: Visitor }) {
   const router = useRouter()
   const { pending, error, run } = useSubmit()
 
@@ -253,11 +259,11 @@ export function SignupForm({ providers }: { providers: Providers }) {
   const notes: Note[] = [
     { text: "learn with Claude, it saves each note here" },
     { text: "notes come back right before you'd forget them", accent: true },
-    { text: <DemoLink /> },
+    ...(visitor ? [] : [{ text: <DemoLink /> }]),
   ]
 
   return (
-    <Screen label="Create account" title="Start your second brain" notes={notes}>
+    <Screen label="Create account" title={visitor === "guest" ? "Keep your notes" : "Start your second brain"} notes={notes}>
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Name" name="name" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />

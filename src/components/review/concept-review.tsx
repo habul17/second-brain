@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Markdown } from "@/components/markdown"
-import { Arrow, Outline } from "@/components/scribbles"
+import { cn } from "cn"
+import { Outline } from "@/components/scribbles"
 import { boldWords, matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
@@ -24,13 +25,13 @@ interface Prompt {
 export function pickPrompt(item: ReviewItem): Prompt {
   const explain: Prompt | null = item.sayIt.trim()
     ? {
-        question: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : `Explain "${item.title}" like you would in an interview.`,
-        heading: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : item.title,
+        question: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : `Explain "${item.title}" like you would in an interview.`,
+        heading: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : item.title,
         answer: item.sayIt,
         checks: item.keyPoints.length ? item.keyPoints : boldWords(item.sayIt),
       }
     : null
-  const questions: Prompt[] = item.questions.map((q) => ({ question: q.q, heading: q.q, answer: q.a, checks: boldWords(q.a) }))
+  const questions: Prompt[] = (item.kind === "problem" && explain ? [] : item.questions).map((q) => ({ question: q.q, heading: q.q, answer: q.a, checks: boldWords(q.a) }))
   const all = [...(explain ? [explain] : []), ...questions]
   if (!all.length) {
     const question = `What do you know about "${item.title}"?`
@@ -41,6 +42,9 @@ export function pickPrompt(item: ReviewItem): Prompt {
 
 const ANSWER = "text-[1.05rem] leading-[1.8] sm:text-[1.1rem]"
 
+/** A quiet text button: the second choice on a screen. */
+const quiet = "flex h-12 items-center px-2 text-muted-foreground transition-colors hover:text-foreground"
+
 export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (outcome: ReviewOutcome) => void }) {
   const prompt = useMemo(() => pickPrompt(item), [item])
   const followUp = item.followUps.length > 0 && item.reps % 2 === 1 ? item.followUps[Math.floor(item.reps / 2) % item.followUps.length] : null
@@ -48,6 +52,9 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
   const [phase, setPhase] = useState<"ask" | "answer" | "followup" | "followup-answer">("ask")
   const [overrides, setOverrides] = useState<Record<number, boolean>>({})
   const [rating, setRating] = useState<1 | 2 | 3 | null>(null)
+  // Stuck? shows the first key point. Using it caps the suggested rating at Shaky.
+  const [stuck, setStuck] = useState(false)
+  const [full, setFull] = useState(false)
   const started = useRef(0)
 
   useEffect(() => {
@@ -58,7 +65,9 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
   const ticked = heard.map((h, i) => overrides[i] ?? h)
   const score = prompt.checks.length ? ticked.filter(Boolean).length / prompt.checks.length : null
   const usedVoice = voice.transcript.length > 0 || Object.keys(overrides).length > 0
-  const suggested = score !== null && usedVoice ? suggestRating(score) : null
+  const raw = score !== null && usedVoice ? suggestRating(score) : null
+  const suggested = raw && stuck ? (Math.min(raw, 2) as 1 | 2) : raw
+  const spoken = !voice.listening && voice.transcript.length > 0
 
   function reveal() {
     voice.stop()
@@ -118,46 +127,64 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
     )
   }
 
+  if (phase === "answer") {
+    // The back: the key points first, ticked as you said them. The full answer is one tap away.
+    const points = prompt.checks.length > 0
+    return (
+      <>
+        <Stage>
+          <Heading>
+            <Markdown inline>{prompt.heading}</Markdown>
+          </Heading>
+          {points && <Ticks items={prompt.checks} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />}
+          {points && !full ? (
+            <button type="button" onClick={() => setFull(true)} className={cn(quiet, "-mt-3 -ml-2 w-fit")}>
+              Full answer
+            </button>
+          ) : (
+            <>
+              <Markdown className={ANSWER}>{prompt.answer}</Markdown>
+              {item.kind === "pattern" && item.signals.length > 0 && <p className="-mt-3 text-muted-foreground">Signals: {item.signals.join(" · ")}</p>}
+            </>
+          )}
+        </Stage>
+        <Dock>
+          <RatingButtons preview={item.preview} suggested={suggested} onRate={rate} disabled={rating !== null} />
+        </Dock>
+      </>
+    )
+  }
+
+  // The front: the question and one big mic. Stuck? and "In my head" sit quietly at the bottom.
   return (
     <>
-      <Stage>
-        <Heading
-          big={phase === "ask"}
-          sub={phase === "ask" && (prompt.checks.length ? `say it out loud, aim for ${prompt.checks.length} key points` : "say it out loud")}
-          over={prompt.heading !== item.title && item.title}
-        >
+      <Stage fill>
+        <Heading>
           <Markdown inline>{prompt.heading}</Markdown>
         </Heading>
-        {phase === "ask" ? (
-          <MicButton voice={voice} />
-        ) : (
-          <>
-            <Markdown className={ANSWER}>{prompt.answer}</Markdown>
-            {item.kind === "pattern" && item.signals.length > 0 && (
-              <p className="-mt-3 text-muted-foreground">Signals: {item.signals.join(" · ")}</p>
-            )}
-            {prompt.checks.length > 0 && (
-              <div className="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                <Ticks items={prompt.checks} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />
-                {usedVoice && (
-                  <p className="flex items-start gap-1.5 font-hand text-[1.4rem] leading-tight">
-                    <Arrow className="hidden h-7 w-12 -scale-x-100 text-muted-foreground sm:block" />
-                    you said {ticked.filter(Boolean).length} of {prompt.checks.length}
-                  </p>
-                )}
-              </div>
-            )}
-          </>
-        )}
+        {stuck && prompt.checks[0] && <p className="text-muted-foreground">{prompt.checks[0].replace(/\*\*/g, "")}</p>}
+        <MicButton voice={voice} className="mt-auto" />
       </Stage>
       <Dock>
-        {phase === "ask" ? (
+        {spoken || !voice.supported ? (
           <button type="button" className={penButton} onClick={reveal}>
             <Outline strong />
             Show answer
           </button>
         ) : (
-          <RatingButtons preview={item.preview} suggested={suggested} onRate={rate} disabled={rating !== null} />
+          <div className="flex min-h-14 items-center justify-between">
+            {!stuck && prompt.checks.length > 0 ? (
+              <button type="button" onClick={() => setStuck(true)} className="group relative flex h-12 items-center px-6 text-base font-medium transition-transform active:scale-[0.97]">
+                <Outline />
+                Stuck?
+              </button>
+            ) : (
+              <span />
+            )}
+            <button type="button" onClick={reveal} className={quiet}>
+              In my head
+            </button>
+          </div>
         )}
       </Dock>
     </>

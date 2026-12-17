@@ -8,7 +8,7 @@ export const STARTER_SECTIONS = ["Dev", "DSA", "AI"]
 
 export async function createStarterSections(userId: string) {
   await db.insert(sections).values(STARTER_SECTIONS.map((name, position) => ({ userId, name, position })))
-  await db.insert(settings).values({ userId }).onConflictDoNothing()
+  await db.insert(settings).values({ userId, dailyMinutes: 5 }).onConflictDoNothing()
 }
 
 export async function listSections(userId: string) {

@@ -241,14 +241,14 @@ export function ProblemReview({
     step === "approach" ? (
       choosing ? (
         <>
-          <h2 className="text-[1.35rem] leading-snug font-bold">Which pattern solves it?</h2>
+          <h2 className="text-[1.35rem] leading-snug font-medium">Which pattern solves it?</h2>
           <div className="grid">
             {[...options, "Not sure"].map((o) => (
               <button
                 key={o}
                 type="button"
                 onClick={() => setPicked(o)}
-                className={cn("px-0.5 py-3.5 text-left text-[1.02rem] font-semibold transition-colors hover:bg-accent [&+&]:border-t", o === "Not sure" && "font-normal text-muted-foreground")}
+                className={cn("px-0.5 py-3.5 text-left text-[1.02rem] font-medium transition-colors hover:bg-accent [&+&]:border-t", o === "Not sure" && "font-normal text-muted-foreground")}
               >
                 {o}
               </button>
@@ -346,7 +346,7 @@ export function ProblemReview({
   )
 }
 
-const colLabel = "text-xs font-bold tracking-wider text-muted-foreground uppercase max-lg:hidden"
+const colLabel = "text-xs font-medium tracking-wider text-muted-foreground uppercase max-lg:hidden"
 
 function TestResults({ run }: { run: RunResult }) {
   if (run.compileError) {
@@ -368,7 +368,7 @@ function TestResults({ run }: { run: RunResult }) {
       {run.results.map((r, i) =>
         r.passed ? null : (
           <div key={i} className="grid gap-1.5 border-t pt-3 font-mono text-xs">
-            <span className="font-sans text-sm font-semibold">Test {i + 1}</span>
+            <span className="font-sans text-sm font-medium">Test {i + 1}</span>
             <div className="grid gap-1 sm:grid-cols-3 sm:gap-3">
               {[
                 ["input", r.input],

@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react"
 import { highlight } from "sugar-high"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
-import { Circle, Underline } from "@/components/scribbles"
+import { Circle } from "@/components/scribbles"
 import type { useSpeechRecognition } from "@/lib/speech-recognition"
 
 type Voice = ReturnType<typeof useSpeechRecognition>
@@ -20,9 +20,10 @@ function days(n: number) {
 }
 
 /** The page under the progress bar: just the words, centred. Problems go wide on a laptop. */
-export function Stage({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function Stage({ children, wide = false, fill = false }: { children: ReactNode; wide?: boolean; fill?: boolean }) {
   return (
-    <div className={cn("mx-auto grid w-full grid-cols-[minmax(0,1fr)] content-start gap-7 px-4 pt-7 pb-10 sm:px-7", wide ? "max-w-[1120px]" : "max-w-[660px]")}>
+    // `fill`: a column the height of the screen, so a mic can sit at the bottom (mt-auto).
+    <div className={cn("mx-auto w-full gap-7 px-6 pt-7 pb-10 sm:px-7", fill ? "flex flex-col" : "grid grid-cols-[minmax(0,1fr)] content-start", wide ? "max-w-[1120px]" : "max-w-[660px]")}>
       {children}
     </div>
   )
@@ -31,7 +32,7 @@ export function Stage({ children, wide = false }: { children: ReactNode; wide?: 
 /** The one thing to do next, pinned to the bottom of the screen. */
 export function Dock({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
   return (
-    <div className={cn("sticky bottom-0 z-10 bg-background px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] sm:px-7", className)}>
+    <div className={cn("sticky bottom-0 z-10 bg-background px-6 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))] sm:px-7", className)}>
       <div className={cn("mx-auto grid w-full gap-2", wide ? "max-w-[1064px] sm:justify-items-end" : "max-w-[604px]")}>{children}</div>
     </div>
   )
@@ -39,28 +40,19 @@ export function Dock({ children, className, wide = false }: { children: ReactNod
 
 /** The main button on a review screen: put an <Outline strong /> inside it. Full width on a phone. */
 export const penButton =
-  "group relative inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-lg px-6 font-semibold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px disabled:opacity-60 sm:w-fit"
+  "group relative inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-lg px-6 text-base font-medium transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] disabled:opacity-60 sm:w-fit sm:min-w-64"
 
-/** The question. `big` is the asking screen: large, underlined, with a handwritten tip under it. */
-export function Heading({ children, sub, over, big }: { children: ReactNode; sub?: ReactNode; over?: ReactNode; big?: boolean }) {
+/** The question. Plain and big; `sub` is a quiet line under it (no handwriting). */
+export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode; over?: ReactNode; big?: boolean }) {
   return (
-    <div className={cn("grid", big ? "gap-4 pt-6 sm:pt-12" : "gap-2.5 pt-4 sm:pt-8")}>
-      {over && <p className="-mb-1 text-[0.9rem] text-muted-foreground">{over}</p>}
-      <h1
-        className={cn(
-          "font-medium tracking-tight text-balance",
-          big ? "text-[2rem] leading-[1.2] sm:text-[2.6rem]" : "text-[1.4rem] leading-tight sm:text-[1.6rem]",
-        )}
-      >
-        {children}
-      </h1>
-      {big && <Underline className="w-56 sm:w-72" />}
-      {sub && <p className={big ? "pt-1 font-hand text-2xl leading-tight text-muted-foreground" : "text-muted-foreground"}>{sub}</p>}
+    <div className="grid gap-3 pt-6 sm:pt-10">
+      <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance sm:text-[2rem]">{children}</h1>
+      {sub && <p className="text-muted-foreground">{sub}</p>}
     </div>
   )
 }
 
-/** Forgot / Shaky / Nailed it. Keys 1, 2, 3; Enter takes the suggested one. */
+/** Forgot / Shaky / Nailed it, as pen boxes; the suggested one has the white pen. Keys 1, 2, 3; Enter takes the suggested one. */
 export function RatingButtons({
   preview,
   suggested,
@@ -84,23 +76,19 @@ export function RatingButtons({
   }, [onRate, suggested, disabled])
 
   return (
-    <div className="grid grid-cols-3 gap-2 pt-2">
+    <div className="grid w-full grid-cols-3 gap-3 sm:w-auto sm:min-w-[420px]">
       {RATINGS.map((r) => (
+        // The suggested one gets a hand-drawn oval around the word; the others are plain grey words.
         <button
           key={r.value}
           type="button"
           disabled={disabled}
           onClick={() => onRate(r.value)}
-          className="group flex flex-col items-center gap-1 rounded-lg py-2 disabled:opacity-50"
+          className="group flex min-h-20 flex-col items-center justify-center gap-2.5 rounded-lg transition-transform active:scale-[0.97] disabled:opacity-50"
         >
-          <span
-            className={cn(
-              "relative font-hand text-[1.9rem] leading-none whitespace-nowrap transition-colors",
-              suggested === r.value ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
-            )}
-          >
+          <span className={cn("relative px-1.5 py-1 text-lg font-medium whitespace-nowrap transition-colors", suggested === r.value ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
             {suggested === r.value && <Circle />}
-            {r.label.toLowerCase()}
+            {r.label}
           </span>
           <span className="text-xs text-muted-foreground">{days(preview[r.value])}</span>
         </button>
@@ -109,27 +97,27 @@ export function RatingButtons({
   )
 }
 
-/** A mic in a pen circle, with what to do beside it. What you said shows quietly under it. */
-export function MicButton({ voice }: { voice: Voice }) {
+/** The big mic in a pen circle, with what a tap does under it. It steps back to a grey pen once you've spoken. */
+export function MicButton({ voice, className }: { voice: Voice; className?: string }) {
   if (!voice.supported) return null
+  const spoken = !voice.listening && voice.transcript.length > 0
   return (
-    <div className="grid gap-4 pt-10 pb-3 text-muted-foreground">
-      <div className="flex items-center gap-5">
-        <button
-          type="button"
-          onClick={voice.listening ? voice.stop : voice.start}
-          aria-label={voice.listening ? "Stop" : "Talk"}
-          className="relative grid size-[76px] shrink-0 place-items-center rounded-full text-foreground transition-transform active:scale-95"
-        >
-          <Circle className="inset-0 size-full" />
-          {voice.listening && <span className="absolute inset-2 animate-ping rounded-full bg-foreground/15" />}
-          {voice.listening ? <Square className="size-5" /> : <Mic className="size-7" strokeWidth={1.6} />}
-        </button>
-        <span aria-live="polite">{voice.listening ? "Listening… tap to stop" : voice.transcript ? "Tap to keep talking" : "Tap and answer out loud"}</span>
-      </div>
-      {voice.transcript && <p className="max-h-40 w-full overflow-y-auto leading-relaxed">{voice.transcript}</p>}
+    <div className={cn("grid justify-items-center gap-4 pt-10 pb-4", className)}>
+      <button
+        type="button"
+        onClick={voice.listening ? voice.stop : voice.start}
+        aria-label={voice.listening ? "Stop" : "Answer out loud"}
+        className="relative grid size-24 place-items-center rounded-full transition-transform active:scale-95"
+      >
+        <Circle className={cn("inset-0 size-full", spoken && "text-muted-foreground/70")} />
+        {voice.listening && <span className="absolute inset-3 animate-ping rounded-full bg-foreground/10" />}
+        {voice.listening ? <Square className="size-6" /> : <Mic className="size-8" strokeWidth={1.6} />}
+      </button>
+      <span aria-live="polite" className="text-sm text-muted-foreground">
+        {voice.listening ? "Listening… tap to stop" : spoken ? "Tap to say more" : "Answer out loud"}
+      </span>
       {voice.error && (
-        <p className="flex items-center gap-2 text-foreground">
+        <p className="flex items-center gap-2 text-sm">
           <MicOff className="size-4" /> {voice.error}
         </p>
       )}

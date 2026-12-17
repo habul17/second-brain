@@ -65,7 +65,7 @@ export function AnimateStep({ frames }: { frames: Frame[] }) {
             <Circle className="inset-0 size-full text-muted-foreground/60" />
             <ChevronRight className="size-4" />
           </button>
-          <span className="ml-2 font-hand text-2xl text-muted-foreground tabular-nums">
+          <span className="ml-2 text-sm text-muted-foreground tabular-nums">
             {at + 1} of {frames.length}
           </span>
         </div>

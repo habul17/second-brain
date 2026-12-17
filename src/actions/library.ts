@@ -35,7 +35,7 @@ export async function deleteSectionAction(sectionId: string) {
   const user = await requireUser()
   await deleteSection(user.id, id.parse(sectionId))
   revalidatePath("/", "layout")
-  redirect("/")
+  redirect("/library")
 }
 
 export async function reorderSectionsAction(ids: string[]) {

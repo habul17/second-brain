@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSessionCookie } from "better-auth/cookies"
 
-const PUBLIC = ["/login", "/signup", "/forgot-password", "/reset-password", "/landing", "/assets"]
+// "/preview" holds design mockups; its layout returns 404 in production.
+const PUBLIC = ["/start", "/login", "/signup", "/forgot-password", "/reset-password", "/landing", "/assets", "/preview"]
 
 // Fast, optimistic check: no session cookie → go log in. Pages still verify the session for real.
 export function proxy(request: NextRequest) {

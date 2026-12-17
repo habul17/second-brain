@@ -1,211 +1,275 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
-import {
-  ArrowLeft,
-  ArrowRight,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  PartyPopper,
-  Pencil,
-  Square,
-  Volume2,
-} from "lucide-react"
+import { ChevronLeft, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
+import { toast } from "sonner"
 import { cn } from "cn"
-import { Circle, Outline } from "@/components/scribbles"
-import { CodeBlock } from "@/components/code-block"
-import { AnimateStep } from "./animate-step"
-import { Flashcards } from "@/components/flashcards"
+import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { Markdown, speakable } from "@/components/markdown"
-import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
-import { celebrate } from "@/lib/celebrate"
+import { archiveWithUndo } from "@/components/note/archive"
+import { Rays } from "@/components/rays"
+import { Outline } from "@/components/scribbles"
+import { colour, SOFT } from "@/lib/code-colour"
+import { minutesLeft, PART_LABEL, partsOf } from "@/lib/note-parts"
+import { readingSpot } from "@/lib/reading-spot"
 import { useSpeech } from "@/lib/speech"
 import type { FullNote, Note } from "@/server/notes"
+import { AnimateStep } from "./animate-step"
 
-type StepKey = "understand" | "animate" | "code" | "say" | "test"
-
-const STEP_LABEL: Record<StepKey, string> = {
-  understand: "Understand",
-  animate: "Animate",
-  code: "Code",
-  say: "Say it",
-  test: "Test",
-}
+const press = { whileTap: { scale: 0.98 }, transition: { type: "spring", stiffness: 500, damping: 30 } } as const
+const quiet = "flex h-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+const main = "relative flex h-14 w-full items-center justify-center gap-1.5 text-base font-medium"
 
 interface Props {
   full: FullNote
-  /** "in 3 days", worked out on the server so it matches on both sides. */
-  nextReview: string
-  /** The title block, shown above the step in the text column. */
-  header: React.ReactNode
-  /** Shown under the step in the text column: review date, related notes. */
-  children?: React.ReactNode
+  /** The part to open at (from Home's "Continue reading"). */
+  startPart?: number
+  /** The next note in this topic, for the end screen. */
+  next: { id: string; title: string; minutes: number } | null
 }
 
-/** Rough minutes a step takes, so the step list can say "about 2 min". */
-function minutes(note: Note, key: StepKey) {
-  const words = (t: string) => t.split(/\s+/).filter(Boolean).length
-  const secs = {
-    understand: ((words(note.statement) + words(note.understand)) / 200) * 60,
-    animate: note.animate.length * 8,
-    code: note.code.reduce((n, c) => n + c.code.split("\n").length, 0) * 4 + note.solution.split("\n").length * 2,
-    say: (words(note.sayIt) / 130) * 60 * 2,
-    test: (note.questions.length + note.followUps.length) * 30,
-  }[key]
-  return Math.max(1, Math.round(secs / 60))
-}
-
-export function NoteView({ full, nextReview, header, children }: Props) {
+/**
+ * Reading a note, one part at a time: ✕, a pen line that inks in, ⋯; the part; a big Next and a small ‹.
+ * Focus mode (data-focus): the top bar and tabs hide.
+ */
+export function NoteView({ full, startPart = 0, next }: Props) {
   const { note, linkMap } = full
-  const hasCode = note.code.length > 0 || note.solution.trim() !== ""
-  const steps: StepKey[] = ["understand", ...(note.animate.length ? (["animate"] as const) : []), ...(hasCode ? (["code"] as const) : []), "say", "test"]
-  const [step, setStep] = useState(0)
+  const parts = partsOf(note)
+  const [part, setPart] = useState(Math.min(Math.max(startPart, 0), parts.length - 1))
+  const [done, setDone] = useState(false)
   const [direction, setDirection] = useState(1)
+  const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
 
   function goTo(i: number) {
-    if (i < 0 || i >= steps.length) return
-    setDirection(i > step ? 1 : -1)
-    setStep(i)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    if (i < 0) return
+    if (i >= parts.length) {
+      setDone(true)
+      window.scrollTo({ top: 0 })
+      return
+    }
+    setDirection(i > part ? 1 : -1)
+    setPart(i)
+    window.scrollTo({ top: 0 })
   }
+
+  // Remember where you stopped, so Home can offer "Continue reading". Reaching the last part counts as finished.
+  useEffect(() => {
+    if (part >= parts.length - 1) readingSpot.clear(note.id)
+    else if (part > 0) readingSpot.save({ userId: note.userId, noteId: note.id, title: note.title, part, minutesLeft: minutesLeft(note, part) })
+  }, [part, parts.length, note])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null
-      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable) return
-      if (document.querySelector("[role=dialog]")) return
-      if (e.key === "ArrowRight") goTo(step + 1)
-      if (e.key === "ArrowLeft") goTo(step - 1)
+      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable || done) return
+      if (e.key === "ArrowRight") goTo(part + 1)
+      if (e.key === "ArrowLeft") goTo(part - 1)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   })
 
-  const key = steps[step]
-  const isLast = step === steps.length - 1
+  if (done) {
+    return (
+      <motion.div data-focus initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6">
+        <div className="flex flex-1 flex-col justify-center gap-3">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[28px] leading-tight font-medium tracking-tight">Done!</h1>
+            <Rays className="mb-7 h-6 w-12" />
+          </div>
+          {note.archivedAt && <p className="text-muted-foreground">Archived · not in reviews.</p>}
+        </div>
+        <div className="mb-[max(1.5rem,env(safe-area-inset-bottom))] grid gap-2">
+          {next ? (
+            <>
+              <motion.div {...press}>
+                <Link href={`/n/${next.id}`} className={main}>
+                  <Outline strong />
+                  Next note <span className="text-muted-foreground">· {next.minutes} min</span>
+                </Link>
+              </motion.div>
+              <Link href={topicHref} className={quiet}>
+                Back to topic
+              </Link>
+            </>
+          ) : (
+            <motion.div {...press}>
+              <Link href={topicHref} className={main}>
+                <Outline strong />
+                Back to topic
+              </Link>
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+    )
+  }
 
+  const key = parts[part]
+  const last = part === parts.length - 1
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,700px)] lg:gap-x-24">
-      {/* Laptop: the 5 steps down the left, level with the title, current one circled. */}
-      <nav aria-label="Steps" className="sticky top-24 hidden self-start pl-2 lg:row-span-2 lg:block">
-        <ol>
-          {steps.map((s, i) => {
-            const on = i === step
-            return (
-              <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-current={on ? "step" : undefined}
-                  className="grid w-full grid-cols-[30px_1fr] items-center gap-x-4 rounded-md py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  <span className={cn("relative grid h-7 place-items-center font-hand text-xl", on ? "text-foreground" : "text-muted-foreground")}>
-                    {i + 1}
-                    <Circle className={cn("inset-0 size-full", !on && "text-muted-foreground/40")} />
-                  </span>
-                  <span className={cn(on ? "font-semibold" : "text-muted-foreground hover:text-foreground")}>{STEP_LABEL[s]}</span>
-                  {on && <span className="col-start-2 font-hand text-lg leading-none text-muted-foreground">about {minutes(note, s)} min</span>}
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </nav>
+    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4">
+      <header className="relative flex h-12 items-center gap-3">
+        <Link href={topicHref} aria-label="Close" className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground">
+          <X className="size-5" />
+        </Link>
+        <PenLine part={part} parts={parts.length} label={PART_LABEL[key]} onJump={goTo} />
+        <NoteMore note={note} />
+      </header>
 
-      <div className="grid min-w-0 grid-cols-1 content-start gap-[18px]">
-      {header}
-      {/* Phone and tablet: the same steps as one row of circled numbers, the current one named under it. */}
-      <div className="grid gap-1.5 lg:hidden">
-        <ol aria-label="Steps" className="flex items-center gap-3">
-          {steps.map((s, i) => {
-            const on = i === step
-            return (
-              <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => goTo(i)}
-                  aria-current={on ? "step" : undefined}
-                  aria-label={STEP_LABEL[s]}
-                  className={cn("relative grid h-8 w-9 place-items-center rounded-md font-hand text-xl focus-visible:outline-2 focus-visible:outline-offset-2", on ? "text-foreground" : "text-muted-foreground")}
-                >
-                  {i + 1}
-                  <Circle className={cn("inset-0 size-full", !on && "text-muted-foreground/40")} />
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-      {/* Step body */}
-      <div className="min-h-[22rem] pt-4 pb-16 sm:pt-6 lg:pt-10 lg:pb-24">
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
-          <motion.section
-            key={key}
-            custom={direction}
-            initial={{ opacity: 0, x: direction * 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction * -28 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="grid min-w-0 grid-cols-1 gap-11"
-          >
+      <AnimatePresence mode="wait" custom={direction} initial={false}>
+        <motion.main
+          key={key}
+          custom={direction}
+          initial={{ opacity: 0, x: direction * 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: direction * -24 }}
+          transition={{ duration: 0.2 }}
+          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-12 pb-10"
+        >
+          <p className="text-sm text-muted-foreground">{PART_LABEL[key]}</p>
+          {part === 0 && <h1 className="-mt-1 mb-5 text-[28px] leading-tight font-medium tracking-tight text-balance">{note.title}</h1>}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
             {key === "understand" && <Understand note={note} linkMap={linkMap} problems={full.problems} />}
             {key === "animate" && <AnimateStep frames={note.animate} />}
-            {key === "code" && <CodeStep note={note} />}
+            {key === "code" && <CodeSteps note={note} />}
             {key === "say" && <SayIt note={note} linkMap={linkMap} />}
-            {key === "test" && (
-              <Flashcards
-                cards={[
-                  ...note.questions.map((c) => ({ ...c, label: "Question" })),
-                  ...note.followUps.map((c) => ({ ...c, label: "Interviewer follow-up" })),
-                ]}
-                linkMap={linkMap}
-                onFinish={() => celebrate()}
-                finished={(r) => (
-                  <div className="grid justify-items-center gap-6 rounded-3xl border-2 border-foreground bg-card px-7 py-14 text-center">
-                    <div className="grid size-14 place-items-center rounded-full bg-foreground text-background">
-                      <PartyPopper className="size-7" />
-                    </div>
-                    <div className="grid gap-1">
-                      <div className="text-2xl font-semibold">You went through it all</div>
-                      <div className="text-muted-foreground">
-                        You knew {r.firstTry} of {r.total} on the first try. Next review: {nextReview}.
-                      </div>
-                    </div>
-                    <Button asChild size="lg" className="h-11 px-5 text-base">
-                      <Link href={`/s/${full.section.id}#t-${full.topic.id}`}>
-                        Back to {full.topic.name} <ArrowRight />
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              />
-            )}
-          </motion.section>
-        </AnimatePresence>
-      </div>
+          </div>
+        </motion.main>
+      </AnimatePresence>
 
-      {/* Next bar: sticks to the bottom so Next is always in reach on long notes. */}
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 bg-background/90 pt-3 pb-[max(1.125rem,env(safe-area-inset-bottom))] backdrop-blur-md">
-        <Button variant="ghost" onClick={() => goTo(step - 1)} disabled={step === 0} className="px-2 text-muted-foreground">
-          <ArrowLeft /> Back
-        </Button>
-        {!isLast && (
-          <button
-            type="button"
-            onClick={() => goTo(step + 1)}
-            className="group relative inline-flex h-12 items-center gap-2.5 rounded-lg px-6 font-semibold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px"
-          >
-            <Outline strong />
-            Next: {STEP_LABEL[steps[step + 1]]} <ArrowRight className="size-4" />
+      <div className="sticky bottom-0 -mx-6 flex items-center gap-2 bg-background px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        {part > 0 && (
+          <button type="button" aria-label="Back" onClick={() => goTo(part - 1)} className="-ml-2.5 grid size-14 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+            <ChevronLeft className="size-6" />
           </button>
         )}
+        <motion.div {...press} className="flex-1">
+          <button type="button" onClick={() => goTo(part + 1)} className={main}>
+            <Outline strong />
+            {last ? "Finish" : "Next"}
+          </button>
+        </motion.div>
       </div>
-      {children}
-      </div>
+    </div>
+  )
+}
+
+/** The thin pen line: inks in as you go. Tap anywhere on it to jump to that part (the tap area is 44px tall). */
+function PenLine({ part, parts, label, onJump }: { part: number; parts: number; label: string; onJump: (i: number) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Part ${part + 1} of ${parts}: ${label}`}
+      onClick={(e) => {
+        const box = e.currentTarget.getBoundingClientRect()
+        onJump(Math.min(parts - 1, Math.floor(((e.clientX - box.left) / box.width) * parts)))
+      }}
+      className="relative h-11 flex-1"
+    >
+      {[false, true].map((ink) => (
+        <svg
+          key={String(ink)}
+          viewBox="0 0 400 12"
+          preserveAspectRatio="none"
+          fill="none"
+          aria-hidden="true"
+          className={cn("absolute inset-x-0 top-1/2 h-3 w-full -translate-y-1/2 transition-[clip-path] duration-500", ink ? "text-mark" : "text-border")}
+          style={ink ? { clipPath: `inset(0 ${100 - ((part + 1) / parts) * 100}% 0 0)` } : undefined}
+        >
+          <path d="M2 7 C 90 3, 200 9, 300 5 S 380 7, 398 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+      ))}
+    </button>
+  )
+}
+
+/** ⋯ : Edit, Practice (Solve for a problem), Archive (Bring back while archived). Drawn inline, so it stays dark. */
+function NoteMore({ note }: { note: Note }) {
+  const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function away(e: PointerEvent) {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    function esc(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("pointerdown", away)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("pointerdown", away)
+      document.removeEventListener("keydown", esc)
+    }
+  }, [open])
+
+  const item = "flex h-11 w-full items-center rounded-xl px-3.5 text-left hover:bg-accent"
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label="More"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <Ellipsis className="size-5" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="absolute top-12 right-0 z-20 grid min-w-44 rounded-2xl bg-secondary p-1.5"
+          >
+            <li>
+              <Link href={`/n/${note.id}/edit`} className={item}>
+                Edit
+              </Link>
+            </li>
+            <li>
+              <Link href={`/practice?notes=${note.id}`} className={item}>
+                {note.kind === "problem" ? "Solve" : "Practice"}
+              </Link>
+            </li>
+            <li>
+              {note.archivedAt ? (
+                <button
+                  type="button"
+                  className={item}
+                  onClick={async () => {
+                    setOpen(false)
+                    await unarchiveNotesAction([note.id], true)
+                    router.refresh()
+                    toast("Brought back. Its reviews start fresh, from tomorrow.")
+                  }}
+                >
+                  Bring back
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={item}
+                  onClick={() => {
+                    setOpen(false)
+                    archiveWithUndo(() => archiveNotesAction([note.id]), router, "this note")
+                  }}
+                >
+                  Archive
+                </button>
+              )}
+            </li>
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -214,20 +278,14 @@ function Empty({ noteId, what }: { noteId: string; what: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
       <p>{what}</p>
-      <Button asChild variant="outline" size="sm">
-        <Link href={`/n/${noteId}/edit`}>
-          <Pencil /> Add it
-        </Link>
-      </Button>
+      <Link href={`/n/${noteId}/edit`} className="flex h-11 items-center gap-2 text-foreground hover:underline hover:underline-offset-4">
+        <Pencil className="size-4" /> Add it
+      </Link>
     </div>
   )
 }
 
-function Label({ children, className }: { children: string; className?: string }) {
-  return <div className={cn("mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase", className)}>{children}</div>
-}
-
-const H2 = "mb-3 text-[0.8rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+const H2 = "mb-3 text-lg font-medium"
 
 /** Splits a problem statement into the task, its "**Example:**" lines and its "**Constraints:**" line. */
 function splitStatement(text: string) {
@@ -324,7 +382,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {first && (
         <div className="min-w-0">
-          <Markdown linkMap={linkMap} className="note-lead max-w-[65ch]">
+          <Markdown linkMap={linkMap} className="note-lead note-calm max-w-[65ch]">
             {first}
           </Markdown>
         </div>
@@ -341,7 +399,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
             <ul className="grid max-w-[65ch] gap-2">
               {note.signals.map((s, i) => (
                 <li key={i} className="flex gap-3 text-[1.0625rem] leading-[1.75]">
-                  <span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground" />
+                  <span className="text-muted-foreground">–</span>
                   <span>
                     <Markdown inline>{s}</Markdown>
                   </span>
@@ -355,7 +413,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
       {rest.trim() ? (
         <div className="min-w-0">
           {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
-          <Markdown linkMap={linkMap} className="note-sections max-w-[65ch]">
+          <Markdown linkMap={linkMap} className="note-sections note-calm max-w-[65ch]">
             {rest}
           </Markdown>
         </div>
@@ -365,7 +423,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {followUps && (
         <div className="min-w-0">
-          <Markdown linkMap={linkMap} collapsible className="note-sections max-w-[65ch]">
+          <Markdown linkMap={linkMap} collapsible className="note-sections note-calm max-w-[65ch]">
             {followUps}
           </Markdown>
         </div>
@@ -390,94 +448,54 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
   )
 }
 
-function CodeStep({ note }: { note: Note }) {
+
+/** Code in steps: a short grey label, then the code with room between lines. No line numbers. */
+function CodeSteps({ note }: { note: Note }) {
+  const steps = [...note.code.map((c) => ({ label: c.file, code: c.code, notes: c.notes ?? [] })), ...(note.kind === "problem" && note.solution.trim() ? [{ label: "Solution", code: note.solution, notes: [] }] : [])]
   return (
-    <div className="grid gap-8 pt-6">
-      {note.code.map((snippet, i) => (
-        <CodeBlock key={i} file={snippet.file} code={snippet.code} notes={snippet.notes} />
-      ))}
-      {note.kind === "problem" && note.solution.trim() && <CodeBlock file="solution.cpp" code={note.solution} />}
-      {note.kind === "problem" && note.testCases.length > 0 && (
-        <div className="grid gap-3">
-          <div className="text-sm font-medium text-muted-foreground">Test cases</div>
-          <div className="overflow-x-auto rounded-2xl border bg-card">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b bg-muted/60">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Input</th>
-                  <th className="px-4 py-2.5 font-medium">Expected</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {note.testCases.map((t, i) => (
-                  <tr key={i} className="align-top">
-                    <td className="px-4 py-2.5 whitespace-pre-wrap">{t.input}</td>
-                    <td className="px-4 py-2.5 whitespace-pre-wrap">{t.expected}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+    <div className="grid gap-9">
+      {steps.map((step, i) => (
+        <div key={i} className="grid min-w-0 gap-1.5">
+          <p className="text-sm text-muted-foreground">{step.label}</p>
+          <pre style={SOFT} className="code-block overflow-x-auto font-mono text-[14px] leading-[2.4]">
+            <code dangerouslySetInnerHTML={{ __html: colour(step.code) }} />
+          </pre>
+          {step.notes.length > 0 && (
+            <ul className="mt-1 grid gap-2 text-sm leading-relaxed text-muted-foreground">
+              {step.notes.map((n, j) => (
+                <li key={j} className="flex gap-3">
+                  <span>–</span>
+                  <span className="min-w-0">
+                    <Markdown inline>{n}</Markdown>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      )}
+      ))}
     </div>
   )
 }
 
+/** The interview answer, key words in medium weight, and a small Listen. */
 function SayIt({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
-  const [practice, setPractice] = useState(false)
-  const [round, setRound] = useState(0)
   const { supported, speaking, speak, stop } = useSpeech()
-
-  if (!note.sayIt.trim()) return <Empty noteId={note.id} what="No interview answer yet." />
-
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {supported ? (
-          <Button variant="outline" size="lg" onClick={() => (speaking ? stop() : speak(speakable(note.sayIt)))}>
-            {speaking ? <Square /> : <Volume2 />} {speaking ? "Stop" : "Listen"}
-          </Button>
-        ) : (
-          <span />
-        )}
-        <label htmlFor="hide-keywords" className="flex cursor-pointer items-center gap-2.5 text-sm">
-          {practice ? <EyeOff className="size-4 text-muted-foreground" /> : <Eye className="size-4 text-muted-foreground" />}
-          Hide key words
-          <Switch
-            id="hide-keywords"
-            checked={practice}
-            onCheckedChange={(on) => {
-              setPractice(on)
-              setRound((r) => r + 1)
-            }}
-          />
-        </label>
-      </div>
-
-      <div className="min-w-0">
-        <Markdown key={round} linkMap={linkMap} mode="marker" hideKeywords={practice} className="max-w-[65ch] leading-[1.9]">
-          {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
-          {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
-        </Markdown>
-        {practice && <p className="mt-5 text-sm text-muted-foreground">Say the full answer out loud. Tap a blank only if you get stuck.</p>}
-      </div>
-
-      {note.keyPoints.length > 0 && (
-        <div className="min-w-0">
-          <Label>Key points your answer must hit</Label>
-          <ol className="grid max-w-[65ch]">
-            {note.keyPoints.map((k, i) => (
-              <li key={i} className="flex items-baseline gap-3 border-b py-2.5 leading-relaxed last:border-b-0">
-                <span className="w-4 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}</span>
-                <span>
-                  <Markdown inline>{k}</Markdown>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+    <div className="grid gap-6">
+      <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.9] [&_strong]:text-foreground">
+        {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
+        {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
+      </Markdown>
+      {supported && (
+        <button
+          type="button"
+          onClick={() => (speaking ? stop() : speak(speakable(note.sayIt)))}
+          className="-ml-1 flex h-11 w-fit items-center gap-2 px-1 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {speaking ? <Square className="size-5" /> : <Volume2 className="size-5" />} {speaking ? "Stop" : "Listen"}
+        </button>
       )}
-    </>
+    </div>
   )
 }

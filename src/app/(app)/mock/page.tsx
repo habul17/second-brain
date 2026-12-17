@@ -23,5 +23,5 @@ export default async function MockPage({ searchParams }: PageProps<"/mock">) {
   }
 
   // Picking a round happens in a pop-up on Home.
-  redirect(go ? "/?open=mock&few=1" : "/?open=mock")
+  redirect(go ? "/library?open=mock&few=1" : "/library?open=mock")
 }

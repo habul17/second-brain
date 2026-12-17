@@ -47,12 +47,12 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
     <div className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-12 sm:gap-8">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-6 sm:gap-y-3">
         <div className="contents sm:grid sm:min-w-0 sm:flex-1 sm:gap-1">
-          <Link href="/" className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
-            <ChevronLeft className="size-4" /> Home
+          <Link href="/library" className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="size-4" /> Library
           </Link>
           <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-semibold tracking-tight sm:text-[2.6rem] sm:font-medium">{section.name}</h1>
           <Underline className="hidden w-36 sm:block" />
-          <p className={cn("mt-1 font-hand max-sm:col-span-2 text-[1.4rem] text-muted-foreground", !section.paused && "hidden sm:block")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>
+          <p className={cn("mt-1 max-sm:col-span-2 text-muted-foreground", !section.paused && "hidden sm:block")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>
         </div>
         <div className="flex items-center gap-4 max-sm:-mr-2">
           {topics.length > 0 && <NewTopicButton sectionId={section.id} size="hand" />}
@@ -91,13 +91,13 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           <Link href={`/s/${sectionId}`} className="flex w-fit max-sm:col-span-2 items-center gap-1 text-[0.9rem] text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" /> {sectionName} map
           </Link>
-          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-semibold tracking-tight sm:font-hand sm:text-[3.4rem] sm:leading-none sm:font-bold sm:tracking-normal">{topic.name}</h1>
+          <h1 className="mt-1 truncate text-[2.2rem] leading-tight font-medium tracking-tight sm:text-[2.6rem]">{topic.name}</h1>
           <Underline className="hidden w-36 sm:block" />
-          <p className="mt-1 hidden font-hand text-[1.4rem] text-muted-foreground sm:block">{count(notes)}</p>
+          <p className="mt-1 hidden text-muted-foreground sm:block">{count(notes)}</p>
         </div>
         <div className="flex items-center gap-3 max-sm:-mr-2">
-          <Link href={`/new?topic=${topic.id}`} className="rounded-md font-hand text-xl whitespace-nowrap hover:text-mark sm:text-2xl">
-            + new note
+          <Link href={`/new?topic=${topic.id}`} className="rounded-md text-[0.95rem] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
+            + New note
           </Link>
           <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown />
         </div>
@@ -107,7 +107,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
         <section key={g.id} className="grid gap-3 sm:gap-1">
           {title && (
             <div className="group flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-muted-foreground sm:font-hand sm:text-[1.6rem] sm:font-bold">{title}</h2>
+              <h2 className="text-lg font-medium text-muted-foreground">{title}</h2>
               {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />}
             </div>
           )}
@@ -121,9 +121,9 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
                 <li key={n.id} className="group relative flex items-center gap-2">
                   <Link href={`/n/${n.id}`} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-4 py-2 hover:text-mark sm:min-h-[52px]">
                     <span className="min-w-0 flex-1 truncate">{n.title}</span>
-                    {n.weak && <span className="shrink-0 font-hand text-xl text-muted-foreground">weak</span>}
+                    {n.weak && <span className="shrink-0 text-sm text-muted-foreground">weak</span>}
                     {n.due && (
-                      <span className="relative shrink-0 px-3.5 py-1 font-hand text-xl">
+                      <span className="relative shrink-0 px-3.5 py-1 text-sm">
                         due
                         <Circle className="inset-0 size-full" />
                       </span>

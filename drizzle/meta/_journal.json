@@ -57,6 +57,13 @@
       "when": 1797423454535,
       "tag": "0007_archive_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797480271270,
+      "tag": "0008_heavy_barracuda",
+      "breakpoints": true
     }
   ]
 }

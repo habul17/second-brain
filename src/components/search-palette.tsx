@@ -17,10 +17,13 @@ export function openSearch() {
 
 const SHORTCUTS = [
   { label: "Home", href: "/" },
+  { label: "Library", href: "/library" },
+  { label: "You", href: "/you" },
+  { label: "Archive", href: "/archive" },
   { label: "Start today's review", href: "/review" },
   { label: "New note", href: "/new" },
-  { label: "Mock interview", href: "/?open=mock" },
-  { label: "Weak spots", href: "/?open=weak" },
+  { label: "Mock interview", href: "/library?open=mock" },
+  { label: "Weak spots", href: "/library?open=weak" },
   { label: "Settings", href: "/settings" },
 ]
 

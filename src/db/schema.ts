@@ -114,6 +114,28 @@ export interface TestCase {
   expected: string
 }
 
+/** One way to solve a problem, said in short words in a review: its pattern, time and space. */
+export interface Way {
+  pattern: string
+  time: string
+  space: string
+}
+
+/** What a DSA problem's 2-minute review card asks you to recall. */
+export interface Recall {
+  /** The problem in one line, with one example. */
+  summary: string
+  /** The slow way. Null when there's only one good way (format B). */
+  brute: Way | null
+  better: Way
+  /** What in the problem points to the better pattern. */
+  clue: string
+  /** Short lines from the user's own past mistakes. One shows per review, rotating. */
+  watchOut: string[]
+  /** The few lines of code that matter, shown behind "More". */
+  keyLines: string
+}
+
 export const sections = pgTable(
   "sections",
   {
@@ -189,6 +211,8 @@ export const notes = pgTable(
     /** Pattern titles this problem asked for, kept so a pattern note created later links up. */
     patternTitles: jsonb("pattern_titles").$type<string[]>().notNull().default([]),
     timeLimitMin: integer("time_limit_min"),
+    /** DSA problem: what its review card asks you to recall. Null until Claude (or the editor) fills it. */
+    recall: jsonb("recall").$type<Recall>(),
 
     /** Archived notes stay readable and searchable, but leave the lists and never come up for review. */
     archivedAt: timestamp("archived_at", { withTimezone: true }),
