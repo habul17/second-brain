@@ -20,7 +20,10 @@ function readableSize(svg: string) {
  * so a label never sits on its own arrow. On phones, labels on arrows going down sit beside the line instead. Edge paths and edge labels come out in the same order.
  */
 function placeEdgeLabels(svg: string) {
+  // Mermaid writes <br> in labels, which is not valid XML: close it, or a two-line label breaks the whole diagram.
+  svg = svg.replace(/<br\s*>/gi, "<br/>")
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml")
+  if (doc.querySelector("parsererror")) return svg
   const paths = [...doc.querySelectorAll(".edgePaths > path")]
   const labels = [...doc.querySelectorAll(".edgeLabels > g.edgeLabel")]
   if (!paths.length || paths.length !== labels.length) return svg
