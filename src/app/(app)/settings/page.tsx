@@ -1,4 +1,5 @@
-import { Download } from "lucide-react"
+import Link from "next/link"
+import { ChevronRight, Download } from "lucide-react"
 import { LogOutRow, ThemeRow } from "@/components/settings/account-rows"
 import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
@@ -61,7 +62,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <Value>{settings.timezone.replace(/_/g, " ")}</Value>
         </Row>
         <ThemeRow />
-        <LogOutRow />
+        {/* A guest has no account yet: logging out would lose their notes, so they get the way to keep them instead. */}
+        {user.isAnonymous && user.name === "Guest" ? (
+          <Link href="/signup" className={rowClass}>
+            <span className="flex-1 font-semibold">Sign in to keep your notes</span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
+        ) : (
+          <LogOutRow />
+        )}
       </Group>
     </div>
   )

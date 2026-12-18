@@ -77,7 +77,9 @@ export const auth = betterAuth({
         const from = anonymousUser.user.id
         if (from === newUser.user.id) return
         // A guest from the first 2 minutes keeps their notes. The demo's sample notes aren't kept.
-        if (anonymousUser.user.name === "Guest") await keepGuestNotes(from, newUser.user.id)
+        // The name is read from the database: the session's copy can be up to 5 minutes old (cookieCache).
+        const [row] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, from))
+        if (row?.name === "Guest") await keepGuestNotes(from, newUser.user.id)
         else await db.delete(schema.user).where(eq(schema.user.id, from))
       },
     }),

@@ -1,9 +1,11 @@
 "use server"
 
 import { and, count, eq } from "drizzle-orm"
+import { headers } from "next/headers"
 import { z } from "zod"
 import { db } from "@/db"
 import { notes, user as users } from "@/db/schema"
+import { auth } from "@/lib/auth"
 import { noteInput } from "@/lib/note-input"
 import { START_NOTES, startNoteMarkdown } from "@/lib/start-notes"
 import { seedDemo } from "@/server/demo"
@@ -29,7 +31,11 @@ export async function claimStartAction(raw: z.input<typeof claim>) {
   const sample = START_NOTES[pick]
 
   // A guest who said "Not now" keeps their progress for 30 days; a demo account lasts a day (see the cron).
-  if (user.isAnonymous) await db.update(users).set({ name: "Guest" }).where(eq(users.id, user.id))
+  if (user.isAnonymous && user.name !== "Guest") {
+    await db.update(users).set({ name: "Guest" }).where(eq(users.id, user.id))
+    // Rewrite the session cookie's saved copy, so pages see "Guest" now and not in 5 minutes.
+    await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } })
+  }
 
   const [have] = await db.select({ id: notes.id }).from(notes).where(and(eq(notes.userId, user.id), eq(notes.title, sample.title)))
   if (have) return
