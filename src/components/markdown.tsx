@@ -69,7 +69,7 @@ interface Props {
   children: string
   /** title (lowercase) → note id, for [[links]]. */
   linkMap?: Record<string, string>
-  /** "marker" draws a highlighter over **bold** words (the Say it step). */
+  /** "marker" draws a highlighter over **bold** words (the Out loud step). */
   mode?: "bold" | "marker"
   /** Practice: **bold** words become blanks. */
   hideKeywords?: boolean

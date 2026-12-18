@@ -20,7 +20,7 @@ import { AnimateStep } from "./animate-step"
 
 type PartKey = "say" | "understand" | "code"
 
-const PART_LABEL: Record<PartKey, string> = { say: "Say it", understand: "Understand", code: "Code" }
+const PART_LABEL: Record<PartKey, string> = { say: "Out loud", understand: "Understand", code: "Code" }
 
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 
@@ -490,7 +490,7 @@ function CodeSteps({ note }: { note: Note }) {
   )
 }
 
-/** The interview answer. With label: a small "Say it" and a speaker icon above it (the front of a note). */
+/** The interview answer. With label: a small "Out loud" and a speaker icon above it (the front of a note). */
 function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<string, string>; label?: boolean }) {
   const { supported, speaking, speak, stop } = useSpeech()
   const listen = supported && (
@@ -502,7 +502,7 @@ function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<s
     <div className="grid min-w-0 gap-3">
       {label ? (
         <div className="flex items-center gap-1">
-          <p className="text-sm text-muted-foreground">Say it</p>
+          <p className="text-sm text-muted-foreground">Out loud</p>
           {listen}
         </div>
       ) : (

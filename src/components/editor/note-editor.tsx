@@ -22,7 +22,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "understand", label: "Understand" },
   { key: "animate", label: "Animate" },
   { key: "code", label: "Code" },
-  { key: "say", label: "Say it" },
+  { key: "say", label: "Out loud" },
   { key: "test", label: "Test" },
 ]
 
@@ -522,7 +522,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
           {isProblem && <RunSetup input={input} set={set} />}
         </div>
 
-        {/* Say it */}
+        {/* Out loud */}
         <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8", tab !== "say" && "hidden")}>
           <RichEditor
             bare
