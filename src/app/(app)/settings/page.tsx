@@ -7,7 +7,7 @@ import { Underline } from "@/components/scribbles"
 import { Group, Row, Value, rowClass } from "@/components/settings/row"
 import { listApiKeys } from "@/server/api-keys"
 import { requireUser } from "@/server/session"
-import { getSettings } from "@/server/settings"
+import { pageSettings } from "@/server/settings"
 
 export const metadata = { title: "Settings" }
 
@@ -15,7 +15,7 @@ const shortDate = (d: Date, timeZone: string) => d.toLocaleDateString("en", { mo
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser()
-  const [settings, keys, params] = await Promise.all([getSettings(user.id), listApiKeys(user.id), searchParams])
+  const [settings, keys, params] = await Promise.all([pageSettings(user.id), listApiKeys(user.id), searchParams])
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
 
   return (

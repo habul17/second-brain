@@ -9,7 +9,7 @@ import { listApiKeys } from "@/server/api-keys"
 import { todayPlan } from "@/server/review"
 import { listSectionsWithCounts } from "@/server/sections"
 import { requireUser } from "@/server/session"
-import { getSettings } from "@/server/settings"
+import { pageSettings } from "@/server/settings"
 import { activity, dueSummary, today } from "@/server/stats"
 
 export const metadata = { title: "Home" }
@@ -26,7 +26,7 @@ const DAY = 24 * 60 * 60 * 1000
  */
 export default async function HomePage() {
   const user = await requireUser()
-  const settings = await getSettings(user.id)
+  const settings = await pageSettings(user.id)
   const tz = settings.timezone
   const [sections, plan, due, stats, now] = await Promise.all([
     listSectionsWithCounts(user.id),

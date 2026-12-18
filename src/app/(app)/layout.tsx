@@ -4,11 +4,11 @@ import { TabBar } from "@/components/tab-bar"
 import { TimezoneSync } from "@/components/timezone-sync"
 import { TopBar } from "@/components/top-bar"
 import { requireUser } from "@/server/session"
-import { getSettings } from "@/server/settings"
+import { pageSettings } from "@/server/settings"
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser()
-  const settings = await getSettings(user.id)
+  const settings = await pageSettings(user.id)
   return (
     <ReducedMotion>
       <div className="min-h-svh">

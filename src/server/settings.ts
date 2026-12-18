@@ -1,4 +1,5 @@
 import "server-only"
+import { cache } from "react"
 import { eq } from "drizzle-orm"
 import { db } from "@/db"
 import { settings } from "@/db/schema"
@@ -11,6 +12,12 @@ export async function getSettings(userId: string): Promise<Settings> {
   const [created] = await db.insert(settings).values({ userId, dailyMinutes: 5 }).onConflictDoNothing().returning()
   return created ?? (await db.select().from(settings).where(eq(settings.userId, userId)))[0]
 }
+
+/**
+ * Settings for rendering a page: read once per request, so the layout and the page share one database trip.
+ * Actions keep using getSettings, so a change made in an action is never hidden by this copy.
+ */
+export const pageSettings = cache(getSettings)
 
 export async function updateSettings(userId: string, patch: Partial<Omit<Settings, "userId">>) {
   await getSettings(userId)

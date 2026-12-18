@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { BookOpen, House, UserRound } from "lucide-react"
 import { cn } from "cn"
@@ -17,6 +18,13 @@ const TABS = [
  */
 export function TabBar({ place }: { place: "bottom" | "top" }) {
   const path = usePathname()
+  // The tab you tapped lights up at once, before its page arrives. Cleared when the page changes.
+  const [tapped, setTapped] = useState<string | null>(null)
+  const [shownPath, setShownPath] = useState(path)
+  if (shownPath !== path) {
+    setShownPath(path)
+    setTapped(null)
+  }
   return (
     <nav
       aria-label="Main"
@@ -31,7 +39,10 @@ export function TabBar({ place }: { place: "bottom" | "top" }) {
         <Link
           key={href}
           href={href}
-          aria-current={match(path) ? "page" : undefined}
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) setTapped(href)
+          }}
+          aria-current={(tapped ? tapped === href : match(path)) ? "page" : undefined}
           className={cn(
             "text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground",
             place === "bottom" ? "flex min-h-14 flex-col items-center justify-center gap-1 text-xs" : "flex h-10 items-center gap-2 rounded-lg px-3 text-[0.95rem]",

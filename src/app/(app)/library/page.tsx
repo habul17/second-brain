@@ -7,7 +7,7 @@ import { MockSheet, WeakSheet } from "@/components/home/practice-sheets"
 import { Circle, Outline } from "@/components/scribbles"
 import { listSectionsWithCounts } from "@/server/sections"
 import { requireUser } from "@/server/session"
-import { getSettings } from "@/server/settings"
+import { pageSettings } from "@/server/settings"
 import { comingUp, weakSpots } from "@/server/stats"
 
 export const metadata = { title: "Library" }
@@ -27,7 +27,7 @@ function Heading({ id, children }: { id: string; children: React.ReactNode }) {
 /** Library: everything you've saved. Sections, weak spots, what's coming up, practice, and the archive. Moved off Home (16 Dec plan). */
 export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
   const user = await requireUser()
-  const settings = await getSettings(user.id)
+  const settings = await pageSettings(user.id)
   const [sections, weak, week, params] = await Promise.all([listSectionsWithCounts(user.id), weakSpots(user.id, 30), comingUp(user.id, settings.timezone), searchParams])
   const totalNotes = sections.reduce((sum, s) => sum + s.noteCount, 0)
 

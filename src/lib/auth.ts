@@ -44,7 +44,12 @@ export const auth = betterAuth({
   },
   socialProviders: { ...(google && { google }), ...(github && { github }) },
   account: { accountLinking: { enabled: true, trustedProviders: ["google", "github"] } },
-  session: { expiresIn: 60 * 60 * 24 * 60, updateAge: 60 * 60 * 24 },
+  session: {
+    expiresIn: 60 * 60 * 24 * 60,
+    updateAge: 60 * 60 * 24,
+    // Pages trust a signed copy of the session in a cookie for 5 minutes, instead of asking the database every time.
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
   rateLimit: {
     enabled: true,
     window: 60,

@@ -3,7 +3,7 @@ import { ChevronRight, Settings } from "lucide-react"
 import { cn } from "cn"
 import { Outline } from "@/components/scribbles"
 import { requireUser } from "@/server/session"
-import { getSettings } from "@/server/settings"
+import { pageSettings } from "@/server/settings"
 import { activity, rememberedPercent, today } from "@/server/stats"
 
 export const metadata = { title: "You" }
@@ -25,7 +25,7 @@ function heat(n: number) {
 /** You: your progress, and Settings. The stats moved here from Home (16 Dec plan). */
 export default async function YouPage() {
   const user = await requireUser()
-  const settings = await getSettings(user.id)
+  const settings = await pageSettings(user.id)
   const tz = settings.timezone
   const [stats, now, remembered] = await Promise.all([activity(user.id, tz), today(user.id, tz), rememberedPercent(user.id)])
   // 18 weeks, one column a week (Sunday on top), ending today.
