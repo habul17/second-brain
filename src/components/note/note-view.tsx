@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
-import { Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
@@ -17,75 +18,110 @@ import type { Recall } from "@/db/schema"
 import type { FullNote, Note } from "@/server/notes"
 import { AnimateStep } from "./animate-step"
 
-const quiet = "flex h-11 w-fit items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+type PartKey = "say" | "understand" | "code"
 
-interface Props {
-  full: FullNote
-}
+const PART_LABEL: Record<PartKey, string> = { say: "Say it", understand: "Understand", code: "Code" }
+
+const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 
 /**
- * Reading a note: one screen. The title, the main idea (a problem's two ways), what you'd say in an interview,
- * and one closed "More" for everything else. Close with ✕. Focus mode (data-focus): the top bar and tabs hide.
+ * Reading a note: one short screen. The title, the main idea (a problem: its two ways), what you'd say in an interview,
+ * and a quiet "More". More shows up to 3 rows; each opens on its own screen (?part=…), so the phone's back gesture
+ * returns here. Focus mode (data-focus): the top bar and tabs hide.
  */
-export function NoteView({ full }: Props) {
+export function NoteView({ full }: { full: FullNote }) {
   const { note, linkMap } = full
-  const [more, setMore] = useState(false)
-  const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
-  // A problem shows its two ways; its longer interview answer then sits under More.
-  const waysShown = note.kind === "problem" && !!note.recall
-  const extras = moreParts(note, waysShown)
+  const params = useSearchParams()
+  const [moreOpen, setMoreOpen] = useState(false)
+  // True once a row was opened from here, so ‹ can step back in history instead of adding to it.
+  const pushed = useRef(false)
+  const ways = note.kind === "problem" && note.recall ? note.recall : null
+  const rows = partsOf(note, !!ways)
+  const raw = params.get("part")
+  const part = rows.includes(raw as PartKey) ? (raw as PartKey) : null
 
+  function open(key: PartKey) {
+    pushed.current = true
+    window.history.pushState(null, "", `?part=${key}`)
+    window.scrollTo({ top: 0 })
+  }
+  function back() {
+    if (pushed.current) window.history.back()
+    else window.history.replaceState(null, "", window.location.pathname)
+    window.scrollTo({ top: 0 })
+  }
+
+  if (part) {
+    return (
+      <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+        <header className="flex h-12 items-center gap-1">
+          <button type="button" aria-label="Back" onClick={back} className={cn(iconButton, "-ml-2.5")}>
+            <ChevronLeft className="size-6" />
+          </button>
+          <p className="truncate text-muted-foreground">{note.title}</p>
+        </header>
+        <motion.main
+          key={part}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-10 pt-8"
+        >
+          <h1 className="text-[28px] leading-tight font-medium tracking-tight">{PART_LABEL[part]}</h1>
+          {part === "say" && <SayIt note={note} linkMap={linkMap} />}
+          {part === "understand" && (
+            <>
+              <Understand note={note} linkMap={linkMap} problems={full.problems} />
+              {note.animate.length > 0 && (
+                <div className="grid min-w-0 gap-4">
+                  <h2 className={H2}>Diagram</h2>
+                  <AnimateStep frames={note.animate} />
+                </div>
+              )}
+            </>
+          )}
+          {part === "code" && <CodeSteps note={note} />}
+        </motion.main>
+      </div>
+    )
+  }
+
+  const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
   return (
     <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <header className="flex h-12 items-center justify-between">
-        <Link href={topicHref} aria-label="Close" className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground">
+        <Link href={topicHref} aria-label="Close" className={cn(iconButton, "-ml-2.5")}>
           <X className="size-5" />
         </Link>
         <NoteMore note={note} />
       </header>
 
-      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-10 pt-10">
+      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-12 pt-10">
         <div className="grid min-w-0 gap-5">
           <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{note.title}</h1>
           {note.archivedAt && <p className="-mt-3 text-sm text-muted-foreground">Archived · not in reviews.</p>}
-          <Gist note={note} linkMap={linkMap} />
+          <Lines text={gistOf(note)} />
+          {ways && <Ways recall={ways} />}
+          {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}
         </div>
 
-        {waysShown && note.recall && <Ways recall={note.recall} />}
+        {!ways && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
 
-        {note.sayIt.trim() && !waysShown && (
-          <Part label="Say it">
-            <SayIt note={note} linkMap={linkMap} />
-          </Part>
-        )}
-
-        {extras.length > 0 &&
-          (more ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-14 border-t pt-10">
-              {extras.includes("say") && (
-                <Part label="Say it">
-                  <SayIt note={note} linkMap={linkMap} />
-                </Part>
-              )}
-              {extras.includes("understand") && (
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
-                  <Understand note={note} linkMap={linkMap} problems={full.problems} />
-                </div>
-              )}
-              {extras.includes("animate") && (
-                <Part label="Diagram">
-                  <AnimateStep frames={note.animate} />
-                </Part>
-              )}
-              {extras.includes("code") && (
-                <Part label="Code">
-                  <CodeSteps note={note} />
-                </Part>
-              )}
-            </motion.div>
+        {rows.length > 0 &&
+          (moreOpen ? (
+            <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="-mt-4 divide-y">
+              {rows.map((key) => (
+                <li key={key}>
+                  <button type="button" onClick={() => open(key)} className="flex h-14 w-full items-center justify-between text-left text-lg">
+                    {PART_LABEL[key]}
+                    <ChevronRight className="size-5 text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </motion.ul>
           ) : (
-            <button type="button" onClick={() => setMore(true)} aria-expanded={false} className={cn(quiet, "-mt-4")}>
-              More <span className="text-muted-foreground/70">· {extras.map((k) => MORE_LABEL[k](note)).join(" · ")}</span>
+            <button type="button" onClick={() => setMoreOpen(true)} className="-mt-4 flex h-11 w-fit items-center text-muted-foreground transition-colors hover:text-foreground">
+              More
             </button>
           ))}
       </main>
@@ -93,87 +129,65 @@ export function NoteView({ full }: Props) {
   )
 }
 
-type MoreKey = "understand" | "animate" | "code" | "say"
-
-const MORE_LABEL: Record<MoreKey, (n: Note) => string> = {
-  understand: (n) => (n.kind === "problem" && n.statement.trim() ? "Problem" : "Explanation"),
-  animate: () => "Diagram",
-  code: () => "Code",
-  say: () => "Say it",
-}
-
-/** What sits under "More": only the parts the note has. */
-function moreParts(note: Note, sayInMore: boolean): MoreKey[] {
-  const keys: MoreKey[] = []
-  if (sayInMore && note.sayIt.trim()) keys.push("say")
-  if (note.understand.trim() || note.statement.trim()) keys.push("understand")
-  if (note.animate.length) keys.push("animate")
+/** The rows under More, at most 3, only the parts the note has. A problem's answer sits here; a concept's is on the front. */
+function partsOf(note: Note, problemCard: boolean): PartKey[] {
+  const keys: PartKey[] = []
+  if (problemCard && note.sayIt.trim()) keys.push("say")
+  if (note.understand.trim() || note.statement.trim() || note.animate.length || note.signals.length) keys.push("understand")
   if (note.code.length || note.solution.trim()) keys.push("code")
   return keys
 }
 
-function Part({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      {children}
-    </div>
-  )
-}
-
-/** The first plain paragraph of some Markdown (no heading, list, table, code or diagram). */
-function firstParagraph(markdown: string) {
+/** The first sentence of the first plain paragraph (no heading, list, table, code or diagram). */
+function firstSentence(markdown: string) {
   const block = markdown
     .trim()
     .split(/\n\s*\n/)
     .find((b) => !/^\s*(#|[-*+] |\d+\. |\||```|>)/.test(b))
-  return block?.trim() ?? ""
+  return block?.trim().match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? block?.trim() ?? ""
 }
 
-/** The main idea: the gist, else a problem's one-line summary, else the first paragraph of the explanation. */
-function Gist({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
-  const text = note.gist.trim() || note.recall?.summary.trim() || firstParagraph(note.understand) || firstParagraph(note.statement)
-  if (!text) return <Empty noteId={note.id} what="No main idea yet." />
+/** The main idea: the gist, else (a problem) its one-line summary, else the explanation's first sentence. */
+function gistOf(note: Note) {
+  return note.gist.trim() || (note.recall ? firstSentence(note.recall.summary) : "") || firstSentence(note.understand)
+}
+
+/** Short lines, each on its own line. One long line is split at its sentences. */
+function Lines({ text }: { text: string }) {
+  if (!text) return null
+  const lines = text.includes("\n") ? text.split("\n") : text.split(/(?<=[.!?])\s+/)
   return (
-    <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.8]">
-      {text}
-    </Markdown>
+    <div className="grid gap-2 text-lg leading-relaxed">
+      {lines
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l, i) => (
+          <p key={i}>
+            <Markdown inline>{l}</Markdown>
+          </p>
+        ))}
+    </div>
   )
 }
 
 const pretty = (v: string) => v.replace(/\^2/g, "²").replace(/\^3/g, "³")
 
-/** A problem's two ways, as on its review card: pattern, time and space for each, then the clue. */
+/** A problem's ways: the pattern, then its time and space in grey underneath. */
 function Ways({ recall }: { recall: Recall }) {
-  const rows = [...(recall.brute ? [{ label: "Brute force", way: recall.brute }] : []), { label: recall.brute ? "Better" : "Way", way: recall.better }]
-  const cols = "grid grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)]"
+  const rows = [...(recall.brute ? [{ label: "Brute", way: recall.brute }] : []), { label: recall.brute ? "Better" : "Way", way: recall.better }]
   return (
-    <div className="grid min-w-0 gap-3">
-      {/* Column names once, above both rows. */}
-      <div className={cn(cols, "px-1 text-sm text-muted-foreground")}>
-        <span className="px-3" />
-        <span className="px-3">Time</span>
-        <span className="px-3">Space</span>
-      </div>
+    <div className="mt-2 grid gap-5">
       {rows.map(({ label, way }) => (
-        <div key={label} className="grid min-w-0 gap-1.5">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <div className={cn(cols, "relative divide-x px-1 py-1")}>
-            <Outline />
-            {[way.pattern, pretty(way.time), pretty(way.space)].map((v, i) => (
-              <span key={i} className="truncate px-3 py-2.5 text-[0.95rem]">
-                {v}
-              </span>
-            ))}
-          </div>
+        <div key={label} className="grid gap-0.5 text-lg leading-relaxed">
+          <p>
+            <span className="text-muted-foreground">{label}: </span>
+            {way.pattern}
+          </p>
+          <p className="text-base text-muted-foreground">
+            {pretty(way.time)} time · {pretty(way.space)} space
+          </p>
         </div>
       ))}
-      {recall.clue.trim() && (
-        <p className="mt-3 max-w-[65ch] leading-relaxed">
-          <span className="text-muted-foreground">Clue: </span>
-          <Markdown inline>{recall.clue}</Markdown>
-        </p>
-      )}
     </div>
   )
 }
@@ -371,6 +385,13 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
     <>
       {note.kind === "problem" && note.statement.trim() && <Problem note={note} linkMap={linkMap} />}
 
+      {note.kind === "problem" && note.recall?.clue.trim() && (
+        <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75]">
+          <span className="text-muted-foreground">Clue: </span>
+          <Markdown inline>{note.recall.clue}</Markdown>
+        </p>
+      )}
+
       {first && (
         <div className="min-w-0">
           <Markdown linkMap={linkMap} collapsible="info" className="note-lead note-calm max-w-[65ch]">
@@ -469,24 +490,28 @@ function CodeSteps({ note }: { note: Note }) {
   )
 }
 
-/** The interview answer, key words in medium weight, and a small Listen. */
-function SayIt({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
+/** The interview answer. With label: a small "Say it" and a speaker icon above it (the front of a note). */
+function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<string, string>; label?: boolean }) {
   const { supported, speaking, speak, stop } = useSpeech()
+  const listen = supported && (
+    <button type="button" aria-label={speaking ? "Stop" : "Listen"} onClick={() => (speaking ? stop() : speak(speakable(note.sayIt)))} className={cn(iconButton, "-my-3")}>
+      {speaking ? <Square className="size-4" /> : <Volume2 className="size-[18px]" />}
+    </button>
+  )
   return (
-    <div className="grid gap-6">
-      <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.9] [&_strong]:text-foreground">
+    <div className="grid min-w-0 gap-3">
+      {label ? (
+        <div className="flex items-center gap-1">
+          <p className="text-sm text-muted-foreground">Say it</p>
+          {listen}
+        </div>
+      ) : (
+        <div className="-mt-6 -ml-2.5">{listen}</div>
+      )}
+      <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.8] [&_strong]:text-foreground">
         {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
         {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
       </Markdown>
-      {supported && (
-        <button
-          type="button"
-          onClick={() => (speaking ? stop() : speak(speakable(note.sayIt)))}
-          className="-ml-1 flex h-11 w-fit items-center gap-2 px-1 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {speaking ? <Square className="size-5" /> : <Volume2 className="size-5" />} {speaking ? "Stop" : "Listen"}
-        </button>
-      )}
     </div>
   )
 }

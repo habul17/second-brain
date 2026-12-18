@@ -45,7 +45,7 @@ export async function claimStartAction(raw: z.input<typeof claim>) {
   const note = await createNote(
     user.id,
     topic.id,
-    noteInput.parse({ title: sample.title, gist: sample.lines.join(" "), understand: startNoteMarkdown(sample), sayIt: sample.sayIt, keyPoints: sample.points }),
+    noteInput.parse({ title: sample.title, gist: sample.lines.slice(0, 3).join("\n"), understand: startNoteMarkdown(sample), sayIt: sample.sayIt, keyPoints: sample.points }),
   )
   // No revalidatePath: it would re-render /start mid-flow. "Go to Home" refreshes.
   await recordReview(user.id, { noteId: note.id, rating, mode: "daily", prompt: sample.question, score, durationMs: 0, patternCorrect: null, testsPassed: null, testsTotal: null })

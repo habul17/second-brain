@@ -27,20 +27,20 @@ Where it goes
 - Call list_sections. Put the note in the right section (e.g. Dev, DSA, AI).
 - Topics can have one level of subtopics, written "React › Hooks". Reuse an existing topic or subtopic when it fits; otherwise name a new short one (it is created for you).
 
-gist (every note): the main idea in 2-3 short plain lines. A note opens on the gist and the sayIt; the other parts sit under "More".
+gist (every note): the main idea in at most 3 lines, each on its own line, each at most 8 words. How it works, not the interview words. For a problem: the problem in one line. A note opens on the gist and the sayIt; everything else sits under "More". Keep both short: the user has ADHD.
 
 The 5 steps (fill all of them)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].
 2. animate: 3 to 8 frames that play one after another, so the idea happens step by step: a request moving between browser and server, or a DSA problem's pointers or table changing on an example. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.
 3. code: snippets worth typing out, each with one short line note per important part.
-4. sayIt (Markdown): the answer to say out loud in an interview, about 60 to 120 seconds, strong enough to impress a FAANG interviewer. Wrap the words interviewers listen for in **bold**.
+4. sayIt (Markdown): the answer to say out loud in an interview, short like a real FAANG answer: 2 sentences for a concept or pattern ("X is ..., and we use it because ..." then one example or the complexity); for a problem, the 5 short lines (clarify, example, brute force, better way, "Should I code it?"). Wrap the words interviewers listen for in **bold**.
    keyPoints: 3 to 7 short, specific points the spoken answer must hit. Reviews grade the user's answer against them.
 5. questions: 3 or 4 questions on the idea, each from a different angle, with answers.
    followUps: 2 to 4 follow-ups an interviewer would ask next ("Why not X?", "What if...?", "How does it scale?"), with answers.
 
 DSA
 - kind "pattern" for a technique (e.g. Sliding Window). Fill signals: phrases in a problem that point to it.
-- kind "problem" for a problem. Fill: statement (full text, examples, constraints), difficulty, link, patterns (titles of pattern notes; create a missing pattern note too), sayIt in this order: clarify, brute force, optimal idea, complexity, edge cases.
+- kind "problem" for a problem. Fill: statement (full text, examples, constraints), difficulty, link, patterns (titles of pattern notes; create a missing pattern note too), sayIt as the 5 short lines (clarify, example, brute force, better way, "Should I code it?").
 - recall (every problem): what its 2-minute review card asks the user to say out loud. summary (one line + one example), brute and better (pattern, time, space; brute null if only one way), clue (what in the problem points to the better pattern), watchOut (the user's own past mistakes, short lines), keyLines (the 2-6 C++ lines that matter).
 - The user codes in C++. starterCode and solution start with #include <bits/stdc++.h> and using namespace std, then class Solution.
 - harness: a C++ int main() that is appended after the user's code. It reads ONE test case with cin, calls Solution, and prints the result with cout exactly as in expected. Use only cin/cout (no scanf, printf or exit) and no global state: main runs once per test in the same program. testCases: 3 to 6, including edge cases; input is exactly what main reads.

@@ -22,7 +22,7 @@ export const noteFields = {
     .trim()
     .max(400)
     .describe(
-      "The main idea in 2-3 short plain lines, no Markdown headings. It is what the note opens on, so someone can recall the idea from it alone. E.g. \"Binary search finds a value in a sorted array. Look at the middle, then drop the half that can't hold it. O(log n) time.\"",
+      "The main idea: at most 3 lines, one per line (newline between), each at most 8 words, no Markdown headings. How it works, not the interview words. For a problem: the problem in one line. E.g. \"Look at the middle of a sorted array.\\nDrop the half that can't hold it.\\nO(log n) time.\"",
     ),
   understand: z
     .string()
@@ -54,7 +54,7 @@ export const noteFields = {
   sayIt: z
     .string()
     .describe(
-      "Step 3. Markdown. The answer to say out loud in an interview, strong enough to impress a FAANG interviewer. Wrap the words interviewers listen for in **bold**. For DSA problems follow: clarify → brute force → optimal → code → dry run → complexity → edge cases.",
+      "Step 3. Markdown. The answer to say out loud in an interview, short like a real FAANG answer: 2 sentences for a concept or pattern; for a DSA problem the 5 short lines: clarify, example, brute force, better way, \"Should I code it?\". Wrap the words interviewers listen for in **bold**.",
     ),
   keyPoints: z
     .array(z.string().trim().min(1))

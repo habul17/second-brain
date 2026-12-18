@@ -51,7 +51,7 @@ const SAMPLES = [
     topic: "React",
     note: {
       title: "What useEffect does",
-      gist: "useEffect runs code after React updates the screen, to sync with something outside React, like a fetch or a timer. The dependency array decides when it runs again.",
+      gist: "useEffect runs code after the screen updates.\nUse it for fetches, timers, subscriptions.\nThe dependency array says when it reruns.",
       understand: `**useEffect** runs code *after* React has updated the screen.
 
 Use it to sync a component with something outside React: a network request, a timer, a subscription.
@@ -76,7 +76,7 @@ Use it to sync a component with something outside React: a network request, a ti
           notes: ["Starts a timer after the first render", "The returned function is the cleanup: it stops the timer", "[] means: run once, not on every render"],
         },
       ],
-      sayIt: `**useEffect** runs code **after React renders**, to sync a component with something outside React, like a timer or a fetch. The **dependency array** decides when it runs again: no array means every render, an empty array means once, and \`[id]\` means whenever \`id\` changes. The function it returns is the **cleanup**, which React runs before the next run and when the component is removed, so timers and subscriptions don't leak.`,
+      sayIt: `**useEffect** runs code **after React renders**, to sync a component with something outside React, like a fetch or a timer. The **dependency array** decides when it runs again, and the function it returns is the **cleanup**.`,
       keyPoints: ["runs after render", "syncs with something outside React", "dependency array controls re-runs", "cleanup function prevents leaks"],
       questions: [
         { q: "When does an effect with an empty dependency array run?", a: "Once, after the first render. Its cleanup runs when the component is removed." },
@@ -95,7 +95,7 @@ Use it to sync a component with something outside React: a network request, a ti
     note: {
       kind: "pattern" as const,
       title: "Two Pointers",
-      gist: "Two pointers walks two indexes through an array instead of checking every pair. On a sorted array, start at both ends and move one inward each step. O(n) time, O(1) space.",
+      gist: "Two indexes walk the array together.\nOn a sorted array, start at both ends.\nMove one inward each step.",
       understand: `**Two pointers** walks two indexes through an array instead of checking every pair.
 
 On a **sorted** array, start one pointer at each end:
@@ -115,7 +115,7 @@ Each step throws away one value for good, so it's O(n) time instead of O(n²) fo
         { diagram: `flowchart LR
   a["1 · out"] --- b["3 · out"] --- c["4 · left"] --- d["6 · right"] --- e["8 · out"]`, caption: "Left moves up to 4. 4 + 6 = 10, found it in 3 moves instead of checking all 10 pairs." },
       ],
-      sayIt: `**Two pointers** keeps two indexes, usually one at **each end of a sorted array**, and moves one of them each step based on a comparison. Each move **rules out one element for good**, so it takes **O(n) time and O(1) space**, instead of O(n²) for checking every pair.`,
+      sayIt: `**Two pointers** keeps two indexes, usually one at **each end of a sorted array**, and moves one each step. Each move **rules out one value for good**, so it's **O(n) time and O(1) space** instead of O(n²).`,
       keyPoints: ["two indexes instead of nested loops", "needs sorted input or a clear rule for which pointer moves", "each move rules out an element", "O(n) time, O(1) space"],
       questions: [
         { q: "Why does the array usually need to be sorted?", a: "Sorting tells you which way to move: a sum that's too small can only grow by moving the left pointer right." },
@@ -132,7 +132,7 @@ Each step throws away one value for good, so it's O(n) time instead of O(n²) fo
     note: {
       kind: "problem" as const,
       title: "Two Sum II (sorted array)",
-      gist: "The array is sorted, so put one pointer at each end. Sum too small? Move the left one right. Too big? Move the right one left.",
+      gist: "Sorted array: find two numbers adding to the target.",
       statement: `Given a **1-indexed** array of integers \`numbers\` sorted in non-decreasing order, find two numbers that add up to \`target\`. Return their indexes \`[index1, index2]\`, with \`1 <= index1 < index2\`.
 
 There is exactly one solution, and you may not use the same element twice. Use only constant extra space.
@@ -143,7 +143,15 @@ There is exactly one solution, and you may not use the same element twice. Use o
       difficulty: "medium" as const,
       link: "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
       patterns: ["Two Pointers"],
-      sayIt: `So I return the 1-based indexes of the two numbers that add up to the target, and there's always exactly one answer. For example, [2, 7, 11, 15] with target 9 gives [1, 2]. The **brute force** checks every pair, which is **O(n²)**. Since the array is **sorted**, a better way is **two pointers**, one at each end: if the sum is too small I move left forward, if it's too big I move right back. That's **O(n) time and O(1) space**.`,
+      sayIt: `So I return the **1-based indexes** of two numbers that add up to the target. Is there always exactly one answer? How large can n be?
+
+For example, [2, 7, 11, 15] with target 9 gives [1, 2], because 2 + 7 = 9.
+
+Okay, so the simplest way is to **check every pair**. That's **O(n²)**, because of the two loops.
+
+But I can make it faster with **two pointers**, because the array is **sorted**. That's **O(n) time and O(1) space**, because each step rules out one number.
+
+Should I code it?`,
       keyPoints: ["brute force is O(n²)", "sorted, so use two pointers", "sum too small → move left, too big → move right", "O(n) time, O(1) space", "return 1-based indexes"],
       starterCode: TWO_SUM_STARTER,
       solution: TWO_SUM_SOLUTION,
@@ -170,7 +178,7 @@ There is exactly one solution, and you may not use the same element twice. Use o
     topic: "Search",
     note: {
       title: "What an embedding is",
-      gist: "An embedding turns text into a list of numbers (a vector). Texts with similar meaning get vectors close together, which is how semantic search finds them.",
+      gist: "An embedding turns text into numbers.\nSimilar meaning gives close vectors.\nSemantic search finds the closest ones.",
       understand: `An **embedding** is a list of numbers (a vector) that stands for the meaning of a piece of text.
 
 A model turns text into a vector. Texts with similar meaning get vectors that point in similar directions.
@@ -181,7 +189,7 @@ To search by meaning:
 3. Return the documents whose vectors are closest to the query's, usually by **cosine similarity**.
 
 So "car" can find a note about "vehicles" even though the words differ.`,
-      sayIt: `An **embedding** is a **vector of numbers** that a model produces to represent the **meaning** of text. Texts with similar meaning get vectors that are **close together**, which we measure with **cosine similarity**. That's what powers **semantic search**: I embed the documents once, embed the query, and return the nearest vectors, so a search finds matches even when the words are different.`,
+      sayIt: `An **embedding** is a **vector of numbers** that stands for the meaning of text. Texts with **similar meaning** get **close vectors**, so **semantic search** embeds the question and returns the nearest texts.`,
       keyPoints: ["vector of numbers", "represents meaning", "similar meaning means close vectors", "cosine similarity", "used for semantic search"],
       questions: [
         { q: "How does semantic search use embeddings?", a: "Embed the documents once, embed the query, and return the documents with the closest vectors." },
