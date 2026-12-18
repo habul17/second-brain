@@ -17,6 +17,13 @@ export const noteFields = {
     .enum(["concept", "pattern", "problem"])
     .describe('"concept" for normal notes. DSA only: "pattern" (e.g. Sliding Window) or "problem" (e.g. Two Sum).'),
   title: z.string().trim().min(1).max(160),
+  gist: z
+    .string()
+    .trim()
+    .max(400)
+    .describe(
+      "The main idea in 2-3 short plain lines, no Markdown headings. It is what the note opens on, so someone can recall the idea from it alone. E.g. \"Binary search finds a value in a sorted array. Look at the middle, then drop the half that can't hold it. O(log n) time.\"",
+    ),
   understand: z
     .string()
     .describe(
@@ -93,6 +100,7 @@ const F = noteFields
 export const noteInput = z.object({
   ...F,
   kind: F.kind.default("concept"),
+  gist: F.gist.default(""),
   understand: F.understand.default(""),
   animate: F.animate.default([]),
   code: F.code.default([]),

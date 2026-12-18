@@ -4,186 +4,177 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
-import { ChevronLeft, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
+import { Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { Markdown, speakable } from "@/components/markdown"
 import { archiveWithUndo } from "@/components/note/archive"
-import { Rays } from "@/components/rays"
 import { Outline } from "@/components/scribbles"
 import { colour, SOFT } from "@/lib/code-colour"
-import { minutesLeft, PART_LABEL, partsOf } from "@/lib/note-parts"
-import { readingSpot } from "@/lib/reading-spot"
 import { useSpeech } from "@/lib/speech"
+import type { Recall } from "@/db/schema"
 import type { FullNote, Note } from "@/server/notes"
 import { AnimateStep } from "./animate-step"
 
-const press = { whileTap: { scale: 0.98 }, transition: { type: "spring", stiffness: 500, damping: 30 } } as const
-const quiet = "flex h-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-const main = "relative flex h-14 w-full items-center justify-center gap-1.5 text-base font-medium"
+const quiet = "flex h-11 w-fit items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
 
 interface Props {
   full: FullNote
-  /** The part to open at (from Home's "Continue reading"). */
-  startPart?: number
-  /** The next note in this topic, for the end screen. */
-  next: { id: string; title: string; minutes: number } | null
 }
 
 /**
- * Reading a note, one part at a time: ✕, a pen line that inks in, ⋯; the part; a big Next and a small ‹.
- * Focus mode (data-focus): the top bar and tabs hide.
+ * Reading a note: one screen. The title, the main idea (a problem's two ways), what you'd say in an interview,
+ * and one closed "More" for everything else. Close with ✕. Focus mode (data-focus): the top bar and tabs hide.
  */
-export function NoteView({ full, startPart = 0, next }: Props) {
+export function NoteView({ full }: Props) {
   const { note, linkMap } = full
-  const parts = partsOf(note)
-  const [part, setPart] = useState(Math.min(Math.max(startPart, 0), parts.length - 1))
-  const [done, setDone] = useState(false)
-  const [direction, setDirection] = useState(1)
+  const [more, setMore] = useState(false)
   const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
+  // A problem shows its two ways; its longer interview answer then sits under More.
+  const waysShown = note.kind === "problem" && !!note.recall
+  const extras = moreParts(note, waysShown)
 
-  function goTo(i: number) {
-    if (i < 0) return
-    if (i >= parts.length) {
-      setDone(true)
-      window.scrollTo({ top: 0 })
-      return
-    }
-    setDirection(i > part ? 1 : -1)
-    setPart(i)
-    window.scrollTo({ top: 0 })
-  }
-
-  // Remember where you stopped, so Home can offer "Continue reading". Reaching the last part counts as finished.
-  useEffect(() => {
-    if (part >= parts.length - 1) readingSpot.clear(note.id)
-    else if (part > 0) readingSpot.save({ userId: note.userId, noteId: note.id, title: note.title, part, minutesLeft: minutesLeft(note, part) })
-  }, [part, parts.length, note])
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const el = e.target as HTMLElement | null
-      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable || done) return
-      if (e.key === "ArrowRight") goTo(part + 1)
-      if (e.key === "ArrowLeft") goTo(part - 1)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  })
-
-  if (done) {
-    return (
-      <motion.div data-focus initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6">
-        <div className="flex flex-1 flex-col justify-center gap-3">
-          <div className="flex items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight">Done!</h1>
-            <Rays className="mb-7 h-6 w-12" />
-          </div>
-          {note.archivedAt && <p className="text-muted-foreground">Archived · not in reviews.</p>}
-        </div>
-        <div className="mb-[max(1.5rem,env(safe-area-inset-bottom))] grid gap-2">
-          {next ? (
-            <>
-              <motion.div {...press}>
-                <Link href={`/n/${next.id}`} className={main}>
-                  <Outline strong />
-                  Next note <span className="text-muted-foreground">· {next.minutes} min</span>
-                </Link>
-              </motion.div>
-              <Link href={topicHref} className={quiet}>
-                Back to topic
-              </Link>
-            </>
-          ) : (
-            <motion.div {...press}>
-              <Link href={topicHref} className={main}>
-                <Outline strong />
-                Back to topic
-              </Link>
-            </motion.div>
-          )}
-        </div>
-      </motion.div>
-    )
-  }
-
-  const key = parts[part]
-  const last = part === parts.length - 1
   return (
-    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4">
-      <header className="relative flex h-12 items-center gap-3">
+    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <header className="flex h-12 items-center justify-between">
         <Link href={topicHref} aria-label="Close" className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground">
           <X className="size-5" />
         </Link>
-        <PenLine part={part} parts={parts.length} label={PART_LABEL[key]} onJump={goTo} />
         <NoteMore note={note} />
       </header>
 
-      <AnimatePresence mode="wait" custom={direction} initial={false}>
-        <motion.main
-          key={key}
-          custom={direction}
-          initial={{ opacity: 0, x: direction * 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: direction * -24 }}
-          transition={{ duration: 0.2 }}
-          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-12 pb-10"
-        >
-          <p className="text-sm text-muted-foreground">{PART_LABEL[key]}</p>
-          {part === 0 && <h1 className="-mt-1 mb-5 text-[28px] leading-tight font-medium tracking-tight text-balance">{note.title}</h1>}
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
-            {key === "understand" && <Understand note={note} linkMap={linkMap} problems={full.problems} />}
-            {key === "animate" && <AnimateStep frames={note.animate} />}
-            {key === "code" && <CodeSteps note={note} />}
-            {key === "say" && <SayIt note={note} linkMap={linkMap} />}
-          </div>
-        </motion.main>
-      </AnimatePresence>
+      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-10 pt-10">
+        <div className="grid min-w-0 gap-5">
+          <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{note.title}</h1>
+          {note.archivedAt && <p className="-mt-3 text-sm text-muted-foreground">Archived · not in reviews.</p>}
+          <Gist note={note} linkMap={linkMap} />
+        </div>
 
-      <div className="sticky bottom-0 -mx-6 flex items-center gap-2 bg-background px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        {part > 0 && (
-          <button type="button" aria-label="Back" onClick={() => goTo(part - 1)} className="-ml-2.5 grid size-14 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground">
-            <ChevronLeft className="size-6" />
-          </button>
+        {waysShown && note.recall && <Ways recall={note.recall} />}
+
+        {note.sayIt.trim() && !waysShown && (
+          <Part label="Say it">
+            <SayIt note={note} linkMap={linkMap} />
+          </Part>
         )}
-        <motion.div {...press} className="flex-1">
-          <button type="button" onClick={() => goTo(part + 1)} className={main}>
-            <Outline strong />
-            {last ? "Finish" : "Next"}
-          </button>
-        </motion.div>
-      </div>
+
+        {extras.length > 0 &&
+          (more ? (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-14 border-t pt-10">
+              {extras.includes("say") && (
+                <Part label="Say it">
+                  <SayIt note={note} linkMap={linkMap} />
+                </Part>
+              )}
+              {extras.includes("understand") && (
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
+                  <Understand note={note} linkMap={linkMap} problems={full.problems} />
+                </div>
+              )}
+              {extras.includes("animate") && (
+                <Part label="Diagram">
+                  <AnimateStep frames={note.animate} />
+                </Part>
+              )}
+              {extras.includes("code") && (
+                <Part label="Code">
+                  <CodeSteps note={note} />
+                </Part>
+              )}
+            </motion.div>
+          ) : (
+            <button type="button" onClick={() => setMore(true)} aria-expanded={false} className={cn(quiet, "-mt-4")}>
+              More <span className="text-muted-foreground/70">· {extras.map((k) => MORE_LABEL[k](note)).join(" · ")}</span>
+            </button>
+          ))}
+      </main>
     </div>
   )
 }
 
-/** The thin pen line: inks in as you go. Tap anywhere on it to jump to that part (the tap area is 44px tall). */
-function PenLine({ part, parts, label, onJump }: { part: number; parts: number; label: string; onJump: (i: number) => void }) {
+type MoreKey = "understand" | "animate" | "code" | "say"
+
+const MORE_LABEL: Record<MoreKey, (n: Note) => string> = {
+  understand: (n) => (n.kind === "problem" && n.statement.trim() ? "Problem" : "Explanation"),
+  animate: () => "Diagram",
+  code: () => "Code",
+  say: () => "Say it",
+}
+
+/** What sits under "More": only the parts the note has. */
+function moreParts(note: Note, sayInMore: boolean): MoreKey[] {
+  const keys: MoreKey[] = []
+  if (sayInMore && note.sayIt.trim()) keys.push("say")
+  if (note.understand.trim() || note.statement.trim()) keys.push("understand")
+  if (note.animate.length) keys.push("animate")
+  if (note.code.length || note.solution.trim()) keys.push("code")
+  return keys
+}
+
+function Part({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-label={`Part ${part + 1} of ${parts}: ${label}`}
-      onClick={(e) => {
-        const box = e.currentTarget.getBoundingClientRect()
-        onJump(Math.min(parts - 1, Math.floor(((e.clientX - box.left) / box.width) * parts)))
-      }}
-      className="relative h-11 flex-1"
-    >
-      {[false, true].map((ink) => (
-        <svg
-          key={String(ink)}
-          viewBox="0 0 400 12"
-          preserveAspectRatio="none"
-          fill="none"
-          aria-hidden="true"
-          className={cn("absolute inset-x-0 top-1/2 h-3 w-full -translate-y-1/2 transition-[clip-path] duration-500", ink ? "text-mark" : "text-border")}
-          style={ink ? { clipPath: `inset(0 ${100 - ((part + 1) / parts) * 100}% 0 0)` } : undefined}
-        >
-          <path d="M2 7 C 90 3, 200 9, 300 5 S 380 7, 398 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+/** The first plain paragraph of some Markdown (no heading, list, table, code or diagram). */
+function firstParagraph(markdown: string) {
+  const block = markdown
+    .trim()
+    .split(/\n\s*\n/)
+    .find((b) => !/^\s*(#|[-*+] |\d+\. |\||```|>)/.test(b))
+  return block?.trim() ?? ""
+}
+
+/** The main idea: the gist, else a problem's one-line summary, else the first paragraph of the explanation. */
+function Gist({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
+  const text = note.gist.trim() || note.recall?.summary.trim() || firstParagraph(note.understand) || firstParagraph(note.statement)
+  if (!text) return <Empty noteId={note.id} what="No main idea yet." />
+  return (
+    <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.8]">
+      {text}
+    </Markdown>
+  )
+}
+
+const pretty = (v: string) => v.replace(/\^2/g, "²").replace(/\^3/g, "³")
+
+/** A problem's two ways, as on its review card: pattern, time and space for each, then the clue. */
+function Ways({ recall }: { recall: Recall }) {
+  const rows = [...(recall.brute ? [{ label: "Brute force", way: recall.brute }] : []), { label: recall.brute ? "Better" : "Way", way: recall.better }]
+  const cols = "grid grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)]"
+  return (
+    <div className="grid min-w-0 gap-3">
+      {/* Column names once, above both rows. */}
+      <div className={cn(cols, "px-1 text-sm text-muted-foreground")}>
+        <span className="px-3" />
+        <span className="px-3">Time</span>
+        <span className="px-3">Space</span>
+      </div>
+      {rows.map(({ label, way }) => (
+        <div key={label} className="grid min-w-0 gap-1.5">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <div className={cn(cols, "relative divide-x px-1 py-1")}>
+            <Outline />
+            {[way.pattern, pretty(way.time), pretty(way.space)].map((v, i) => (
+              <span key={i} className="truncate px-3 py-2.5 text-[0.95rem]">
+                {v}
+              </span>
+            ))}
+          </div>
+        </div>
       ))}
-    </button>
+      {recall.clue.trim() && (
+        <p className="mt-3 max-w-[65ch] leading-relaxed">
+          <span className="text-muted-foreground">Clue: </span>
+          <Markdown inline>{recall.clue}</Markdown>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -214,7 +205,7 @@ function NoteMore({ note }: { note: Note }) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        aria-label="More"
+        aria-label="Options"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
@@ -417,7 +408,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
             {rest}
           </Markdown>
         </div>
-      ) : first || followUps ? null : (
+      ) : first || followUps || (note.kind === "problem" && note.statement.trim()) ? null : (
         <Empty noteId={note.id} what="No explanation yet." />
       )}
 

@@ -188,6 +188,9 @@ export const notes = pgTable(
     kind: text("kind").$type<NoteKind>().notNull().default("concept"),
     title: text("title").notNull(),
 
+    /** The main idea in 2-3 plain lines: what the note opens on. Empty: the reader shows Understand's first paragraph. */
+    gist: text("gist").notNull().default(""),
+
     // The 4 steps
     understand: text("understand").notNull().default(""),
     animate: jsonb("animate").$type<Frame[]>().notNull().default([]),

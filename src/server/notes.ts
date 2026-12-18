@@ -28,6 +28,7 @@ function columns(input: NoteInput) {
   return {
     kind: input.kind,
     title: input.title.trim(),
+    gist: input.gist,
     understand: input.understand,
     animate: input.animate,
     code: input.code.map((c) => ({ file: c.file, code: c.code, notes: c.notes ?? [] })),
@@ -241,6 +242,7 @@ export function toInput(full: FullNote): NoteInput {
   return {
     kind: n.kind,
     title: n.title,
+    gist: n.gist,
     understand: n.understand,
     animate: n.animate,
     code: n.code.map((c) => ({ ...c, notes: c.notes ?? [] })),
@@ -346,15 +348,4 @@ export async function listArchived(userId: string) {
     .innerJoin(sections, eq(sections.id, topics.sectionId))
     .where(and(eq(notes.userId, userId), isNotNull(notes.archivedAt)))
     .orderBy(desc(notes.archivedAt), asc(notes.title))
-}
-
-/** The note after this one in its topic (oldest first, the topic page's order), skipping archived ones. Null at the end. */
-export async function nextInTopic(userId: string, topicId: string, noteId: string) {
-  const rows = await db
-    .select()
-    .from(notes)
-    .where(and(eq(notes.userId, userId), eq(notes.topicId, topicId), isNull(notes.archivedAt)))
-    .orderBy(asc(notes.createdAt), asc(notes.id))
-  const at = rows.findIndex((r) => r.id === noteId)
-  return at === -1 ? null : (rows[at + 1] ?? null)
 }

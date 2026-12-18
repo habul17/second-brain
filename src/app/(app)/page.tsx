@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
-import { ContinueCard } from "@/components/home/continue-card"
 import { Press } from "@/components/press"
 import { Rays } from "@/components/rays"
 import { Outline, Underline } from "@/components/scribbles"
@@ -90,7 +89,6 @@ export default async function HomePage() {
           </div>
         )}
       </div>
-      <ContinueCard userId={user.id} />
     </div>
   )
 }

@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation"
 import { z } from "zod"
 import { NoteView } from "@/components/note/note-view"
-import { minutesLeft } from "@/lib/note-parts"
-import { getNote, nextInTopic } from "@/server/notes"
+import { getNote } from "@/server/notes"
 import { requireUser } from "@/server/session"
 
 async function load(noteId: string) {
@@ -18,21 +17,13 @@ export async function generateMetadata({ params }: PageProps<"/n/[noteId]">) {
   return { title: full.note.title }
 }
 
-/** Reading a note: one part at a time, in focus mode. `?part=2` opens at a part (Home's "Continue reading"). */
-export default async function NotePage({ params, searchParams }: PageProps<"/n/[noteId]">) {
-  const [{ noteId }, query] = await Promise.all([params, searchParams])
-  const { user, full } = await load(noteId)
-  const next = await nextInTopic(user.id, full.note.topicId, full.note.id)
-
+/** Reading a note: one screen, in focus mode. */
+export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
+  const { full } = await load((await params).noteId)
   return (
     // data-full: the layout drops its padding; the reader sets its own.
     <div data-full>
-      <NoteView
-        key={full.note.id}
-        full={full}
-        startPart={Number(query.part) || 0}
-        next={next && { id: next.id, title: next.title, minutes: minutesLeft(next) }}
-      />
+      <NoteView key={full.note.id} full={full} />
     </div>
   )
 }

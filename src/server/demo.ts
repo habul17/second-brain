@@ -51,6 +51,7 @@ const SAMPLES = [
     topic: "React",
     note: {
       title: "What useEffect does",
+      gist: "useEffect runs code after React updates the screen, to sync with something outside React, like a fetch or a timer. The dependency array decides when it runs again.",
       understand: `**useEffect** runs code *after* React has updated the screen.
 
 Use it to sync a component with something outside React: a network request, a timer, a subscription.
@@ -94,6 +95,7 @@ Use it to sync a component with something outside React: a network request, a ti
     note: {
       kind: "pattern" as const,
       title: "Two Pointers",
+      gist: "Two pointers walks two indexes through an array instead of checking every pair. On a sorted array, start at both ends and move one inward each step. O(n) time, O(1) space.",
       understand: `**Two pointers** walks two indexes through an array instead of checking every pair.
 
 On a **sorted** array, start one pointer at each end:
@@ -130,6 +132,7 @@ Each step throws away one value for good, so it's O(n) time instead of O(n²) fo
     note: {
       kind: "problem" as const,
       title: "Two Sum II (sorted array)",
+      gist: "The array is sorted, so put one pointer at each end. Sum too small? Move the left one right. Too big? Move the right one left.",
       statement: `Given a **1-indexed** array of integers \`numbers\` sorted in non-decreasing order, find two numbers that add up to \`target\`. Return their indexes \`[index1, index2]\`, with \`1 <= index1 < index2\`.
 
 There is exactly one solution, and you may not use the same element twice. Use only constant extra space.
@@ -167,6 +170,7 @@ There is exactly one solution, and you may not use the same element twice. Use o
     topic: "Search",
     note: {
       title: "What an embedding is",
+      gist: "An embedding turns text into a list of numbers (a vector). Texts with similar meaning get vectors close together, which is how semantic search finds them.",
       understand: `An **embedding** is a list of numbers (a vector) that stands for the meaning of a piece of text.
 
 A model turns text into a vector. Texts with similar meaning get vectors that point in similar directions.

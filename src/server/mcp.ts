@@ -27,6 +27,8 @@ Where it goes
 - Call list_sections. Put the note in the right section (e.g. Dev, DSA, AI).
 - Topics can have one level of subtopics, written "React › Hooks". Reuse an existing topic or subtopic when it fits; otherwise name a new short one (it is created for you).
 
+gist (every note): the main idea in 2-3 short plain lines. A note opens on the gist and the sayIt; the other parts sit under "More".
+
 The 5 steps (fill all of them)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].
 2. animate: 3 to 8 frames that play one after another, so the idea happens step by step: a request moving between browser and server, or a DSA problem's pointers or table changing on an example. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.

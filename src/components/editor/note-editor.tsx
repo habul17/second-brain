@@ -35,6 +35,7 @@ const KINDS = [
 export const EMPTY_NOTE: NoteInput = {
   kind: "concept",
   title: "",
+  gist: "",
   understand: "",
   animate: [],
   code: [],
@@ -392,6 +393,16 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
       <div key={version} className="grid grid-cols-[minmax(0,1fr)] gap-8 pt-1">
         {/* Understand */}
         <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-8", tab !== "understand" && "hidden")}>
+          {/* The main idea: what the note opens on. */}
+          <textarea
+            value={input.gist}
+            onChange={(e) => set("gist", e.target.value)}
+            placeholder="The main idea, in 2-3 short lines"
+            aria-label="Main idea"
+            rows={3}
+            maxLength={400}
+            className="field-sizing-content min-h-20 resize-none border-b bg-transparent pb-6 text-lg leading-relaxed outline-none placeholder:text-muted-foreground/60"
+          />
           {isProblem && (
             <RichEditor
               bare

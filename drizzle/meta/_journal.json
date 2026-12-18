@@ -64,6 +64,13 @@
       "when": 1797480271270,
       "tag": "0008_heavy_barracuda",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797560433585,
+      "tag": "0009_cloudy_hannibal_king",
+      "breakpoints": true
     }
   ]
 }
