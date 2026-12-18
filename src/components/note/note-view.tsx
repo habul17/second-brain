@@ -36,7 +36,9 @@ export function NoteView({ full }: { full: FullNote }) {
   // True once a row was opened from here, so ‹ can step back in history instead of adding to it.
   const pushed = useRef(false)
   const ways = note.kind === "problem" && note.recall ? note.recall : null
-  const rows = partsOf(note, !!ways)
+  // The answer sits under More for a problem (5 lines), and for an old long answer; a short one is on the front.
+  const sayInMore = note.kind === "problem" || words(note.sayIt) > 60
+  const rows = partsOf(note, sayInMore)
   const raw = params.get("part")
   const part = rows.includes(raw as PartKey) ? (raw as PartKey) : null
 
@@ -67,7 +69,10 @@ export function NoteView({ full }: { full: FullNote }) {
           transition={{ duration: 0.2 }}
           className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-10 pt-8"
         >
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight">{PART_LABEL[part]}</h1>
+          <div className="flex items-center gap-1">
+            <h1 className="text-[28px] leading-tight font-medium tracking-tight">{PART_LABEL[part]}</h1>
+            {part === "say" && <Listen text={note.sayIt} />}
+          </div>
           {part === "say" && <SayIt note={note} linkMap={linkMap} />}
           {part === "understand" && (
             <>
@@ -105,7 +110,7 @@ export function NoteView({ full }: { full: FullNote }) {
           {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}
         </div>
 
-        {!ways && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
+        {!sayInMore && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
 
         {rows.length > 0 &&
           (moreOpen ? (
@@ -130,9 +135,9 @@ export function NoteView({ full }: { full: FullNote }) {
 }
 
 /** The rows under More, at most 3, only the parts the note has. A problem's answer sits here; a concept's is on the front. */
-function partsOf(note: Note, problemCard: boolean): PartKey[] {
+function partsOf(note: Note, sayInMore: boolean): PartKey[] {
   const keys: PartKey[] = []
-  if (problemCard && note.sayIt.trim()) keys.push("say")
+  if (sayInMore && note.sayIt.trim()) keys.push("say")
   if (note.understand.trim() || note.statement.trim() || note.animate.length || note.signals.length) keys.push("understand")
   if (note.code.length || note.solution.trim()) keys.push("code")
   return keys
@@ -148,8 +153,15 @@ function firstSentence(markdown: string) {
 }
 
 /** The main idea: the gist, else (a problem) its one-line summary, else the explanation's first sentence. */
+const words = (t: string) => t.split(/\s+/).filter(Boolean).length
+
 function gistOf(note: Note) {
-  return note.gist.trim() || (note.recall ? firstSentence(note.recall.summary) : "") || firstSentence(note.understand)
+  return (
+    note.gist.trim() ||
+    (note.recall ? firstSentence(note.recall.summary) : "") ||
+    (note.kind === "problem" ? firstSentence(note.statement) : "") ||
+    firstSentence(note.understand)
+  )
 }
 
 /** Short lines, each on its own line. One long line is split at its sentences. */
@@ -490,23 +502,26 @@ function CodeSteps({ note }: { note: Note }) {
   )
 }
 
-/** The interview answer. With label: a small "Out loud" and a speaker icon above it (the front of a note). */
-function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<string, string>; label?: boolean }) {
+/** A small speaker: reads the answer aloud. Hidden where the browser can't speak. */
+function Listen({ text }: { text: string }) {
   const { supported, speaking, speak, stop } = useSpeech()
-  const listen = supported && (
-    <button type="button" aria-label={speaking ? "Stop" : "Listen"} onClick={() => (speaking ? stop() : speak(speakable(note.sayIt)))} className={cn(iconButton, "-my-3")}>
+  if (!supported) return null
+  return (
+    <button type="button" aria-label={speaking ? "Stop" : "Listen"} onClick={() => (speaking ? stop() : speak(speakable(text)))} className={cn(iconButton, "-my-3")}>
       {speaking ? <Square className="size-4" /> : <Volume2 className="size-[18px]" />}
     </button>
   )
+}
+
+/** The interview answer. With label: a small "Out loud" and the speaker above it (the front of a note). */
+function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<string, string>; label?: boolean }) {
   return (
     <div className="grid min-w-0 gap-3">
-      {label ? (
+      {label && (
         <div className="flex items-center gap-1">
           <p className="text-sm text-muted-foreground">Out loud</p>
-          {listen}
+          <Listen text={note.sayIt} />
         </div>
-      ) : (
-        <div className="-mt-6 -ml-2.5">{listen}</div>
       )}
       <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.8] [&_strong]:text-foreground">
         {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
