@@ -3,83 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Second Brain: personal learning platform for developers</title>
-<meta name="description" content="Save what you learn as notes. Second Brain asks you about them, you answer out loud, and it shows what you missed.">
+<title>Second Brain: remember what you learn</title>
+<meta name="description" content="Pages and folders, your own flashcards, and a few minutes of review a day, right before you'd forget. Bring your notes from Notion or Obsidian.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Second Brain: personal learning platform for developers">
-<meta property="og:description" content="It asks you about what you learned. You answer out loud, and it shows what you missed.">
-<meta property="og:image" content="/landing/share.jpg">
+<meta property="og:title" content="Second Brain: remember what you learn">
+<meta property="og:description" content="Pages, your own flashcards, and a few minutes of review a day, right before you'd forget.">
+<meta property="og:image" content="https://secondbrain.abulhassan.dev/landing/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/landing/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://secondbrain.abulhassan.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0b0b0c; --ink: #ececea; --body: #c9cac6; --muted: #9b9da4; --line: #26272b; --pen-dim: #5b5c62; --edge: clamp(20px, 6.6vw, 96px); }
+  :root { --bg: #0a0a0a; --ink: #ececea; --body: #b9bab6; --muted: #8f9197; --line: #262626; --pen-dim: #55565c; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); }
   * { box-sizing: border-box; }
   html { background: var(--bg); color: var(--ink); color-scheme: dark; }
-  body { margin: 0; font: 400 16px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; font: 400 17px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
-  h1, h2, p { margin: 0; }
-  .hand { font-family: Caveat, cursive; color: var(--muted); }
+  h1, h2, p, ul { margin: 0; padding: 0; }
   .skip { position: absolute; left: -9999px; }
   .skip:focus { left: 16px; top: 16px; padding: 8px 12px; background: var(--ink); color: var(--bg); z-index: 10; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+  .pen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 
-  /* pen-drawn outline button: the box is an SVG stretched over the label */
-  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 26px; font-weight: 600; white-space: nowrap; cursor: pointer; background: none; border: 0; color: var(--ink); font: inherit; font-weight: 600; transition: transform .15s; }
-  .btn svg.box { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .btn svg.box use { stroke: var(--ink); stroke-width: 2; transition: stroke .15s; }
-  .btn--quiet svg.box use { stroke: var(--pen-dim); stroke-width: 1.6; }
-  .btn--quiet:hover svg.box use { stroke: var(--ink); }
+  .nav { display: flex; align-items: center; height: 80px; padding: 0 var(--side); }
+  .nav__spacer { flex: 1; }
+  .nav__login { display: flex; align-items: center; height: 44px; padding: 0 4px; color: var(--muted); transition: color .15s; }
+  .nav__login:hover { color: var(--ink); }
+
+  /* Phone: words, button, card, then the 3 lines. Laptop: the card sits to the right of the words. */
+  .hero { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "cta" "card" "points"; align-content: center; gap: 48px; padding: 32px var(--side) 72px; }
+  .title { grid-area: title; font-size: clamp(42px, 5.6vw, 76px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+  .cta { grid-area: cta; display: grid; justify-items: start; gap: 14px; }
+  .points { grid-area: points; list-style: none; display: grid; gap: 14px; color: var(--body); font-size: 18px; max-width: 460px; }
+  .points li { position: relative; padding-left: 22px; }
+  .points li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 56px; min-width: 240px; padding: 0 30px; font-weight: 600; font-size: 17px; transition: transform .15s; }
+  .btn .pen path { stroke: var(--ink); stroke-width: 2; }
   .btn:hover { transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
-  .btn--small { height: 44px; padding: 0 22px; }
-  .btn[aria-busy="true"] { opacity: .6; pointer-events: none; }
+  .btn__time { color: var(--muted); font-weight: 500; }
+  .note { color: var(--muted); font-size: 15px; padding-left: 2px; }
 
-  .nav { display: flex; align-items: center; gap: 28px; height: 80px; padding: 0 var(--edge); }
-  .nav__logo { display: flex; align-items: center; }
-  .nav__spacer { flex: 1; }
-  .nav a.link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  /* A picture of a card, as it looks in the app. Nothing in it is a button. */
+  .card { grid-area: card; position: relative; display: grid; gap: 22px; padding: 36px 34px 30px; max-width: 520px; width: 100%; }
+  .card > .pen path { stroke: var(--pen-dim); stroke-width: 1.6; }
+  .card__page { color: var(--muted); font-size: 14px; }
+  .card__q { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; margin-top: -10px; }
+  .card__a { border-top: 1px solid var(--line); padding-top: 22px; font-size: 18px; color: var(--ink); }
+  .rate { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; padding-top: 8px; font-size: 18px; font-weight: 500; color: var(--muted); }
+  .rate__on { position: relative; color: var(--ink); padding: 4px 6px; }
+  .rate__on .pen { inset: -10px -14px; width: calc(100% + 28px); height: calc(100% + 20px); }
+  .rate__on .pen path { stroke: var(--ink); stroke-width: 2.2; }
 
-  .hero { min-height: calc(100svh - 80px); display: grid; grid-template-rows: 1fr auto; padding: 0 var(--edge) 56px; }
-  .q { align-self: center; padding: 40px 0 56px; }
-  .q__count { font-size: 26px; }
-  .q__text { font-size: clamp(48px, 6.4vw, 92px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.04; margin-top: 8px; max-width: 1100px; }
-  .u { position: relative; display: inline-block; }
-  .u svg { position: absolute; left: 0; right: 0; bottom: -0.16em; width: 100%; height: 12px; }
-  .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 48px; margin-top: 56px; }
-  .mic { position: relative; display: grid; place-items: center; width: 76px; height: 76px; flex: none; }
-  .mic svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .points { display: flex; flex-wrap: wrap; gap: 14px 30px; font-size: 18px; }
-  .points span { display: flex; gap: 10px; align-items: center; }
-  .points .miss { color: var(--muted); }
-  .said { font-size: 26px; }
+  .foot { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 
-  .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px 48px; padding-top: 40px; }
-  .rule { display: block; width: 100%; height: 6px; grid-column: 1 / -1; margin-bottom: -8px; }
-  .intro h1 { font-size: clamp(24px, 2.2vw, 28px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
-  .intro p { font-size: 18px; color: var(--body); margin-top: 10px; max-width: 640px; }
-  .cta { display: grid; justify-items: end; gap: 10px; }
-  .cta__btns { display: flex; flex-wrap: wrap; gap: 14px; }
-  .cta__note { font-size: 22px; line-height: 1; }
-
-  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 28px var(--edge) 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
-  .foot a:hover { color: var(--ink); }
-  .foot__spacer { flex: 1; }
-
-  @media (max-width: 860px) {
-    .intro { grid-template-columns: minmax(0, 1fr); align-items: start; }
-    .cta { justify-items: start; }
+  @media (min-width: 920px) {
+    .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "title card" "cta card" "points card"; column-gap: clamp(48px, 7vw, 120px); row-gap: 40px; align-items: center; }
+    .title { align-self: end; }
+    .points { align-self: start; }
+    .card { justify-self: end; }
   }
-  @media (max-width: 560px) {
-    .nav { gap: 18px; }
-    .nav .link { display: none; }
-    .answer { margin-top: 40px; }
-    .cta { justify-items: stretch; } .cta .btn { flex: 1; }
+  @media (max-width: 480px) {
+    .btn { width: 100%; }
+    .cta { justify-items: stretch; }
+    .card { padding: 30px 24px 24px; }
   }
   @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover, .btn:active { transform: none; } }
 </style>
@@ -87,73 +79,41 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<!-- one pen outline, reused by every button -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><path id="box" d="M10 6 C 120 2, 300 5, 412 4 C 417 18, 414 34, 416 47 C 300 50, 130 46, 6 49 C 3 34, 6 18, 10 6 Z"/></defs>
-</svg>
-
 <header class="nav">
-  <a class="nav__logo" href="/" aria-label="Second Brain, home">
+  <a href="/" aria-label="Second Brain, home">
     <svg width="71" height="22" viewBox="0 0 77 24" fill="none" stroke="#ececea" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3 C 2.8 9, 1.4 16, 2.4 21 M8 3 C 8.8 9, 7.4 16, 8.4 21 M14 3 C 14.8 9, 13.4 16, 14.4 21 M20 3 C 20.8 9, 19.4 16, 20.4 21 M-1 17 C 8 13, 16 9, 24 6 M32 3 C 32.8 9, 31.4 16, 32.4 21 M38 3 C 38.8 9, 37.4 16, 38.4 21 M44 3 C 44.8 9, 43.4 16, 44.4 21 M50 3 C 50.8 9, 49.4 16, 50.4 21 M29 17 C 38 13, 46 9, 54 6 M62 3 C 62.8 9, 61.4 16, 62.4 21 M68 3 C 68.8 9, 67.4 16, 68.4 21 M74 3 C 74.8 9, 73.4 16, 74.4 21"/></svg>
   </a>
   <span class="nav__spacer"></span>
-  <a class="link" href="/login">Log in</a>
-  <a class="btn btn--small" href="/login" data-demo><svg class="box" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Try the demo</a>
+  <a class="nav__login" href="/login">Log in</a>
 </header>
 
 <main id="main" class="hero">
-  <section class="q" aria-label="What a review looks like">
-    <p class="hand q__count">question 3 of 5</p>
-    <p class="q__text">So, how does<br><span class="u">JWT auth<svg viewBox="0 0 200 14" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M3 9 C 40 3, 90 12, 120 6 S 180 10, 197 4" stroke="#ececea" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span> work?</p>
-    <div class="answer">
-      <span class="mic" aria-hidden="true">
-        <svg class="ring" viewBox="0 0 250 87" preserveAspectRatio="none" fill="none"><path d="M138 5 C 38 3, 3 26, 7 52 C 12 83, 200 85, 244 52 C 252 26, 200 4, 112 7" stroke="#ececea" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ececea" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      </span>
-      <div class="points" role="list" aria-label="Key points in the answer">
-        <span role="listitem"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4 C 9 3, 16 4, 21 3 C 21 9, 22 15, 21 21 C 15 22, 8 21, 3 21 C 2 15, 3 9, 3 4 Z" stroke="#7d7e84" stroke-width="1.6"/><path d="M5 12 C 8 15, 9 17, 10 18 C 13 12, 16 8, 20 4" stroke="#ececea" stroke-width="2.2" stroke-linecap="round"/></svg>signed token</span>
-        <span role="listitem"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4 C 9 3, 16 4, 21 3 C 21 9, 22 15, 21 21 C 15 22, 8 21, 3 21 C 2 15, 3 9, 3 4 Z" stroke="#7d7e84" stroke-width="1.6"/><path d="M5 12 C 8 15, 9 17, 10 18 C 13 12, 16 8, 20 4" stroke="#ececea" stroke-width="2.2" stroke-linecap="round"/></svg>stateless</span>
-        <span role="listitem" class="miss"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4 C 9 3, 16 4, 21 3 C 21 9, 22 15, 21 21 C 15 22, 8 21, 3 21 C 2 15, 3 9, 3 4 Z" stroke="#7d7e84" stroke-width="1.6"/></svg>short expiry <span class="sr-only" style="position:absolute;left:-9999px">(missed)</span></span>
-      </div>
-      <span class="hand said">you said 2 of 3</span>
+  <h1 class="title">Remember what you learn.</h1>
+
+  <div class="cta">
+    <a class="btn" href="/start"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M10 6 C 120 2, 300 5, 412 4 C 417 18, 414 34, 416 47 C 300 50, 130 46, 6 49 C 3 34, 6 18, 10 6 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Start <span class="btn__time">· 1 min</span></a>
+    <p class="note">No sign-up to try.</p>
+  </div>
+
+  <section class="card" aria-label="A card, as it looks in the app">
+    <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9 7 C 150 3, 360 6, 512 5 C 516 90, 513 200, 515 293 C 360 297, 150 294, 6 296 C 3 200, 6 90, 9 7 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <p class="card__page">How vaccines work</p>
+    <h2 class="card__q">What does a vaccine teach your body?</h2>
+    <p class="card__a">To fight a germ before you meet it.</p>
+    <div class="rate" aria-label="How it went: Forgot, Shaky or Got it">
+      <span>Forgot</span>
+      <span>Shaky</span>
+      <span class="rate__on"><svg class="pen" viewBox="0 0 250 87" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M138 5 C 38 3, 3 26, 7 52 C 12 83, 200 85, 244 52 C 252 26, 200 4, 112 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Got it</span>
     </div>
   </section>
 
-  <section class="intro" aria-labelledby="h">
-    <svg class="rule" viewBox="0 0 1248 6" preserveAspectRatio="none" aria-hidden="true"><path d="M2 3 C 300 1, 900 5, 1246 3" stroke="#26272b" stroke-width="1.4" fill="none"/></svg>
-    <div>
-      <h1 id="h">A personal learning platform for developers.</h1>
-      <p>It asks you about what you learned. You answer out loud, and it shows what you missed.</p>
-    </div>
-    <div class="cta">
-      <div class="cta__btns">
-      <a class="btn" href="/login" data-demo><svg class="box" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Try the demo</a>
-      <a class="btn btn--quiet" href="/signup"><svg class="box" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Create account</a>
-      </div>
-      <span class="hand cta__note">opens with sample notes, no sign-up</span>
-    </div>
-  </section>
+  <ul class="points">
+    <li>Pages and folders. Bring yours from Notion or Obsidian.</li>
+    <li>Make your own flashcards on any page.</li>
+    <li>Answer a few each day, right before you'd forget.</li>
+  </ul>
 </main>
 
-<footer class="foot">
-  <span>Second Brain</span>
-  <span class="foot__spacer"></span>
-  <a href="/login">Log in</a>
-  <a href="/signup">Create account</a>
-</footer>
-
-<script>
-  // "Try the demo": sign in as a fresh demo account, then open the app. Without script the link goes to /login, which has the same button.
-  document.addEventListener("click", async (e) => {
-    const a = e.target.closest("[data-demo]")
-    if (!a) return
-    e.preventDefault()
-    a.setAttribute("aria-busy", "true")
-    try {
-      const res = await fetch("/api/auth/sign-in/anonymous", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" })
-      location.href = res.ok ? "/" : "/login"
-    } catch { location.href = "/login" }
-  })
-</script>
+<footer class="foot">© 2026 Second Brain</footer>
 </body>
 </html>
