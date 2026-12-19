@@ -7,7 +7,7 @@ import { anonymous } from "better-auth/plugins"
 import { db } from "@/db"
 import * as schema from "@/db/schema"
 import { sendEmail } from "@/lib/email"
-import { keepGuestNotes } from "@/server/guest"
+import { keepGuestNotes, keepGuestPages } from "@/server/guest"
 import { createStarterSections } from "@/server/sections"
 
 const google =
@@ -76,6 +76,8 @@ export const auth = betterAuth({
       onLinkAccount: async ({ anonymousUser, newUser }) => {
         const from = anonymousUser.user.id
         if (from === newUser.user.id) return
+        // Pages a guest wrote are theirs, demo or not: they move before the guest is deleted.
+        await keepGuestPages(from, newUser.user.id)
         // A guest from the first 2 minutes keeps their notes. The demo's sample notes aren't kept.
         // The name is read from the database: the session's copy can be up to 5 minutes old (cookieCache).
         const [row] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, from))

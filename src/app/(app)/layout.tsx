@@ -3,6 +3,7 @@ import { RegisterServiceWorker } from "@/components/pwa"
 import { TabBar } from "@/components/tab-bar"
 import { TimezoneSync } from "@/components/timezone-sync"
 import { TopBar } from "@/components/top-bar"
+import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
 
@@ -12,7 +13,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <ReducedMotion>
       <div className="min-h-svh">
-        <TopBar />
+        <TopBar simple={!isOwner(user.id)} />
         {/* Pages marked data-full (the note reader, a review) set their own width and padding. */}
         <main className="mx-auto w-full max-w-5xl px-6 pt-8 pb-28 sm:pt-12 sm:pb-24 has-[[data-full]]:max-w-none has-[[data-full]]:p-0">{children}</main>
         <TabBar place="bottom" />

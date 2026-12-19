@@ -5,6 +5,7 @@ import { Press } from "@/components/press"
 import { Rays } from "@/components/rays"
 import { Outline, Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
+import { isOwner } from "@/server/owner"
 import { todayPlan } from "@/server/review"
 import { listSectionsWithCounts } from "@/server/sections"
 import { requireUser } from "@/server/session"
@@ -25,6 +26,8 @@ const DAY = 24 * 60 * 60 * 1000
  */
 export default async function HomePage() {
   const user = await requireUser()
+  // Everyone but the owner: pages first. Reviews come here once pages have cards.
+  if (!isOwner(user.id)) return <WritePage />
   const settings = await pageSettings(user.id)
   const tz = settings.timezone
   const [sections, plan, due, stats, now] = await Promise.all([
@@ -89,6 +92,20 @@ export default async function HomePage() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Home for everyone but the owner, until cards come: one thing to do. */
+function WritePage() {
+  return (
+    <div className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col justify-center sm:min-h-[calc(100svh-12rem)]">
+      <Press>
+        <Link href="/new" className={mainButton}>
+          <Outline strong />
+          New page
+        </Link>
+      </Press>
     </div>
   )
 }

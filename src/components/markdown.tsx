@@ -18,7 +18,7 @@ const MISSING = "#missing-note"
  * Remark plugin: turns [[Title]] / [[Title|label]] in text into links.
  * Works on text nodes only, so C++ attributes like [[nodiscard]] inside code stay untouched.
  */
-function wikiLinks(linkMap: Record<string, string>) {
+function wikiLinks(linkMap: Record<string, string>, base = "/n/", noun = "note") {
   return () => (tree: Root) => {
     const walk = (node: Parent) => {
       if (node.type === "link") return
@@ -32,8 +32,8 @@ function wikiLinks(linkMap: Record<string, string>) {
           const id = linkMap[m[1].trim().toLowerCase()]
           const link: MdLink = {
             type: "link",
-            url: id ? `/n/${id}` : MISSING,
-            title: id ? null : `No note called "${m[1].trim()}" yet`,
+            url: id ? `${base}${id}` : MISSING,
+            title: id ? null : `No ${noun} called "${m[1].trim()}" yet`,
             children: [{ type: "text", value: (m[2] ?? m[1]).trim() }],
           }
           out.push(link)
@@ -69,6 +69,8 @@ interface Props {
   children: string
   /** title (lowercase) → note id, for [[links]]. */
   linkMap?: Record<string, string>
+  /** [[links]] point at pages (/p/…) instead of notes. */
+  pageLinks?: boolean
   /** "marker" draws a highlighter over **bold** words (the Out loud step). */
   mode?: "bold" | "marker"
   /** Practice: **bold** words become blanks. */
@@ -84,7 +86,7 @@ interface Props {
   className?: string
 }
 
-export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords = false, inline = false, collapsible = false, className }: Props) {
+export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bold", hideKeywords = false, inline = false, collapsible = false, className }: Props) {
   let order = 0
   const components: Components = {
     a({ href = "", children, title }) {
@@ -172,7 +174,7 @@ export function Markdown({ children, linkMap = {}, mode = "bold", hideKeywords =
 
   const body = (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, wikiLinks(linkMap)]}
+      remarkPlugins={[remarkGfm, pageLinks ? wikiLinks(linkMap, "/p/", "page") : wikiLinks(linkMap)]}
       components={components}
       urlTransform={(url) => (url === MISSING ? url : defaultUrlTransform(url))}
     >

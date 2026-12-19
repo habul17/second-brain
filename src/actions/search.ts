@@ -1,12 +1,24 @@
 "use server"
 
 import { z } from "zod"
+import { isOwner } from "@/server/owner"
+import { searchPages } from "@/server/pages"
 import { notesNeedingEmbedding, saveEmbeddings, searchNotes } from "@/server/search"
 import { requireUser } from "@/server/session"
 
-export async function searchAction(q: string, embedding: number[] | null) {
+/** One search result, ready to show: where it opens, and where it lives (shown quietly beside it). */
+export type PaletteHit = { id: string; title: string; href: string; place: string; archived: boolean }
+
+export async function searchAction(q: string, embedding: number[] | null): Promise<PaletteHit[]> {
   const user = await requireUser()
-  return searchNotes(user.id, String(q).slice(0, 200), embedding)
+  const query = String(q).slice(0, 200)
+  // Everyone but the owner searches their pages.
+  if (!isOwner(user.id)) {
+    const pages = await searchPages(user.id, query)
+    return pages.map((p) => ({ id: p.id, title: p.title, href: `/p/${p.id}`, place: p.folderName ?? "", archived: false }))
+  }
+  const notes = await searchNotes(user.id, query, embedding)
+  return notes.map((n) => ({ id: n.id, title: n.title, href: `/n/${n.id}`, place: `${n.sectionName} › ${n.topicName}`, archived: n.archived }))
 }
 
 export async function pendingEmbeddingsAction() {

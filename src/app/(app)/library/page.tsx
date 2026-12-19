@@ -4,7 +4,10 @@ import { cn } from "cn"
 import { BrainMap, ComingUp } from "@/components/home/maps"
 import { NewSectionButton } from "@/components/home/new-section-button"
 import { MockSheet, WeakSheet } from "@/components/home/practice-sheets"
+import { LibraryTree } from "@/components/pages/library-tree"
 import { Circle, Outline } from "@/components/scribbles"
+import { isOwner } from "@/server/owner"
+import { listLibrary } from "@/server/pages"
 import { listSectionsWithCounts } from "@/server/sections"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
@@ -27,6 +30,8 @@ function Heading({ id, children }: { id: string; children: React.ReactNode }) {
 /** Library: everything you've saved. Sections, weak spots, what's coming up, practice, and the archive. Moved off Home (16 Dec plan). */
 export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
   const user = await requireUser()
+  // Everyone but the owner gets the simple Library: folders and pages.
+  if (!isOwner(user.id)) return <LibraryTree {...await listLibrary(user.id)} />
   const settings = await pageSettings(user.id)
   const [sections, weak, week, params] = await Promise.all([listSectionsWithCounts(user.id), weakSpots(user.id, 30), comingUp(user.id, settings.timezone), searchParams])
   const totalNotes = sections.reduce((sum, s) => sum + s.noteCount, 0)

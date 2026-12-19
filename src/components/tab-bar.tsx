@@ -8,7 +8,7 @@ import { cn } from "cn"
 
 const TABS = [
   { label: "Home", href: "/", icon: House, match: (p: string) => p === "/" },
-  { label: "Library", href: "/library", icon: BookOpen, match: (p: string) => /^\/(library|s|archive|n)(\/|$)/.test(p) },
+  { label: "Library", href: "/library", icon: BookOpen, match: (p: string) => /^\/(library|s|archive|n|p)(\/|$)/.test(p) },
   { label: "You", href: "/you", icon: UserRound, match: (p: string) => /^\/(you|settings)(\/|$)/.test(p) },
 ]
 

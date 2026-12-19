@@ -4,9 +4,8 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Command as CommandPrimitive } from "cmdk"
 import { Search } from "lucide-react"
-import { searchAction } from "@/actions/search"
+import { searchAction, type PaletteHit } from "@/actions/search"
 import { embedQuery, onEmbedderStatus, warmUp, type EmbedderStatus } from "@/lib/embedder"
-import type { SearchHit } from "@/server/search"
 import { Command, CommandDialog, CommandList } from "@/components/ui/command"
 
 const OPEN_EVENT = "sb:open-search"
@@ -27,6 +26,15 @@ const SHORTCUTS = [
   { label: "Settings", href: "/settings" },
 ]
 
+// Everyone but the owner: only what their app has.
+const SIMPLE_SHORTCUTS = [
+  { label: "Home", href: "/" },
+  { label: "Library", href: "/library" },
+  { label: "You", href: "/you" },
+  { label: "New page", href: "/new" },
+  { label: "Settings", href: "/settings" },
+]
+
 const item =
   "flex cursor-default items-center gap-3 rounded-[10px] px-3 py-2.5 text-base outline-none select-none data-selected:bg-accent sm:px-3.5"
 const heading = "block px-3 pt-3 pb-1 text-xs font-bold tracking-wider text-muted-foreground uppercase sm:px-3.5"
@@ -39,11 +47,12 @@ function Marked({ text, query }: { text: string; query: string }) {
   return parts.map((p, i) => (i % 2 ? <b key={i} className="font-extrabold">{p}</b> : <Fragment key={i}>{p}</Fragment>))
 }
 
-export function SearchPalette() {
+/** `simple`: everyone but the owner. Searches pages by their words (no meaning model to download). */
+export function SearchPalette({ simple = false }: { simple?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
-  const [hits, setHits] = useState<SearchHit[]>([])
+  const [hits, setHits] = useState<PaletteHit[]>([])
   const [searching, setSearching] = useState(false)
   const [model, setModel] = useState<EmbedderStatus>("idle")
   const latest = useRef(0)
@@ -74,15 +83,15 @@ export function SearchPalette() {
 
   // Opening search is the moment to load the meaning model (in a worker, never blocking).
   useEffect(() => {
-    if (open) void warmUp()
-  }, [open])
+    if (open && !simple) void warmUp()
+  }, [open, simple])
 
   useEffect(() => {
     const q = query.trim()
     if (!q) return
     const ticket = ++latest.current
     const timer = setTimeout(async () => {
-      const embedding = await embedQuery(q)
+      const embedding = simple ? null : await embedQuery(q)
       const result = await searchAction(q, embedding)
       if (ticket === latest.current) {
         setHits(result)
@@ -90,11 +99,12 @@ export function SearchPalette() {
       }
     }, 140)
     return () => clearTimeout(timer)
-  }, [query, model])
+  }, [query, model, simple])
 
   // While typing, shortcuts whose name matches stay one Enter away ("mock", "new", "settings").
   const q = query.trim().toLowerCase()
-  const actions = q ? SHORTCUTS.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : SHORTCUTS
+  const shortcuts = simple ? SIMPLE_SHORTCUTS : SHORTCUTS
+  const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : shortcuts
   const notes = q ? hits : []
 
   function go(href: string) {
@@ -116,7 +126,7 @@ export function SearchPalette() {
           <Search className="size-5 shrink-0 text-muted-foreground" />
           <CommandPrimitive.Input
             autoFocus
-            placeholder="Search your notes"
+            placeholder={simple ? "Search your pages" : "Search your notes"}
             value={query}
             onValueChange={(v) => {
               setQuery(v)
@@ -128,14 +138,14 @@ export function SearchPalette() {
         </div>
         <CommandList className="max-h-[min(60svh,26rem)] px-1 pt-1.5 pb-2 sm:px-1.5">
           {notes.map((hit) => (
-            <CommandPrimitive.Item key={hit.id} value={hit.id} onSelect={() => go(`/n/${hit.id}`)} className={item}>
+            <CommandPrimitive.Item key={hit.id} value={hit.id} onSelect={() => go(hit.href)} className={item}>
               <span className="grid min-w-0 flex-1 gap-0.5 sm:flex sm:items-center sm:gap-3">
                 <span className="min-w-0 truncate sm:flex-1">
                   <Marked text={hit.title} query={q} />
                 </span>
                 <span className="truncate text-sm text-muted-foreground sm:max-w-[45%] sm:shrink-0">
                   {hit.archived && <span className="mr-2 rounded-md border px-1.5 py-px text-[0.75rem] font-semibold">Archived</span>}
-                  {hit.sectionName} › {hit.topicName}
+                  {hit.place}
                 </span>
               </span>
             </CommandPrimitive.Item>

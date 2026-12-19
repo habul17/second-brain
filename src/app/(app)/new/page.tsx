@@ -1,5 +1,9 @@
+import { z } from "zod"
 import { EMPTY_NOTE, NoteEditor } from "@/components/editor/note-editor"
+import { PageView } from "@/components/pages/page-view"
 import { listPatterns } from "@/server/notes"
+import { isOwner } from "@/server/owner"
+import { pageLinkMap } from "@/server/pages"
 import { requireUser } from "@/server/session"
 import { listAllTopics } from "@/server/topics"
 
@@ -7,6 +11,16 @@ export const metadata = { title: "New note" }
 
 export default async function NewNotePage({ searchParams }: PageProps<"/new">) {
   const user = await requireUser()
+  if (!isOwner(user.id)) {
+    // Everyone else writes a page: it opens ready to write, in the folder it was started from.
+    const { folder } = await searchParams
+    const folderId = z.uuid().safeParse(folder).success ? (folder as string) : null
+    return (
+      <div data-full>
+        <PageView page={null} folderId={folderId} linkMap={await pageLinkMap(user.id)} />
+      </div>
+    )
+  }
   const { topic } = await searchParams
   const [topics, patterns] = await Promise.all([listAllTopics(user.id), listPatterns(user.id)])
   const topicId = typeof topic === "string" && topics.some((t) => t.id === topic) ? topic : undefined

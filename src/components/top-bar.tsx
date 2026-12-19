@@ -7,7 +7,8 @@ import { SearchPalette, openSearch } from "@/components/search-palette"
 import { TabBar } from "@/components/tab-bar"
 
 /** Only the logo and search (plus the tabs on a laptop). Archive moved into Library, Settings into You. */
-export function TopBar() {
+/** `simple`: everyone but the owner (search looks through pages). */
+export function TopBar({ simple = false }: { simple?: boolean }) {
   return (
     // Focus mode: hidden while a review runs or a note is read or edited (marked data-focus). Their X still leads back.
     <header className="sticky top-0 z-30 bg-background [body:has([data-focus])_&]:hidden">
@@ -26,7 +27,7 @@ export function TopBar() {
           <Search className="size-5" />
         </button>
       </div>
-      <SearchPalette />
+      <SearchPalette simple={simple} />
     </header>
   )
 }

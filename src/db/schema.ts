@@ -241,6 +241,50 @@ export const notes = pgTable(
   ],
 )
 
+// ─── Pages and folders (the simple app, for everyone but the owner) ─────────
+
+/** A folder in the Library. Folders nest to any depth; deleting one deletes everything inside it. */
+export const folders = pgTable(
+  "folders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The folder it sits in. Null: the top of the Library. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => folders.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("folders_user_idx").on(t.userId), index("folders_parent_idx").on(t.parentId)],
+)
+
+/** A page: written and read like a Notion or Obsidian page. Stays out of reviews until it has cards. */
+export const pages = pgTable(
+  "pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Null: the top of the Library. */
+    folderId: uuid("folder_id").references(() => folders.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** Markdown. */
+    body: text("body").notNull().default(""),
+    search: tsvector("search").generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("body", '')), 'B')`,
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("pages_user_idx").on(t.userId, t.updatedAt),
+    index("pages_folder_idx").on(t.folderId),
+    index("pages_search_idx").using("gin", t.search),
+  ],
+)
+
 /** DSA: which patterns a problem uses. */
 export const notePatterns = pgTable(
   "note_patterns",
