@@ -115,7 +115,7 @@ function GitHubIcon() {
   )
 }
 
-/** Signs in as a fresh throwaway account filled with sample notes, so visitors can try the app without signing up. */
+/** Signs in as a fresh throwaway account filled with sample pages and cards, so visitors can try the app without signing up. */
 function DemoLink() {
   const router = useRouter()
   const { pending, error, run } = useSubmit()

@@ -4,12 +4,15 @@ import { and, count, eq } from "drizzle-orm"
 import { headers } from "next/headers"
 import { z } from "zod"
 import { db } from "@/db"
-import { notes, user as users } from "@/db/schema"
+import { notes, pages, user as users } from "@/db/schema"
 import { auth } from "@/lib/auth"
 import { noteInput } from "@/lib/note-input"
 import { START_NOTES, startNoteMarkdown } from "@/lib/start-notes"
-import { seedDemo } from "@/server/demo"
+import { addCard, answerCard } from "@/server/cards"
+import { seedDemoPages } from "@/server/demo-pages"
 import { createNote } from "@/server/notes"
+import { isOwner } from "@/server/owner"
+import { createPage } from "@/server/pages"
 import { recordReview } from "@/server/review"
 import { findSectionByName } from "@/server/sections"
 import { requireUser } from "@/server/session"
@@ -37,6 +40,16 @@ export async function claimStartAction(raw: z.input<typeof claim>) {
     await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } })
   }
 
+  // The simple app: the note they read becomes their first page, and its question their first card, answered once.
+  if (!isOwner(user.id)) {
+    const [page] = await db.select({ id: pages.id }).from(pages).where(and(eq(pages.userId, user.id), eq(pages.title, sample.title)))
+    if (page) return
+    const made = await createPage(user.id, null, { title: sample.title, body: startNoteMarkdown(sample) })
+    const card = await addCard(user.id, made.id, { front: sample.question, back: sample.points.join("\n") })
+    await answerCard(user.id, card.id, rating, null)
+    return
+  }
+
   const [have] = await db.select({ id: notes.id }).from(notes).where(and(eq(notes.userId, user.id), eq(notes.title, sample.title)))
   if (have) return
   const section = await findSectionByName(user.id, sample.section)
@@ -51,10 +64,11 @@ export async function claimStartAction(raw: z.input<typeof claim>) {
   await recordReview(user.id, { noteId: note.id, rating, mode: "daily", prompt: sample.question, score, durationMs: 0, patternCorrect: null, testsPassed: null, testsTotal: null })
 }
 
-/** "Try the demo": fill a fresh demo account with the sample notes (once). */
+/** "Try the demo": fill a fresh demo account with sample pages and cards (once). */
 export async function seedDemoAction() {
   const user = await requireUser()
   if (!user.isAnonymous) return
-  const [{ n }] = await db.select({ n: count() }).from(notes).where(eq(notes.userId, user.id))
-  if (n === 0) await seedDemo(user.id)
+  // A demo account is never the owner, so it gets the simple app's samples.
+  const [{ n }] = await db.select({ n: count() }).from(pages).where(eq(pages.userId, user.id))
+  if (n === 0) await seedDemoPages(user.id)
 }

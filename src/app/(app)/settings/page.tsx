@@ -19,6 +19,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const user = await requireUser()
   const [settings, keys, params] = await Promise.all([pageSettings(user.id), listApiKeys(user.id), searchParams])
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+  const owner = isOwner(user.id)
 
   return (
     <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-11 pb-10">
@@ -29,12 +30,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Group title="Review">
         <DailyMinutes value={settings.dailyMinutes} />
-        <Reminders enabled={settings.remindersEnabled} time={settings.reminderTime} cards={!isOwner(user.id)} />
+        <Reminders enabled={settings.remindersEnabled} time={settings.reminderTime} cards={!owner} />
       </Group>
 
-      <Group title="Notes">
+      <Group title={owner ? "Notes" : "Pages"}>
         <ConnectClaudeRow
           startOpen={params.open === "claude"}
+          pages={!owner}
           mcpUrl={`${appUrl}/api/mcp`}
           keys={keys.map((k) => ({
             id: k.id,
@@ -44,9 +46,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             lastUsedAt: k.lastUsedAt ? shortDate(k.lastUsedAt, settings.timezone) : null,
           }))}
         />
-        {/* One Markdown file per note (opens in Obsidian), plus a full copy with review history. */}
+        {/* Owner: one Markdown file per note plus a full copy with review history. Others: their pages in folders, plus cards.csv. */}
         <a href="/api/export" download className={rowClass}>
-          <span className="flex-1 font-semibold">Download all notes</span>
+          <span className="flex-1 font-semibold">{owner ? "Download all notes" : "Download all pages"}</span>
           <Value>.zip</Value>
           <Download className="size-4 shrink-0 text-muted-foreground" />
         </a>
@@ -66,7 +68,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         {/* A guest has no account yet: logging out would lose their notes, so they get the way to keep them instead. */}
         {user.isAnonymous && user.name === "Guest" ? (
           <Link href="/signup" className={rowClass}>
-            <span className="flex-1 font-semibold">Sign in to keep your notes</span>
+            <span className="flex-1 font-semibold">Sign in to keep your {owner ? "notes" : "pages"}</span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         ) : (

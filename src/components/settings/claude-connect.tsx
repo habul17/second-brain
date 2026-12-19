@@ -29,7 +29,7 @@ function Step({ n, title, children }: { n: number; title: string; children?: Rea
 }
 
 /** The "Connect Claude" settings row. Its steps open in a pop-up (straight away for /settings?open=claude). */
-export function ConnectClaudeRow({ keys, mcpUrl, startOpen }: { keys: Key[]; mcpUrl: string; startOpen: boolean }) {
+export function ConnectClaudeRow({ keys, mcpUrl, startOpen, pages = false }: { keys: Key[]; mcpUrl: string; startOpen: boolean; pages?: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(startOpen)
   return (
@@ -48,16 +48,16 @@ export function ConnectClaudeRow({ keys, mcpUrl, startOpen }: { keys: Key[]; mcp
         <DialogContent className="max-h-[calc(100svh-2rem)] gap-6 overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Connect Claude</DialogTitle>
-            <DialogDescription>Claude saves notes straight into your brain while you learn. Set it up once, in Claude Code.</DialogDescription>
+            <DialogDescription>{pages ? "Claude saves pages into your Library while you learn." : "Claude saves notes straight into your brain while you learn."} Set it up once, in Claude Code.</DialogDescription>
           </DialogHeader>
-          <ClaudeConnect keys={keys} mcpUrl={mcpUrl} />
+          <ClaudeConnect keys={keys} mcpUrl={mcpUrl} pages={pages} />
         </DialogContent>
       </Dialog>
     </>
   )
 }
 
-function ClaudeConnect({ keys, mcpUrl }: { keys: Key[]; mcpUrl: string }) {
+function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; pages: boolean }) {
   const router = useRouter()
   const [newKey, setNewKey] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -98,8 +98,8 @@ function ClaudeConnect({ keys, mcpUrl }: { keys: Key[]; mcpUrl: string }) {
         </Step>
         <Step n={3} title="Learn with Claude as usual">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            When you fully understand something, say <span className="font-semibold text-foreground">&quot;save this to my second brain&quot;</span>. Claude
-            writes every step and puts the note in the right section.
+            When you fully understand something, say <span className="font-semibold text-foreground">&quot;save this to my second brain&quot;</span>.{" "}
+            {pages ? "Claude writes a page and puts it in the right folder." : "Claude writes every step and puts the note in the right section."}
           </p>
         </Step>
       </ol>
@@ -127,7 +127,7 @@ function ClaudeConnect({ keys, mcpUrl }: { keys: Key[]; mcpUrl: string }) {
         open={revoking !== null}
         onOpenChange={(open) => !open && setRevoking(null)}
         title={`Remove "${revoking?.name}"?`}
-        description="Claude stops being able to save notes with this key. You can make a new one any time."
+        description={`Claude stops being able to save ${pages ? "pages" : "notes"} with this key. You can make a new one any time.`}
         onConfirm={async () => {
           if (revoking) await revokeApiKeyAction(revoking.id)
           router.refresh()
