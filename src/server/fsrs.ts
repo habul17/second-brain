@@ -2,7 +2,11 @@ import "server-only"
 import { createEmptyCard, fsrs, generatorParameters, Rating, type Card, type Grade } from "ts-fsrs"
 import type { cards } from "@/db/schema"
 
-type CardRow = typeof cards.$inferSelect
+/** Only the memory fields, so note cards and page cards both fit. */
+type CardRow = Pick<
+  typeof cards.$inferSelect,
+  "due" | "stability" | "difficulty" | "elapsedDays" | "scheduledDays" | "learningSteps" | "reps" | "lapses" | "state" | "lastReview"
+>
 
 // Whole days only: "Forgot" brings a note back tomorrow, not in 10 minutes.
 const scheduler = fsrs(

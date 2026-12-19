@@ -1,16 +1,18 @@
 import "server-only"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { apiKeys, cards, folders, notes, pages, pushSubscriptions, reviews, sections, settings, studyBlocks, topics, user } from "@/db/schema"
+import { apiKeys, cards, folders, notes, pageCardReviews, pageCards, pages, pushSubscriptions, reviews, sections, settings, studyBlocks, topics, user } from "@/db/schema"
 
 /**
- * A guest (demo or first 2 minutes) signed in: the folders and pages they wrote move into the real account,
+ * A guest (demo or first 2 minutes) signed in: their folders, pages, cards and card answers move into the real account,
  * before the guest is deleted (which would delete them too). Folders keep their nesting.
  */
 export async function keepGuestPages(guestId: string, userId: string) {
   await db.transaction(async (tx) => {
     await tx.update(folders).set({ userId }).where(eq(folders.userId, guestId))
     await tx.update(pages).set({ userId }).where(eq(pages.userId, guestId))
+    await tx.update(pageCards).set({ userId }).where(eq(pageCards.userId, guestId))
+    await tx.update(pageCardReviews).set({ userId }).where(eq(pageCardReviews.userId, guestId))
   })
 }
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Pencil, X } from "lucide-react"
 import { cn } from "cn"
@@ -34,15 +35,19 @@ interface Props {
   /** Where a new page goes. Null: the top of the Library. */
   folderId: string | null
   linkMap: Record<string, string>
+  /** How many cards the page has (0 for a new page). */
+  cards?: number
 }
 
 /** A page: opens to read; ✎ switches to writing. Saves itself a moment after you stop typing. Focus mode (no tabs). */
-export function PageView({ page, folderId, linkMap }: Props) {
+export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
   const router = useRouter()
   const [editing, setEditing] = useState(!page)
   const [title, setTitle] = useState(page?.title ?? "")
   const [body, setBody] = useState(page?.body ?? "")
   const [error, setError] = useState<string | null>(null)
+  // The saved page's id, for its cards link (a new page gets one when you tap Done).
+  const [readId, setReadId] = useState(page?.id ?? null)
 
   const pageId = useRef(page?.id ?? null)
   const latest = useRef({ title, body })
@@ -135,6 +140,7 @@ export function PageView({ page, folderId, linkMap }: Props) {
     const named = titleOf(latest.current.title, latest.current.body) || "Untitled"
     latest.current = { ...latest.current, title: named }
     setTitle(named)
+    setReadId(pageId.current)
     setEditing(false)
     window.scrollTo({ top: 0 })
   }
@@ -190,7 +196,15 @@ export function PageView({ page, folderId, linkMap }: Props) {
         </main>
       ) : (
         <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10">
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{shownTitle}</h1>
+          <div className="grid gap-1">
+            <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{shownTitle}</h1>
+            {/* Cards live under the title: one quiet line, the cards open on their own screen. */}
+            {readId && (
+              <Link href={cards ? `/p/${readId}/cards` : `/p/${readId}/cards?add`} className="-ml-0.5 inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
+                {cards ? `Cards · ${cards}` : "Add a card"}
+              </Link>
+            )}
+          </div>
           {body.trim() ? (
             <Markdown linkMap={linkMap} pageLinks>
               {body}

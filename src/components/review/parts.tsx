@@ -52,14 +52,19 @@ export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNod
   )
 }
 
-/** Forgot / Shaky / Nailed it, as pen boxes; the suggested one has the white pen. Keys 1, 2, 3; Enter takes the suggested one. */
+/**
+ * Forgot / Shaky / Nailed it, as pen boxes; the suggested one has the white pen. Keys 1, 2, 3; Enter takes the suggested one.
+ * `labels` renames them (cards say "Got it"); without `preview` there's no "in 3 days" line.
+ */
 export function RatingButtons({
   preview,
+  labels,
   suggested,
   onRate,
   disabled,
 }: {
-  preview: Record<1 | 2 | 3, number>
+  preview?: Record<1 | 2 | 3, number>
+  labels?: [string, string, string]
   suggested: 1 | 2 | 3 | null
   onRate: (rating: 1 | 2 | 3) => void
   disabled?: boolean
@@ -88,9 +93,9 @@ export function RatingButtons({
         >
           <span className={cn("relative px-1.5 py-1 text-lg font-medium whitespace-nowrap transition-colors", suggested === r.value ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
             {suggested === r.value && <Circle />}
-            {r.label}
+            {labels?.[r.value - 1] ?? r.label}
           </span>
-          <span className="text-xs text-muted-foreground">{days(preview[r.value])}</span>
+          {preview && <span className="text-xs text-muted-foreground">{days(preview[r.value])}</span>}
         </button>
       ))}
     </div>

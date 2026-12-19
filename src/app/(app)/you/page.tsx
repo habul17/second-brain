@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ChevronRight, Import, Settings } from "lucide-react"
 import { cn } from "cn"
 import { Outline } from "@/components/scribbles"
+import { cardStats } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
@@ -28,7 +29,10 @@ export default async function YouPage() {
   const user = await requireUser()
   const settings = await pageSettings(user.id)
   const tz = settings.timezone
-  const [stats, now, remembered] = await Promise.all([activity(user.id, tz), today(user.id, tz), rememberedPercent(user.id)])
+  // Everyone but the owner: progress comes from answering the cards on their pages.
+  const [stats, now, remembered] = isOwner(user.id)
+    ? await Promise.all([activity(user.id, tz), today(user.id, tz), rememberedPercent(user.id)])
+    : await cardStats(user.id, tz).then((c) => [c, { minutes: c.minutesToday }, c.remembered] as const)
   // 18 weeks, one column a week (Sunday on top), ending today.
   const weekdayToday = new Date(`${stats.today}T12:00:00Z`).getUTCDay()
   const cells = stats.cells.slice(-(17 * 7 + weekdayToday + 1))

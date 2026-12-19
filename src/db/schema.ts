@@ -285,6 +285,52 @@ export const pages = pgTable(
   ],
 )
 
+/** A card on a page: a question and its answer, with its own FSRS memory state. Made by hand (for now). */
+export const pageCards = pgTable(
+  "page_cards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    pageId: uuid("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    front: text("front").notNull(),
+    back: text("back").notNull(),
+    due: timestamp("due", { withTimezone: true }).notNull(),
+    stability: real("stability").notNull().default(0),
+    difficulty: real("difficulty").notNull().default(0),
+    elapsedDays: integer("elapsed_days").notNull().default(0),
+    scheduledDays: integer("scheduled_days").notNull().default(0),
+    learningSteps: integer("learning_steps").notNull().default(0),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    state: smallint("state").notNull().default(0),
+    lastReview: timestamp("last_review", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("page_cards_user_due_idx").on(t.userId, t.due), index("page_cards_page_idx").on(t.pageId, t.createdAt)],
+)
+
+/** Every card answer: drives the streak, the 18 weeks and "remembered". */
+export const pageCardReviews = pgTable(
+  "page_card_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Kept when the card is deleted, so the streak doesn't change. */
+    cardId: uuid("card_id").references(() => pageCards.id, { onDelete: "set null" }),
+    /** 1 forgot, 2 shaky, 3 got it. */
+    rating: smallint("rating").notNull(),
+    durationMs: integer("duration_ms"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("page_card_reviews_user_idx").on(t.userId, t.reviewedAt)],
+)
+
 /** DSA: which patterns a problem uses. */
 export const notePatterns = pgTable(
   "note_patterns",

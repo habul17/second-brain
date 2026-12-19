@@ -1,13 +1,28 @@
+import { CardReview } from "@/components/review/card-review"
 import { ReviewSession } from "@/components/review/review-session"
+import { cardsFor, dueCards, todayCards } from "@/server/cards"
+import { isOwner } from "@/server/owner"
 import { buildSession } from "@/server/review"
 import { requireUser } from "@/server/session"
+import { pageSettings } from "@/server/settings"
 import { dueSummary } from "@/server/stats"
 
 export const metadata = { title: "Review" }
 
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   const user = await requireUser()
-  const round = Number((await searchParams).round) || 1
+  const params = await searchParams
+  const round = Number(params.round) || 1
+
+  // Everyone but the owner reviews the cards on their pages: today's round, or one more round ("Keep going").
+  if (!isOwner(user.id)) {
+    const { timezone: tz, dailyMinutes } = await pageSettings(user.id)
+    const today = await todayCards(user.id, tz, dailyMinutes)
+    const limit = "more" in params ? cardsFor(dailyMinutes) : today.round
+    const items = limit ? await dueCards(user.id, tz, limit) : []
+    return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} tomorrow={today.tomorrow} round={round} />
+  }
+
   const session = await buildSession(user.id)
 
   // Nothing due: the session shows "All done!" itself, so the page never swaps out mid-round when saving refreshes it.

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { z } from "zod"
 import { PageView } from "@/components/pages/page-view"
+import { cardCount } from "@/server/cards"
 import { getPage, pageLinkMap } from "@/server/pages"
 import { requireUser } from "@/server/session"
 
@@ -20,11 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/p/[pageId]">) {
 /** Reading (or writing) a page, in focus mode. */
 export default async function PagePage({ params }: PageProps<"/p/[pageId]">) {
   const { user, page } = await load((await params).pageId)
-  const linkMap = await pageLinkMap(user.id)
+  const [linkMap, cards] = await Promise.all([pageLinkMap(user.id), cardCount(user.id, page.id)])
   return (
     // data-full: the layout drops its padding; the page sets its own.
     <div data-full>
-      <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} />
+      <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} cards={cards} />
     </div>
   )
 }

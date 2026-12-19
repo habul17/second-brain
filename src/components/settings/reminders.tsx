@@ -24,7 +24,8 @@ function keyBytes(base64url: string) {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
 }
 
-export function Reminders({ enabled: initialEnabled, time: initialTime }: { enabled: boolean; time: string }) {
+/** `cards`: the simple app, where reviews are cards, not notes. */
+export function Reminders({ enabled: initialEnabled, time: initialTime, cards = false }: { enabled: boolean; time: string; cards?: boolean }) {
   const support = useSyncExternalStore(noop, detect, () => "unknown" as Support)
   const [enabled, setEnabled] = useState(initialEnabled)
   const [time, setTime] = useState(initialTime)
@@ -76,7 +77,7 @@ export function Reminders({ enabled: initialEnabled, time: initialTime }: { enab
 
   return (
     <>
-      <Row label="Reminder" sub={!enabled && "Only on days you have notes due."}>
+      <Row label="Reminder" sub={!enabled && `Only on days you have ${cards ? "cards" : "notes"} due.`}>
         {enabled && (
           <input
             type="time"

@@ -7,6 +7,7 @@ import { Reminders } from "@/components/settings/reminders"
 import { Underline } from "@/components/scribbles"
 import { Group, Row, Value, rowClass } from "@/components/settings/row"
 import { listApiKeys } from "@/server/api-keys"
+import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
 
@@ -28,7 +29,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Group title="Review">
         <DailyMinutes value={settings.dailyMinutes} />
-        <Reminders enabled={settings.remindersEnabled} time={settings.reminderTime} />
+        <Reminders enabled={settings.remindersEnabled} time={settings.reminderTime} cards={!isOwner(user.id)} />
       </Group>
 
       <Group title="Notes">

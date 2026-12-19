@@ -5,6 +5,7 @@ import { Press } from "@/components/press"
 import { Rays } from "@/components/rays"
 import { Outline, Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
+import { minutesFor, todayCards } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { todayPlan } from "@/server/review"
 import { listSectionsWithCounts } from "@/server/sections"
@@ -26,9 +27,9 @@ const DAY = 24 * 60 * 60 * 1000
  */
 export default async function HomePage() {
   const user = await requireUser()
-  // Everyone but the owner: pages first. Reviews come here once pages have cards.
-  if (!isOwner(user.id)) return <WritePage />
   const settings = await pageSettings(user.id)
+  // Everyone but the owner: pages first; once pages have cards, today's review.
+  if (!isOwner(user.id)) return <CardsHome {...await todayCards(user.id, settings.timezone, settings.dailyMinutes)} />
   const tz = settings.timezone
   const [sections, plan, due, stats, now] = await Promise.all([
     listSectionsWithCounts(user.id),
@@ -96,16 +97,48 @@ export default async function HomePage() {
   )
 }
 
-/** Home for everyone but the owner, until cards come: one thing to do. */
-function WritePage() {
+/**
+ * Home for everyone but the owner: one thing to do. Today's review when cards are due; "All done!" once today's
+ * round is answered (the rest waits, or "Keep going"); New page before there are any cards.
+ */
+function CardsHome({ hasCards, more, round, tomorrow }: Awaited<ReturnType<typeof todayCards>>) {
   return (
     <div className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col justify-center sm:min-h-[calc(100svh-12rem)]">
-      <Press>
-        <Link href="/new" className={mainButton}>
-          <Outline strong />
-          New page
-        </Link>
-      </Press>
+      {round > 0 ? (
+        <Press>
+          <Link href="/review" className={mainButton}>
+            <Outline strong />
+            Review {round} {round === 1 ? "card" : "cards"} <span className="text-muted-foreground">· {minutesFor(round)} min</span>
+          </Link>
+        </Press>
+      ) : hasCards ? (
+        <div className="grid gap-3">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[28px] leading-tight font-medium tracking-tight">All done!</h1>
+            <Rays className="mb-7 h-6 w-12" />
+          </div>
+          {tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
+          {more > 0 && (
+            <Link href="/review?more" className="flex h-11 w-fit items-center gap-2 text-foreground hover:underline hover:underline-offset-4">
+              Keep going · {more} more <ArrowRight className="size-4" />
+            </Link>
+          )}
+          {/* The next thing to do: write something new. */}
+          <Press className="mt-10">
+            <Link href="/new" className={mainButton}>
+              <Outline strong />
+              New page
+            </Link>
+          </Press>
+        </div>
+      ) : (
+        <Press>
+          <Link href="/new" className={mainButton}>
+            <Outline strong />
+            New page
+          </Link>
+        </Press>
+      )}
     </div>
   )
 }
