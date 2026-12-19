@@ -1,23 +1,21 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
-import { ChevronLeft, Mic, Square } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { cn } from "cn"
 import { enableRemindersAction } from "@/actions/settings"
 import { claimStartAction } from "@/actions/start"
 import { LogoMark } from "@/components/logo"
 import { Rays } from "@/components/rays"
-import { Ticks } from "@/components/review/parts"
-import { Circle, Outline } from "@/components/scribbles"
+import { RatingButtons } from "@/components/review/parts"
+import { Outline } from "@/components/scribbles"
 import { authClient } from "@/lib/auth-client"
-import { matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { subscribePush } from "@/lib/push-client"
-import { useSpeechRecognition } from "@/lib/speech-recognition"
-import { START_NOTES, type Pick } from "@/lib/start-notes"
+import { START_PAGE } from "@/lib/start-notes"
 
-const STEPS = ["welcome", "pick", "note", "check", "answer", "save", "remind", "done"] as const
+const STEPS = ["welcome", "read", "card", "save", "remind", "done"] as const
 type Step = (typeof STEPS)[number]
 type Rating = 1 | 2 | 3
 
@@ -60,33 +58,38 @@ function Title({ children }: { children: ReactNode }) {
   return <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{children}</h1>
 }
 
-/** The first 2 minutes: value first (a tiny note and one check), sign-in only after. */
+/** Same words as the daily review. */
+const LABELS: [string, string, string] = ["Forgot", "Shaky", "Got it"]
+
+/** The first 2 minutes: value first (a tiny page and its card, like the daily review), sign-in only after. */
 export function StartFlow({ providers, resume }: { providers: { google: boolean; github: boolean }; resume: boolean }) {
   const router = useRouter()
   const [i, setI] = useState(resume ? STEPS.indexOf("remind") : 0)
-  const [pick, setPick] = useState<Pick>("dsa")
-  const [overrides, setOverrides] = useState<Record<number, boolean>>({})
+  const [shown, setShown] = useState(false)
   const [rating, setRating] = useState<Rating | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const voice = useSpeechRecognition()
   const claimed = useRef(false)
   const step: Step = STEPS[i]
-  const note = START_NOTES[pick]
   const go = (s: Step) => setI(STEPS.indexOf(s))
 
-  const heard = useMemo(() => matchKeyPoints(voice.transcript, note.points), [voice.transcript, note.points])
-  const ticked = heard.map((h, k) => overrides[k] ?? h)
-  const score = ticked.filter(Boolean).length / note.points.length
-  const touched = voice.transcript.length > 0 || Object.keys(overrides).length > 0
-  const suggested = touched ? suggestRating(score) : null
-  const spoken = !voice.listening && voice.transcript.length > 0
+  // On the card, Space or Enter shows the answer (as in the daily review).
+  useEffect(() => {
+    if (step !== "card" || shown) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== " " && e.key !== "Enter") return
+      e.preventDefault()
+      setShown(true)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [step, shown])
 
   // Back from Google or GitHub: save what they did before they left.
   useEffect(() => {
     if (!resume || claimed.current) return
     claimed.current = true
-    let saved: { pick: Pick; rating: Rating; score: number | null } | null = null
+    let saved: { rating: Rating } | null = null
     try {
       saved = JSON.parse(localStorage.getItem(KEY) ?? "null")
     } catch {}
@@ -103,7 +106,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
       setError("Couldn't save that. Try again in a minute.")
       return
     }
-    await claimStartAction({ pick, rating, score: touched ? score : null })
+    await claimStartAction({ rating })
     setBusy(false)
     // Signed in now: mark the URL, so a refresh lands back here and not on Home.
     router.replace("/start?step=remind")
@@ -113,13 +116,12 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
   async function signIn(provider: "google" | "github") {
     if (!rating) return
     setBusy(true)
-    localStorage.setItem(KEY, JSON.stringify({ pick, rating, score: touched ? score : null }))
+    localStorage.setItem(KEY, JSON.stringify({ rating }))
     await authClient.signIn.social({ provider, callbackURL: "/start?step=remind" })
   }
 
   function rate(r: Rating) {
     setRating(r)
-    voice.stop()
     go("save")
   }
 
@@ -142,127 +144,53 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
       body: (
         <div className="grid gap-8">
           <LogoMark className="h-6 w-20 text-foreground/80" />
-          <Title>Say what you learn, clearly.</Title>
+          <Title>Remember what you learn.</Title>
         </div>
       ),
       foot: (
         <>
-          <Pen main onClick={() => go("pick")}>
+          <Pen main onClick={() => go("read")}>
             Start <span className="text-muted-foreground">· 1 min</span>
           </Pen>
           <Quiet onClick={() => router.push("/login")}>Log in</Quiet>
         </>
       ),
     },
-    pick: {
-      body: <Title>What are you learning?</Title>,
-      foot: (
-        <div className="grid gap-3">
-          {(Object.keys(START_NOTES) as Pick[]).map((p) => (
-            <Pen
-              key={p}
-              onClick={() => {
-                setPick(p)
-                setOverrides({})
-                go("note")
-              }}
-            >
-              {START_NOTES[p].label}
-            </Pen>
-          ))}
-        </div>
-      ),
-    },
-    note: {
+    read: {
       body: (
         <div className="grid gap-6">
-          <Title>{note.title}</Title>
+          <Title>{START_PAGE.title}</Title>
           <ul className="grid gap-3 text-lg leading-relaxed [&>li]:relative [&>li]:pl-5 [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:text-muted-foreground [&>li]:before:content-['–']">
-            {note.lines.map((l) => (
+            {START_PAGE.lines.map((l) => (
               <li key={l}>{l}</li>
             ))}
           </ul>
         </div>
       ),
       foot: (
-        <Pen main onClick={() => go("check")}>
+        <Pen main onClick={() => go("card")}>
           Next
         </Pen>
       ),
     },
-    check: {
+    // The card, as in the daily review: the question, then the answer under a line, then how it went.
+    card: {
       body: (
-        <div className="flex flex-1 flex-col">
-          <Title>{note.question}</Title>
-          {voice.supported && (
-            <div className="mt-auto grid justify-items-center gap-4 pb-4">
-              <motion.button
-                {...press}
-                type="button"
-                onClick={voice.listening ? voice.stop : voice.start}
-                aria-label={voice.listening ? "Stop" : "Answer out loud"}
-                className="relative grid size-24 place-items-center rounded-full"
-              >
-                <Circle className={cn("inset-0 size-full", spoken && "text-muted-foreground/70")} />
-                {voice.listening && <span className="absolute inset-3 animate-ping rounded-full bg-foreground/10" />}
-                {voice.listening ? <Square className="size-6" /> : <Mic className="size-8" strokeWidth={1.6} />}
-              </motion.button>
-              <p aria-live="polite" className="text-sm text-muted-foreground">
-                {voice.listening ? "Listening… tap to stop" : spoken ? "Tap to say more" : "Answer out loud"}
-              </p>
-              {voice.error && <p className="text-sm">{voice.error}</p>}
-            </div>
+        <div className="grid gap-7">
+          <Title>{START_PAGE.question}</Title>
+          {shown && (
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="border-t pt-7 text-lg leading-relaxed">
+              {START_PAGE.answer}
+            </motion.p>
           )}
         </div>
       ),
-      foot:
-        spoken || !voice.supported ? (
-          <Pen
-            main
-            onClick={() => {
-              voice.stop()
-              go("answer")
-            }}
-          >
-            Show answer
-          </Pen>
-        ) : (
-          <Quiet
-            onClick={() => {
-              voice.stop()
-              go("answer")
-            }}
-          >
-            In my head
-          </Quiet>
-        ),
-    },
-    answer: {
-      body: (
-        <div className="grid gap-6">
-          <Title>{note.question}</Title>
-          <Ticks items={note.points} ticked={ticked} onToggle={(k) => setOverrides((o) => ({ ...o, [k]: !ticked[k] }))} />
-        </div>
-      ),
-      // The suggested rating (from the ticks) has the white pen; one tap confirms.
-      foot: (
-        <div className="grid grid-cols-3 gap-3">
-          {(
-            [
-              [1, "Forgot"],
-              [2, "Shaky"],
-              [3, "Nailed it"],
-            ] as const
-          ).map(([r, label]) => (
-            // The suggested one gets a hand-drawn oval around the word; the others are plain grey words.
-            <motion.button key={r} {...press} type="button" onClick={() => rate(r)} className="group flex min-h-20 items-center justify-center">
-              <span className={cn("relative px-1.5 py-1 text-lg font-medium whitespace-nowrap transition-colors", r === suggested ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
-                {r === suggested && <Circle />}
-                {label}
-              </span>
-            </motion.button>
-          ))}
-        </div>
+      foot: shown ? (
+        <RatingButtons labels={LABELS} suggested={3} onRate={rate} />
+      ) : (
+        <Pen main onClick={() => setShown(true)}>
+          Show answer
+        </Pen>
       ),
     },
     save: {
@@ -345,10 +273,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
         <button
           type="button"
           aria-label="Back"
-          onClick={() => {
-            voice.stop()
-            setI(Math.max(0, i - 1))
-          }}
+          onClick={() => setI(Math.max(0, i - 1))}
           className={cn("-ml-2.5 grid size-11 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground", !canGoBack && "invisible")}
         >
           <ChevronLeft className="size-6" />

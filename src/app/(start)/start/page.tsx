@@ -7,7 +7,7 @@ import { getUser } from "@/server/session"
 export const metadata = { title: "Start" }
 
 /**
- * The first 2 minutes: read a tiny note, say it back, rate it, and only then keep your progress.
+ * The first 2 minutes: read a tiny page, answer its card, and only then keep your progress.
  * `?step=remind` is where Google or GitHub sign-in comes back to, to finish.
  */
 export default async function StartPage({ searchParams }: PageProps<"/start">) {
