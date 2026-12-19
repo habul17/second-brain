@@ -1,7 +1,8 @@
 import Link from "next/link"
-import { ChevronRight, Settings } from "lucide-react"
+import { ChevronRight, Import, Settings } from "lucide-react"
 import { cn } from "cn"
 import { Outline } from "@/components/scribbles"
+import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
 import { activity, rememberedPercent, today } from "@/server/stats"
@@ -87,12 +88,23 @@ export default async function YouPage() {
         </div>
       </section>
 
-      <Link href="/settings" className="flex h-14 items-center justify-between border-y">
-        <span className="flex items-center gap-3">
-          <Settings className="size-4 text-muted-foreground" /> Settings
-        </span>
-        <ChevronRight className="size-4 text-muted-foreground" />
-      </Link>
+      <nav aria-label="More" className="grid divide-y border-y">
+        {/* Import is for the simple app only. */}
+        {!isOwner(user.id) && (
+          <Link href="/import" className="flex h-14 items-center justify-between">
+            <span className="flex items-center gap-3">
+              <Import className="size-4 text-muted-foreground" /> Import
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        )}
+        <Link href="/settings" className="flex h-14 items-center justify-between">
+          <span className="flex items-center gap-3">
+            <Settings className="size-4 text-muted-foreground" /> Settings
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      </nav>
     </div>
   )
 }

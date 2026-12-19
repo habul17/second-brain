@@ -35,7 +35,7 @@ function subscribe(fn: () => void) {
   }
 }
 
-function setOpen(id: string, open: boolean) {
+export function setOpen(id: string, open: boolean) {
   const ids = new Set(readOpen().split(",").filter(Boolean))
   if (open) ids.add(id)
   else ids.delete(id)
@@ -206,7 +206,12 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
         </button>
       </div>
 
-      {!empty && (
+      {empty ? (
+        // Only while the Library is empty, so the top stays two buttons. Later it lives on You.
+        <Link href="/import" className="-mt-7 inline-flex h-11 w-fit items-center text-muted-foreground transition-colors hover:text-foreground">
+          Import from Notion or Obsidian
+        </Link>
+      ) : (
         <ul role="tree" aria-label="Library" className="-mx-2.5 grid grid-cols-[minmax(0,1fr)] gap-px">
           {rows(null, 0)}
         </ul>
