@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { EditorContent, useEditor, type Editor } from "@tiptap/react"
+import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { TableKit } from "@tiptap/extension-table"
 import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
@@ -46,6 +47,9 @@ export function RichEditor({ value, onChange, placeholder, compact = false, bare
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
       Markdown,
+      // To-do lines ("- [ ] …") from pasted or imported notes. Without these the editor rejects them.
+      TaskList,
+      TaskItem.configure({ nested: true }),
       TableKit.configure({ table: { resizable: false } }),
       Placeholder.configure({ placeholder: placeholder ?? "Type / for blocks, or just start writing…" }),
       SlashCommand,

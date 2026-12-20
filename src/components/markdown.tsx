@@ -2,7 +2,7 @@
 
 import { Children, Fragment, isValidElement, useState, type ReactNode } from "react"
 import Link from "next/link"
-import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown"
+import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { motion } from "motion/react"
 import { highlight } from "sugar-high"
@@ -47,6 +47,16 @@ function wikiLinks(linkMap: Record<string, string>, base = "/n/", noun = "note")
   }
 }
 
+/** A to-do bullet ("- [ ] …"): whether it is ticked. Null for any other bullet. */
+function taskState(node: ExtraProps["node"]): boolean | null {
+  const cls = node?.properties.className
+  if (!node || !Array.isArray(cls) || !cls.includes("task-list-item")) return null
+  // The box is the first thing in the bullet, or in its first paragraph when the list has blank lines.
+  const first = node.children.find((c) => c.type === "element")
+  const holder = first?.tagName === "p" ? first.children.find((c) => c.type === "element") : first
+  return holder?.type === "element" && holder.tagName === "input" ? Boolean(holder.properties.checked) : false
+}
+
 /** A hidden key word: a dashed blank you tap to reveal. */
 function Blank({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false)
@@ -83,10 +93,12 @@ interface Props {
    * that more detail is hidden; tapping the line opens it right below (the Understand step).
    */
   collapsible?: boolean | "info"
+  /** To-dos can be ticked: called with the to-do's line in the text (1 = the first line). */
+  onToggleTask?: (line: number) => void
   className?: string
 }
 
-export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bold", hideKeywords = false, inline = false, collapsible = false, className }: Props) {
+export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bold", hideKeywords = false, inline = false, collapsible = false, onToggleTask, className }: Props) {
   let order = 0
   const components: Components = {
     a({ href = "", children, title }) {
@@ -124,9 +136,35 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
     pre({ children }) {
       return <>{children}</>
     },
+    input({ type, checked }) {
+      // Markdown only makes checkboxes (to-dos); raw HTML is off.
+      if (type !== "checkbox") return null
+      if (!onToggleTask) return <input type="checkbox" checked={Boolean(checked)} disabled readOnly />
+      return (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={Boolean(checked)}
+          aria-label="Done"
+          onClick={(e) => {
+            const line = Number(e.currentTarget.closest("li")?.dataset.line)
+            if (line) onToggleTask(line)
+          }}
+          className="task-box"
+        />
+      )
+    },
     li({ node, children }) {
       const nested = node?.children.some((c) => c.type === "element" && (c.tagName === "ul" || c.tagName === "ol"))
-      if (!collapsible || !nested) return <li>{children}</li>
+      if (!collapsible || !nested) {
+        const task = taskState(node)
+        if (task === null) return <li>{children}</li>
+        return (
+          <li className={cn("task", task && "done")} data-line={node?.position?.start.line}>
+            {children}
+          </li>
+        )
+      }
       const kids = Children.toArray(children)
       const at = kids.findIndex((k) => isValidElement(k) && (k.type === "ul" || k.type === "ol"))
       if (collapsible === "info") {

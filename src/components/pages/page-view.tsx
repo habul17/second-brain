@@ -11,6 +11,9 @@ import { Markdown } from "@/components/markdown"
 
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 
+/** A to-do line: "- [ ] …" or "- [x] …" (also numbered, or inside a quote). Group 2 is the box's letter. */
+const TASK_LINE = /^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)([ xX])(?=\])/
+
 /** No title typed: the page is named after its first line (without Markdown marks). */
 function titleOf(title: string, body: string) {
   const typed = title.trim()
@@ -127,6 +130,16 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** Ticks or unticks the to-do on this line of the page (1 = the first line), and saves right away. */
+  function toggleTask(line: number) {
+    const lines = latest.current.body.split("\n")
+    const m = TASK_LINE.exec(lines[line - 1] ?? "")
+    if (!m) return
+    lines[line - 1] = m[1] + (m[2] === " " ? "x" : " ") + lines[line - 1].slice(m[0].length)
+    change({ body: lines.join("\n") })
+    void save()
+  }
+
   async function close() {
     if (!(await save())) return
     router.push("/library")
@@ -206,7 +219,7 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
             )}
           </div>
           {body.trim() ? (
-            <Markdown linkMap={linkMap} pageLinks>
+            <Markdown linkMap={linkMap} pageLinks onToggleTask={toggleTask}>
               {body}
             </Markdown>
           ) : (

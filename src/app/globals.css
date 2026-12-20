@@ -206,6 +206,47 @@
 /* Inner bullets are a plain dash, so nested points look lighter than the main ones. */
 .prose-note ul ul { list-style-type: "-  "; }
 .prose-note li + li { margin-top: 0.625rem; }
+/* To-dos: a rounded box takes the bullet's place, and a ticked one goes grey. The same box in the read view
+   (li.task, a button) and the editor (ul[data-type=taskList], a checkbox in a label). */
+.prose-note li.task { list-style: none; }
+.prose-note li.task.done { color: var(--muted-foreground); }
+.prose-note li.task:not(.done) { color: var(--foreground); }
+/* :where keeps this rule weak, so the placement rules below win. */
+.prose-note :where(.task-box, li.task > input, li.task > p > input, ul[data-type="taskList"] > li > label > input) {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 0.3rem;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+.prose-note :is(.task-box[aria-checked="true"], input[type="checkbox"]:checked) { background: var(--foreground); border-color: var(--foreground); }
+.prose-note :is(.task-box[aria-checked="true"], input[type="checkbox"]:checked)::after {
+  content: "";
+  /* Out of the flow, so a ticked box sits on the line exactly like an empty one. */
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.62rem;
+  height: 0.62rem;
+  background: var(--background);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+.prose-note input[type="checkbox"]:disabled { cursor: default; }
+/* Read view: the box sits where the bullet was. Its tap area is bigger than the box (a finger, not a mouse). */
+.prose-note :is(.task-box, li.task > input, li.task > p > input) { margin: 0 0.05rem 0 -1.4rem; vertical-align: -0.15rem; }
+.prose-note .task-box::before { content: ""; position: absolute; inset: -0.6rem 0 -0.6rem -0.6rem; }
+/* Editor: same place. The label is the tap area: it reaches out to the left and up and down, not over the words. */
+.prose-note ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.prose-note ul[data-type="taskList"] > li { display: flex; gap: 0.4rem; align-items: flex-start; }
+.prose-note ul[data-type="taskList"] > li > label { flex: none; display: flex; align-items: center; height: 1.75em; padding: 0.3rem 0 0.3rem 0.5rem; margin: -0.3rem 0 -0.3rem -0.5rem; box-sizing: content-box; cursor: pointer; }
+.prose-note ul[data-type="taskList"] > li > div { flex: 1; min-width: 0; }
+.prose-note ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted-foreground); }
 .prose-note li > ul, .prose-note li > ol { margin-top: 0.35rem; }
 .prose-note strong { font-weight: 700; }
 .prose-note a { text-decoration: underline; text-underline-offset: 3px; }
