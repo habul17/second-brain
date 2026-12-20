@@ -53,6 +53,17 @@ const HAND_COLOURS = {
 }
 
 /**
+ * Mermaid keeps one settings object for the whole page. Two diagrams drawing at the same time (a plain one and a
+ * hand-drawn one) take each other's settings, so draw them one at a time.
+ */
+let drawing: Promise<unknown> = Promise.resolve()
+function oneAtATime<T>(job: () => Promise<T>): Promise<T> {
+  const run = drawing.then(job, job)
+  drawing = run.catch(() => {})
+  return run
+}
+
+/**
  * Draws a ```mermaid diagram. The library (~600 KB) loads only when a note has one.
  * `hand`: the pen-drawn look with no box around it, for the Animate step.
  */
@@ -65,29 +76,33 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
   useEffect(() => {
     let cancelled = false
     import("mermaid")
-      .then(async ({ default: mermaid }) => {
-        // Load the diagram's font first: labels measured in another font get cut off when it arrives.
-        const sans = getComputedStyle(document.body).fontFamily
-        const mono = '"JetBrains Mono Variable", monospace'
-        await document.fonts.load(`16px ${hand ? sans : mono}`).catch(() => [])
-        mermaid.initialize(
-          hand
-            ? {
-                startOnLoad: false,
-                securityLevel: "strict",
-                look: "handDrawn",
-                theme: "base",
-                themeVariables: { ...HAND_COLOURS[resolvedTheme === "dark" ? "dark" : "light"], fontSize: "15px" },
-                fontFamily: sans,
-              }
-            : {
-                startOnLoad: false,
-                securityLevel: "strict",
-                theme: resolvedTheme === "dark" ? "dark" : "neutral",
-                fontFamily: mono,
-              },
-        )
-        const { svg } = await mermaid.render(id, fitPhone(code))
+      .then(({ default: mermaid }) =>
+        oneAtATime(async () => {
+          // Load the diagram's font first: labels measured in another font get cut off when it arrives.
+          const sans = getComputedStyle(document.body).fontFamily
+          const mono = '"JetBrains Mono Variable", monospace'
+          await document.fonts.load(`16px ${hand ? sans : mono}`).catch(() => [])
+          mermaid.initialize(
+            hand
+              ? {
+                  startOnLoad: false,
+                  securityLevel: "strict",
+                  look: "handDrawn",
+                  theme: "base",
+                  themeVariables: { ...HAND_COLOURS[resolvedTheme === "dark" ? "dark" : "light"], fontSize: "15px" },
+                  fontFamily: sans,
+                }
+              : {
+                  startOnLoad: false,
+                  securityLevel: "strict",
+                  theme: resolvedTheme === "dark" ? "dark" : "neutral",
+                  fontFamily: mono,
+                },
+          )
+          return mermaid.render(id, fitPhone(code))
+        }),
+      )
+      .then(({ svg }) => {
         if (!cancelled) {
           setSvg(readableSize(hand ? placeEdgeLabels(svg) : svg))
           setFailed(false)
