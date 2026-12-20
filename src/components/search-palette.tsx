@@ -6,6 +6,7 @@ import { Command as CommandPrimitive } from "cmdk"
 import { Search } from "lucide-react"
 import { searchAction, type PaletteHit } from "@/actions/search"
 import { embedQuery, onEmbedderStatus, warmUp, type EmbedderStatus } from "@/lib/embedder"
+import { recentPages } from "@/lib/recent-pages"
 import { Command, CommandDialog, CommandList } from "@/components/ui/command"
 
 const OPEN_EVENT = "sb:open-search"
@@ -107,6 +108,8 @@ export function SearchPalette({ simple = false }: { simple?: boolean }) {
   // Empty box: the simple app shows nothing (the tab bar already has these); the full app lists them.
   const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : simple ? [] : shortcuts
   const notes = q ? hits : []
+  // Empty box in the simple app: the last 3 pages opened on this phone (read only once the box is open).
+  const recent = open && simple && !q ? recentPages() : []
 
   function go(href: string) {
     setOpen(false)
@@ -156,6 +159,15 @@ export function SearchPalette({ simple = false }: { simple?: boolean }) {
               {/* Only the full app searches by meaning; pages are searched by their words. */}
               {simple ? "Nothing found. Try other words." : "Nothing found. Try other words, or describe the idea."}
             </p>
+          )}
+          {recent.length > 0 && (
+            <CommandPrimitive.Group heading={<span className={heading}>Recent</span>}>
+              {recent.map((p) => (
+                <CommandPrimitive.Item key={p.id} value={p.id} onSelect={() => go(`/p/${p.id}`)} className={item}>
+                  <span className="min-w-0 truncate">{p.title}</span>
+                </CommandPrimitive.Item>
+              ))}
+            </CommandPrimitive.Group>
           )}
           {actions.length > 0 && (
             <CommandPrimitive.Group heading={<span className={heading}>Go to</span>}>

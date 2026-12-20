@@ -49,7 +49,7 @@ function Box({ value, onChange, onEnter, label, autoFocus, hint }: { value: stri
 }
 
 /** Question and answer boxes. Used to add a card and to fix one. */
-function CardForm({
+export function CardForm({
   initial,
   submitLabel,
   autoFocus,

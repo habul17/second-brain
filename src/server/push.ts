@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 import webpush from "web-push"
 import { db } from "@/db"
 import { pushSubscriptions, settings } from "@/db/schema"
-import { minutesFor, todayCards } from "@/server/cards"
+import { minutesFor, remindToday, todayCards } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { todayPlan } from "@/server/review"
 import { localDate } from "@/server/stats"
@@ -73,7 +73,7 @@ export async function sendDueReminders(now = new Date()) {
     if (!isOwner(s.userId)) {
       // Everyone else reviews the cards on their pages.
       const { round } = await todayCards(s.userId, s.timezone, s.dailyMinutes)
-      if (round === 0) continue
+      if (round === 0 || !(await remindToday(s.userId, s.timezone, today))) continue
       reminded += await sendToUser(s.userId, { title: `${round} card${round === 1 ? "" : "s"} to review`, body: `About ${minutesFor(round)} min.`, url: "/review" })
       continue
     }

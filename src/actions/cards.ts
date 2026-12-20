@@ -2,7 +2,7 @@
 
 import { z } from "zod"
 import type { FoundCard } from "@/lib/card-lines"
-import { addCard, answerCard, deleteCard, makeCards, restoreCard, unmakeCards, updateCard, type PageCard } from "@/server/cards"
+import { addCard, answerCard, deleteCard, makeCards, restoreCard, undoAnswer, unmakeCards, updateCard, type PageCard } from "@/server/cards"
 import { PageError } from "@/server/pages"
 import { requireUser } from "@/server/session"
 
@@ -71,7 +71,32 @@ export async function answerCardAction(cardId: string, rating: number, durationM
   const grade = z.union([z.literal(1), z.literal(2), z.literal(3)]).parse(rating)
   // Up to 10 minutes per card counts as time spent; longer means the phone was put down.
   const ms = durationMs == null ? null : Math.max(0, Math.min(Math.round(durationMs), 10 * 60 * 1000))
-  await answerCard(user.id, id.parse(cardId), grade, ms)
+  return answerCard(user.id, id.parse(cardId), grade, ms)
+}
+
+const before = snapshot.pick({
+  due: true,
+  stability: true,
+  difficulty: true,
+  elapsedDays: true,
+  scheduledDays: true,
+  learningSteps: true,
+  reps: true,
+  lapses: true,
+  state: true,
+  lastReview: true,
+})
+
+/** Takes back the last answer in a review. Returns false if it can't (too old, or answered again since). */
+export async function undoAnswerAction(reviewId: string, schedule: z.input<typeof before>) {
+  const user = await requireUser()
+  try {
+    await undoAnswer(user.id, id.parse(reviewId), before.parse(schedule))
+    return true
+  } catch (e) {
+    if (e instanceof PageError || e instanceof z.ZodError) return false
+    throw e
+  }
 }
 
 const keys = z.array(z.string().max(300)).max(50)

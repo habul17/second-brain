@@ -180,16 +180,56 @@ export async function todayCards(userId: string, timeZone: string, dailyMinutes:
   return { hasCards: any.n > 0, due: due.n, more: Math.min(due.n, perRound), reviewed: done.n, round, perRound, tomorrow: tomorrow.n }
 }
 
+/** A card's schedule, as it was before an answer, so Undo can put it back. */
+export type CardSchedule = Pick<
+  typeof pageCards.$inferSelect,
+  "due" | "stability" | "difficulty" | "elapsedDays" | "scheduledDays" | "learningSteps" | "reps" | "lapses" | "state" | "lastReview"
+>
+
 export async function answerCard(userId: string, cardId: string, rating: ReviewRating, durationMs: number | null) {
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [row] = await tx
       .select()
       .from(pageCards)
       .where(and(eq(pageCards.id, cardId), eq(pageCards.userId, userId)))
       .for("update")
     if (!row) throw new PageError("This card was deleted.")
+    const before: CardSchedule = {
+      due: row.due,
+      stability: row.stability,
+      difficulty: row.difficulty,
+      elapsedDays: row.elapsedDays,
+      scheduledDays: row.scheduledDays,
+      learningSteps: row.learningSteps,
+      reps: row.reps,
+      lapses: row.lapses,
+      state: row.state,
+      lastReview: row.lastReview,
+    }
     await tx.update(pageCards).set(schedule(row, rating)).where(eq(pageCards.id, cardId))
-    await tx.insert(pageCardReviews).values({ userId, cardId, rating, durationMs })
+    const [review] = await tx.insert(pageCardReviews).values({ userId, cardId, rating, durationMs }).returning({ id: pageCardReviews.id })
+    return { reviewId: review.id, before }
+  })
+}
+
+/**
+ * Undo the last answer: the card gets its old schedule back and the answer is forgotten (streak and counts too).
+ * Only the card's latest answer, and only soon after it.
+ */
+export async function undoAnswer(userId: string, reviewId: string, before: CardSchedule) {
+  await db.transaction(async (tx) => {
+    const [review] = await tx
+      .select()
+      .from(pageCardReviews)
+      .where(and(eq(pageCardReviews.id, reviewId), eq(pageCardReviews.userId, userId)))
+    if (!review?.cardId || Date.now() - review.reviewedAt.getTime() > 60 * 60 * 1000) throw new PageError("That answer can't be undone now.")
+    const [newer] = await tx
+      .select({ n: count() })
+      .from(pageCardReviews)
+      .where(and(eq(pageCardReviews.cardId, review.cardId), gt(pageCardReviews.reviewedAt, review.reviewedAt)))
+    if (newer.n > 0) throw new PageError("That answer can't be undone now.")
+    await tx.update(pageCards).set(before).where(and(eq(pageCards.id, review.cardId), eq(pageCards.userId, userId)))
+    await tx.delete(pageCardReviews).where(eq(pageCardReviews.id, reviewId))
   })
 }
 
@@ -213,12 +253,7 @@ export async function cardStats(userId: string, timeZone: string, days = 26 * 7)
   ])
   const byDay = new Map(rows.map((r) => [r.day, r]))
   const today = localDate(new Date(), timeZone)
-  let cursor = byDay.has(today) ? today : addDays(today, -1)
-  let streak = 0
-  while (byDay.has(cursor)) {
-    streak++
-    cursor = addDays(cursor, -1)
-  }
+  const { streak, savers, lastSaved } = streakWithSavers(new Set(byDay.keys()), today)
   const cells = Array.from({ length: days }, (_, i) => {
     const day = addDays(today, i - days + 1)
     return { day, n: byDay.get(day)?.n ?? 0 }
@@ -226,9 +261,72 @@ export async function cardStats(userId: string, timeZone: string, days = 26 * 7)
   return {
     cells,
     streak,
+    savers,
+    lastSaved,
+    reviewedToday: byDay.has(today),
     today,
     // Any review today counts as at least a minute: "0 min" right after a review feels like nothing happened.
     minutesToday: byDay.has(today) ? Math.max(1, Math.round((byDay.get(today)?.ms ?? 0) / 60000)) : 0,
     remembered: kept.total ? Math.round((kept.kept / kept.total) * 100) : null,
   }
+}
+
+const SAVER_EVERY = 15
+const MAX_SAVERS = 3
+
+/**
+ * Days in a row with at least one answer. Every 15 days in a row earns a saver (you hold at most 3);
+ * a missed day uses one on its own, so the streak goes on (that day doesn't add to it). Today isn't missed until it's over.
+ */
+export function streakWithSavers(days: Set<string>, today: string) {
+  let streak = 0
+  let savers = 0
+  let lastSaved: string | null = null
+  const first = [...days].sort()[0]
+  if (!first) return { streak, savers, lastSaved }
+  for (let d = first; d <= today; d = addDays(d, 1)) {
+    if (days.has(d)) {
+      streak++
+      if (streak % SAVER_EVERY === 0) savers = Math.min(MAX_SAVERS, savers + 1)
+    } else if (d === today) {
+      break
+    } else if (streak > 0 && savers > 0) {
+      savers--
+      lastSaved = d
+    } else {
+      streak = 0
+    }
+  }
+  return { streak, savers, lastSaved }
+}
+
+/** "84% remembered this week": only from your second week, with 50+ answers, and only when it's 70% or more. */
+export async function weekRemembered(userId: string) {
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  const [[week], [first]] = await Promise.all([
+    db
+      .select({ total: count(), kept: sql<number>`count(*) filter (where ${pageCardReviews.rating} > 1)::int` })
+      .from(pageCardReviews)
+      .where(and(eq(pageCardReviews.userId, userId), gte(pageCardReviews.reviewedAt, weekAgo))),
+    db.select({ at: sql<Date | null>`min(${pageCardReviews.reviewedAt})` }).from(pageCardReviews).where(eq(pageCardReviews.userId, userId)),
+  ])
+  if (!first.at || new Date(first.at) > weekAgo || week.total < 50) return null
+  const pct = Math.round((week.kept / week.total) * 100)
+  return pct >= 70 ? pct : null
+}
+
+/**
+ * Reminders slow down when they're ignored, so nobody has to block them: daily for 3 days after your last answer,
+ * then every 3rd day, then weekly after 2 weeks. One answer brings the daily reminder back.
+ */
+export async function remindToday(userId: string, timeZone: string, today: string) {
+  const [answer] = await db.select({ at: sql<string | null>`max(${pageCardReviews.reviewedAt})` }).from(pageCardReviews).where(eq(pageCardReviews.userId, userId))
+  // Never answered yet: count from the first card.
+  const [made] = answer.at ? [answer] : await db.select({ at: sql<string | null>`min(${pageCards.createdAt})` }).from(pageCards).where(eq(pageCards.userId, userId))
+  if (!made.at) return true
+  const last = localDate(new Date(made.at), timeZone)
+  const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${last}T12:00:00Z`)) / (24 * 60 * 60 * 1000))
+  if (days <= 3) return true
+  if (days < 14) return days % 3 === 0
+  return days % 7 === 0
 }

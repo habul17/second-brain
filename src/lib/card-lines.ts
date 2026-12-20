@@ -1,6 +1,6 @@
 /**
  * Finds lines in a page that could become cards. No AI: three plain rules.
- *  1. "Word: meaning"                  → front "Word", back "meaning".
+ *  1. "Word: meaning"                  → front "Word", back "meaning". "Word<Tab>meaning" too (Quizlet's copy).
  *  2. A line ending in "?" or ":"      → front is that line, back is the line or bullets right under it.
  *  3. A line with **bold** words       → front is the line with them hidden ("___"), back is the bold words.
  * Nothing becomes a card on its own: the user picks from what this finds.
@@ -195,6 +195,14 @@ export function findCards(markdown: string): FoundCard[] {
       if (!answer) return
       answer.used.forEach((k) => used.add(k))
       return add(front, answer.back)
+    }
+
+    // 1. "Word<Tab>meaning": how Quizlet (and spreadsheets) copy a set. The tab is the split, so the word can be longer.
+    const tabbed = /^([^\t]+?)\t+([^\t].*)$/.exec(text)
+    if (tabbed) {
+      const front = plain(tabbed[1])
+      const back = plain(tabbed[2])
+      if (hasLetter(front) && front.length <= MAX_FRONT && back && back.length <= MAX_BACK) return add(front, back)
     }
 
     // 1. "Word: meaning".

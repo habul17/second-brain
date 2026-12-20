@@ -1,6 +1,6 @@
 import { CardReview } from "@/components/review/card-review"
 import { ReviewSession } from "@/components/review/review-session"
-import { cardsFor, dueCards, todayCards } from "@/server/cards"
+import { cardStats, cardsFor, dueCards, todayCards, weekRemembered } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { buildSession } from "@/server/review"
 import { requireUser } from "@/server/session"
@@ -19,8 +19,10 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
     const { timezone: tz, dailyMinutes } = await pageSettings(user.id)
     const today = await todayCards(user.id, tz, dailyMinutes)
     const limit = "more" in params ? cardsFor(dailyMinutes) : today.round
-    const items = limit ? await dueCards(user.id, tz, limit) : []
-    return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} tomorrow={today.tomorrow} round={round} />
+    const [items, stats, week] = await Promise.all([limit ? dueCards(user.id, tz, limit) : [], cardStats(user.id, tz), weekRemembered(user.id)])
+    // For the one quiet line on "Done!": the streak (with savers) and, from week 2, how much you remembered.
+    const progress = { streak: stats.streak, reviewedToday: stats.reviewedToday, lastSaved: stats.lastSaved, week }
+    return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} tomorrow={today.tomorrow} round={round} progress={progress} />
   }
 
   const session = await buildSession(user.id)

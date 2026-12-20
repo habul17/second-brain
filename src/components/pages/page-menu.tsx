@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Check, Folder, Library } from "lucide-react"
 import { toast } from "sonner"
 import { deletePageAction, movePageAction } from "@/actions/pages"
+import { forgetPage } from "@/lib/recent-pages"
 import { PickSheet } from "@/components/pick-sheet"
 import { ConfirmDelete } from "@/components/section-actions"
 import type { LibraryFolder } from "@/server/pages"
@@ -91,6 +92,7 @@ export function PageMenu({
         onConfirm={async () => {
           await beforeDelete()
           await deletePageAction(pageId)
+          forgetPage(pageId)
           router.replace("/library")
           router.refresh()
         }}

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { rememberPage } from "@/lib/recent-pages"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Pencil, X } from "lucide-react"
@@ -119,6 +120,12 @@ export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props)
     // save() reads the latest text through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, body])
+
+  // The empty search box lists the last pages opened on this phone.
+  const recentTitle = titleOf(title, body) || "Untitled"
+  useEffect(() => {
+    if (readId) rememberPage(readId, recentTitle)
+  }, [readId, recentTitle])
 
   // Leaving the app (or the tab) saves right away; closing with unsaved words asks first.
   useEffect(() => {

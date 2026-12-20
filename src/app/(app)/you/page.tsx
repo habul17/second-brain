@@ -69,6 +69,8 @@ export default async function YouPage() {
             <div>
               <b className="block text-[28px] font-medium">{plural(stats.streak, "day")}</b>
               <span className="text-muted-foreground">in a row</span>
+              {/* Savers: one for every 15 days in a row; a missed day uses one on its own. */}
+              {"savers" in stats && stats.savers > 0 && <span className="block text-sm text-muted-foreground">{plural(stats.savers, "saver")}</span>}
             </div>
           )}
           {remembered !== null && (
