@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "cn"
-import { Outline } from "@/components/scribbles"
+import { PenBox } from "@/components/scribbles"
 
 /** One settings line: the name on the left, its value or control on the right. Lines get a hairline between them. */
 export const rowClass = "flex min-h-[54px] w-full min-w-0 items-center gap-3 py-2 text-left [&+&]:border-t"
@@ -15,7 +15,7 @@ export function Group({ title, children }: { title: string; children: ReactNode 
       <h2 className="ml-1.5 text-lg font-medium">{title}</h2>
       {/* The rows sit in a pen-drawn box. */}
       <div className="relative grid grid-cols-[minmax(0,1fr)] px-5 py-1.5 sm:px-7">
-        <Outline />
+        <PenBox />
         {children}
       </div>
     </section>
@@ -25,7 +25,8 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 export function Row({ label, sub, quiet, onClick, children }: { label: string; sub?: ReactNode; quiet?: boolean; onClick?: () => void; children?: ReactNode }) {
   const body = (
     <>
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      {/* min-w-min: the label never shrinks away; a long value (an email) is cut short instead. */}
+      <span className="grid min-w-min flex-1 gap-0.5">
         <span className={cn("truncate", quiet ? "text-muted-foreground" : "font-semibold")}>{label}</span>
         {sub && <span className="text-sm text-muted-foreground">{sub}</span>}
       </span>

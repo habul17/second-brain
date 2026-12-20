@@ -1,7 +1,9 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { BringBackButton } from "@/components/note/archive"
 import { PenLine, Underline } from "@/components/scribbles"
 import { listArchived } from "@/server/notes"
+import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
 
@@ -12,6 +14,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 /** Archived notes: open one to read it, or bring it back into the lists and reviews. */
 export default async function ArchivePage() {
   const user = await requireUser()
+  // Archive is part of the full app only.
+  if (!isOwner(user.id)) redirect("/library")
   const [notes, settings] = await Promise.all([listArchived(user.id), pageSettings(user.id)])
   const day = (d: Date) => d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: settings.timezone })
 

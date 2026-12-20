@@ -213,13 +213,14 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
             <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{shownTitle}</h1>
             {/* Cards live under the title: one quiet line, the cards open on their own screen. */}
             {readId && (
-              <Link href={cards ? `/p/${readId}/cards` : `/p/${readId}/cards?add`} className="-ml-0.5 inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
+              <Link href={cards ? `/p/${readId}/cards` : `/p/${readId}/cards?add`} className="inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
                 {cards ? `Cards · ${cards}` : "Add a card"}
               </Link>
             )}
           </div>
           {body.trim() ? (
-            <Markdown linkMap={linkMap} pageLinks onToggleTask={toggleTask}>
+            // pre-line: a line right under another stays on its own line, as in the editor and in Obsidian.
+            <Markdown linkMap={linkMap} pageLinks onToggleTask={toggleTask} className="[&_p]:whitespace-pre-line">
               {body}
             </Markdown>
           ) : (

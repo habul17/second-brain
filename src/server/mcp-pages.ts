@@ -28,7 +28,8 @@ How to write it
 - Link other pages with [[Exact page title]].
 
 Cards
-- The user writes their own flashcards on each page. Don't write cards for them; after saving, you can suggest one or two questions they could turn into cards.
+- The user picks their own cards: on a page, "Make cards from this page" offers lines written as "Word: meaning", a line ending in "?" with its answer on the next line, and sentences with **bold** words (the bold part is hidden). Nothing becomes a card on its own.
+- So write the few key facts on each page in one of those forms. Don't make cards yourself.
 
 After saving, give the user the page's link.`
 

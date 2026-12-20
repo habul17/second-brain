@@ -20,6 +20,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const [settings, keys, params] = await Promise.all([pageSettings(user.id), listApiKeys(user.id), searchParams])
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   const owner = isOwner(user.id)
+  // A guest from the start: logging out would lose their pages, so they get Sign in instead.
+  const guest = user.isAnonymous && user.name === "Guest"
 
   return (
     <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-11 pb-10">
@@ -55,18 +57,23 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       </Group>
 
       <Group title="Account">
-        <Row label="Name">
-          <Value>{user.name}</Value>
-        </Row>
-        <Row label="Email">
-          <Value>{user.email}</Value>
-        </Row>
+        {/* Guests and the demo have no real name or email yet (only a made-up one). */}
+        {!user.isAnonymous && (
+          <>
+            <Row label="Name">
+              <Value>{user.name}</Value>
+            </Row>
+            <Row label="Email">
+              <Value>{user.email}</Value>
+            </Row>
+          </>
+        )}
         <Row label="Time zone">
           <Value>{settings.timezone.replace(/_/g, " ")}</Value>
         </Row>
         <ThemeRow />
-        {/* A guest has no account yet: logging out would lose their notes, so they get the way to keep them instead. */}
-        {user.isAnonymous && user.name === "Guest" ? (
+        {/* A guest gets the way to keep their pages instead of Log out. */}
+        {guest ? (
           <Link href="/signup" className={rowClass}>
             <span className="flex-1 font-semibold">Sign in to keep your {owner ? "notes" : "pages"}</span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

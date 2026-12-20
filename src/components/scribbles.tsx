@@ -48,6 +48,33 @@ export function Outline({ strong }: { strong?: boolean }) {
   )
 }
 
+/**
+ * The grey pen box for tall boxes (a list of rows). Outline stretches its wobble with the height,
+ * so on a tall box the line runs into the text; here each side is its own strip, so the line stays
+ * at the edge at any size. The four sides meet at the corners. (An SVG doesn't stretch between
+ * left and right like a div, so each side gets its size in full.)
+ */
+export function PenBox() {
+  const strip = "absolute overflow-visible"
+  const pen = { stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", vectorEffect: "non-scaling-stroke" } as const
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 text-muted-foreground/70">
+      <svg viewBox="0 0 420 12" preserveAspectRatio="none" fill="none" className={cn(strip, "top-0 left-1.5 h-3 w-[calc(100%-12px)]")}>
+        <path d="M0 6 C 120 4, 300 7, 420 5" {...pen} />
+      </svg>
+      <svg viewBox="0 0 12 300" preserveAspectRatio="none" fill="none" className={cn(strip, "top-[5px] right-0 h-[calc(100%-10px)] w-3")}>
+        <path d="M6 0 C 8 100, 5 200, 7 300" {...pen} />
+      </svg>
+      <svg viewBox="0 0 420 12" preserveAspectRatio="none" fill="none" className={cn(strip, "bottom-0 left-[5px] h-3 w-[calc(100%-10px)]")}>
+        <path d="M420 7 C 300 9, 120 5, 0 8" {...pen} />
+      </svg>
+      <svg viewBox="0 0 12 300" preserveAspectRatio="none" fill="none" className={cn(strip, "top-1.5 left-0 h-[calc(100%-10px)] w-3")}>
+        <path d="M5 300 C 3 200, 6 100, 6 0" {...pen} />
+      </svg>
+    </div>
+  )
+}
+
 /** A wobbly pen line along the bottom of its parent, for text fields. Turns the accent colour when the field before it has focus. */
 export function PenLine() {
   return (

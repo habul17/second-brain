@@ -45,7 +45,7 @@ export default async function YouPage() {
       {user.isAnonymous && user.name === "Guest" && (
         <Link href="/signup" className="group relative -my-4 flex h-14 items-center justify-between px-5 font-medium">
           <Outline />
-          Sign in to keep your notes
+          Sign in to keep your {isOwner(user.id) ? "notes" : "pages"}
           <ChevronRight className="size-4 text-muted-foreground" />
         </Link>
       )}

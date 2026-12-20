@@ -198,7 +198,7 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
 
   const notes: Note[] = [
     ...(canReset ? [{ text: "forgot it? happens. we'll email a link" }] : []),
-    { text: "one tap, back to your notes", accent: true },
+    { text: "one tap, back to your pages", accent: true },
     // Already a guest or in the demo: a second throwaway account isn't allowed.
     ...(visitor ? [] : [{ text: <DemoLink /> }]),
   ]
@@ -257,13 +257,13 @@ export function SignupForm({ providers, visitor = null }: { providers: Providers
   }
 
   const notes: Note[] = [
-    { text: "learn with Claude, it saves each note here" },
-    { text: "notes come back right before you'd forget them", accent: true },
+    { text: "write pages, then pick your cards" },
+    { text: "cards come back right before you'd forget them", accent: true },
     ...(visitor ? [] : [{ text: <DemoLink /> }]),
   ]
 
   return (
-    <Screen label="Create account" title={visitor === "guest" ? "Keep your notes" : "Start your second brain"} notes={notes}>
+    <Screen label="Create account" title={visitor === "guest" ? "Keep your pages" : "Start your second brain"} notes={notes}>
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Name" name="name" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />

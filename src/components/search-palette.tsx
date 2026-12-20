@@ -151,7 +151,10 @@ export function SearchPalette({ simple = false }: { simple?: boolean }) {
             </CommandPrimitive.Item>
           ))}
           {q && !searching && !notes.length && (
-            <p className="px-4 py-6 text-center text-muted-foreground">Nothing found. Try other words, or describe the idea.</p>
+            <p className="px-4 py-6 text-center text-muted-foreground">
+              {/* Only the full app searches by meaning; pages are searched by their words. */}
+              {simple ? "Nothing found. Try other words." : "Nothing found. Try other words, or describe the idea."}
+            </p>
           )}
           {actions.length > 0 && (
             <CommandPrimitive.Group heading={<span className={heading}>Go to</span>}>
