@@ -313,6 +313,20 @@ export const pageCards = pgTable(
   (t) => [index("page_cards_user_due_idx").on(t.userId, t.due), index("page_cards_page_idx").on(t.pageId, t.createdAt)],
 )
 
+/** Lines of a page that were offered as cards and picked or skipped: they are never offered again. */
+export const pageCardLines = pgTable(
+  "page_card_lines",
+  {
+    pageId: uuid("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    /** The card's front, simplified (see cardKey). */
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.key] })],
+)
+
 /** Every card answer: drives the streak, the 18 weeks and "remembered". */
 export const pageCardReviews = pgTable(
   "page_card_reviews",

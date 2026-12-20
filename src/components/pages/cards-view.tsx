@@ -2,11 +2,13 @@
 
 import { useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { Plus, X } from "lucide-react"
+import { Check, Plus, X } from "lucide-react"
 import { toast } from "sonner"
-import { addCardAction, deleteCardAction, restoreCardAction, updateCardAction } from "@/actions/cards"
+import { addCardAction, deleteCardAction, makeCardsAction, restoreCardAction, unmakeCardsAction, updateCardAction } from "@/actions/cards"
 import { Press } from "@/components/press"
 import { Outline, PenLine } from "@/components/scribbles"
+import { cn } from "cn"
+import type { FoundCard } from "@/lib/card-lines"
 import type { PageCard } from "@/server/cards"
 
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
@@ -113,11 +115,105 @@ function CardForm({
   )
 }
 
+const plural = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`
+
+/**
+ * The cards the page's lines could make, all ticked: untick any, then add the rest.
+ * Every card shown here is remembered, so the unticked ones aren't offered again.
+ */
+function PickCards({ found, onAdd }: { found: FoundCard[]; onAdd: (picked: string[]) => Promise<void> }) {
+  const [picked, setPicked] = useState(() => new Set(found.map((c) => c.key)))
+  const [busy, setBusy] = useState(false)
+  const toggle = (key: string) =>
+    setPicked((p) => {
+      const next = new Set(p)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  return (
+    <>
+      <ul className="grid divide-y">
+        {found.map((c) => {
+          const on = picked.has(c.key)
+          return (
+            <li key={c.key} className="py-1 first:pt-0">
+              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.key)} className="flex w-full items-start gap-4 py-3 text-left">
+                <span className={cn("grid min-w-0 flex-1 gap-1.5 transition-opacity", !on && "opacity-45")}>
+                  <span className="font-medium break-words whitespace-pre-wrap">{c.front}</span>
+                  <span className="break-words whitespace-pre-wrap text-muted-foreground">{c.back}</span>
+                </span>
+                <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border transition-colors", on ? "border-foreground" : "border-muted-foreground/50")}>
+                  {on && <Check className="size-3.5" strokeWidth={3} />}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {/* Always in view at the bottom, however long the list. */}
+      <div className="sticky bottom-0 -mx-6 bg-background px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Press>
+          <button
+            type="button"
+            disabled={busy || picked.size === 0}
+            onClick={async () => {
+              setBusy(true)
+              await onAdd(found.filter((c) => picked.has(c.key)).map((c) => c.key))
+              setBusy(false)
+            }}
+            className={cn(saveButton, "w-full justify-center")}
+          >
+            <Outline strong />
+            Add {plural(picked.size)}
+          </button>
+        </Press>
+      </div>
+    </>
+  )
+}
+
 /** A page's cards: tap one to fix it, ✕ to delete it, and add more at the bottom. Focus mode. */
-export function CardsView({ page, initial, adding: startAdding }: { page: { id: string; title: string }; initial: PageCard[]; adding: boolean }) {
+export function CardsView({
+  page,
+  initial,
+  found: startFound,
+  adding: startAdding,
+}: {
+  page: { id: string; title: string }
+  initial: PageCard[]
+  /** Cards the page's own lines could make. Never added unless picked. */
+  found: FoundCard[]
+  adding: boolean
+}) {
   const [cards, setCards] = useState(initial)
-  const [adding, setAdding] = useState(startAdding || initial.length === 0)
+  const [found, setFound] = useState(startFound)
+  // With lines to make cards from, the screen opens on the choice, not on the boxes (no keyboard popping up).
+  const [adding, setAdding] = useState((startAdding || initial.length === 0) && startFound.length === 0)
+  const [picking, setPicking] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+
+  async function make(picked: string[]) {
+    const res = await makeCardsAction(page.id, { shown: found.map((c) => c.key), picked })
+    if (!res.ok) return void toast(res.error)
+    setCards((c) => [...c, ...res.made])
+    setFound(res.found)
+    setPicking(false)
+    if (!res.keys.length) return void toast("The page changed. Try again.")
+    if (!res.made.length) return
+    const ids = new Set(res.made.map((c) => c.id))
+    toast(`${plural(res.made.length)} added`, {
+      action: {
+        label: "Undo",
+        // The cards go, and their lines can be picked again.
+        onClick: async () => {
+          const undo = await unmakeCardsAction(page.id, { cardIds: [...ids], keys: res.keys })
+          if (!undo.ok) return void toast(undo.error)
+          setCards((c) => c.filter((x) => !ids.has(x.id)))
+          setFound(undo.found)
+        },
+      },
+    })
+  }
 
   async function add(input: { front: string; back: string }) {
     const res = await addCardAction(page.id, input)
@@ -146,56 +242,91 @@ export function CardsView({ page, initial, adding: startAdding }: { page: { id: 
   return (
     <div data-focus className="mx-auto flex min-h-svh w-full max-w-[680px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <header className="flex h-12 items-center">
-        <Link href={`/p/${page.id}`} aria-label="Back to the page" className={`${iconButton} -ml-2.5`}>
-          <X className="size-5" />
-        </Link>
+        {picking ? (
+          <button type="button" onClick={() => setPicking(false)} aria-label="Back to the cards" className={`${iconButton} -ml-2.5`}>
+            <X className="size-5" />
+          </button>
+        ) : (
+          <Link href={`/p/${page.id}`} aria-label="Back to the page" className={`${iconButton} -ml-2.5`}>
+            <X className="size-5" />
+          </Link>
+        )}
       </header>
 
       <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10">
         <div className="grid gap-2">
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight">Cards</h1>
+          <h1 className="text-[28px] leading-tight font-medium tracking-tight">{picking ? "Pick your cards" : "Cards"}</h1>
           <p className="truncate text-muted-foreground">{page.title}</p>
         </div>
 
-        {cards.length > 0 && (
-          <ul className="grid divide-y">
-            {cards.map((card) => (
-              <li key={card.id} className="py-3 first:pt-0">
-                {editing === card.id ? (
-                  <CardForm
-                    initial={card}
-                    submitLabel="Save"
-                    autoFocus
-                    onCancel={() => setEditing(null)}
-                    onSubmit={async (input) => {
-                      const res = await updateCardAction(card.id, input)
-                      if (!res.ok) return res.error
-                      setCards((c) => c.map((x) => (x.id === card.id ? res.card : x)))
-                      setEditing(null)
-                    }}
-                  />
-                ) : (
-                  <div className="flex items-start gap-2">
-                    <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
-                      <span className="font-medium break-words whitespace-pre-wrap">{card.front}</span>
-                      <span className="break-words whitespace-pre-wrap text-muted-foreground">{card.back}</span>
-                    </button>
-                    <button type="button" onClick={() => remove(card)} aria-label={`Delete this card: ${card.front}`} className={`${iconButton} -mr-2.5 -mt-1.5`}>
-                      <X className="size-4" />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {adding ? (
-          <CardForm submitLabel="Add card" autoFocus onSubmit={add} onCancel={cards.length ? () => setAdding(false) : undefined} />
+        {picking ? (
+          <PickCards found={found} onAdd={make} />
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className={quiet}>
-            <Plus className="size-4" /> Add a card
-          </button>
+          <>
+            {cards.length > 0 && (
+              <ul className="grid divide-y">
+                {cards.map((card) => (
+                  <li key={card.id} className="py-3 first:pt-0">
+                    {editing === card.id ? (
+                      <CardForm
+                        initial={card}
+                        submitLabel="Save"
+                        autoFocus
+                        onCancel={() => setEditing(null)}
+                        onSubmit={async (input) => {
+                          const res = await updateCardAction(card.id, input)
+                          if (!res.ok) return res.error
+                          setCards((c) => c.map((x) => (x.id === card.id ? res.card : x)))
+                          setEditing(null)
+                        }}
+                      />
+                    ) : (
+                      <div className="flex items-start gap-2">
+                        <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
+                          <span className="font-medium break-words whitespace-pre-wrap">{card.front}</span>
+                          <span className="break-words whitespace-pre-wrap text-muted-foreground">{card.back}</span>
+                        </button>
+                        <button type="button" onClick={() => remove(card)} aria-label={`Delete this card: ${card.front}`} className={`${iconButton} -mr-2.5 -mt-1.5`}>
+                          <X className="size-4" />
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {adding ? (
+              <div className="grid gap-6">
+                {cards.length === 0 && found.length === 0 && <p className="text-muted-foreground">Tip: lines like &ldquo;Word: meaning&rdquo; on the page can become cards.</p>}
+                <CardForm submitLabel="Add card" autoFocus onSubmit={add} onCancel={cards.length || found.length ? () => setAdding(false) : undefined} />
+              </div>
+            ) : cards.length === 0 && found.length > 0 ? (
+              // A page with no cards: make them from its lines, or write one.
+              <div className="grid gap-3">
+                <Press>
+                  <button type="button" onClick={() => setPicking(true)} className={cn(saveButton, "w-full justify-center")}>
+                    <Outline strong />
+                    Make cards from this page
+                  </button>
+                </Press>
+                <button type="button" onClick={() => setAdding(true)} className={cn(quiet, "mx-auto")}>
+                  Add one yourself
+                </button>
+              </div>
+            ) : (
+              <div className="grid">
+                <button type="button" onClick={() => setAdding(true)} className={quiet}>
+                  <Plus className="size-4" /> Add a card
+                </button>
+                {found.length > 0 && (
+                  <button type="button" onClick={() => setPicking(true)} className={quiet}>
+                    <Plus className="size-4" /> Make cards from this page
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>

@@ -1,7 +1,8 @@
 "use server"
 
 import { z } from "zod"
-import { addCard, answerCard, deleteCard, restoreCard, updateCard, type PageCard } from "@/server/cards"
+import type { FoundCard } from "@/lib/card-lines"
+import { addCard, answerCard, deleteCard, makeCards, restoreCard, unmakeCards, updateCard, type PageCard } from "@/server/cards"
 import { PageError } from "@/server/pages"
 import { requireUser } from "@/server/session"
 
@@ -71,4 +72,30 @@ export async function answerCardAction(cardId: string, rating: number, durationM
   // Up to 10 minutes per card counts as time spent; longer means the phone was put down.
   const ms = durationMs == null ? null : Math.max(0, Math.min(Math.round(durationMs), 10 * 60 * 1000))
   await answerCard(user.id, id.parse(cardId), grade, ms)
+}
+
+const keys = z.array(z.string().max(300)).max(50)
+
+export type MadeResult = { ok: true; made: PageCard[]; keys: string[]; found: FoundCard[] } | { ok: false; error: string }
+
+/** Adds the cards picked from the page's lines; `shown` is every card the picker showed. */
+export async function makeCardsAction(pageId: string, input: { shown: string[]; picked: string[] }): Promise<MadeResult> {
+  const user = await requireUser()
+  try {
+    return { ok: true, ...(await makeCards(user.id, id.parse(pageId), z.object({ shown: keys, picked: keys }).parse(input))) }
+  } catch (e) {
+    if (e instanceof PageError) return { ok: false, error: e.message }
+    throw e
+  }
+}
+
+export async function unmakeCardsAction(pageId: string, input: { cardIds: string[]; keys: string[] }) {
+  const user = await requireUser()
+  try {
+    const found = await unmakeCards(user.id, id.parse(pageId), z.object({ cardIds: z.array(id).max(50), keys }).parse(input))
+    return { ok: true as const, found }
+  } catch (e) {
+    if (e instanceof PageError) return { ok: false as const, error: e.message }
+    throw e
+  }
 }

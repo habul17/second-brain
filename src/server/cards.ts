@@ -1,7 +1,8 @@
 import "server-only"
-import { and, asc, count, eq, gt, gte, sql } from "drizzle-orm"
+import { and, asc, count, eq, gt, gte, inArray, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { pageCardReviews, pageCards, pages } from "@/db/schema"
+import { pageCardLines, pageCardReviews, pageCards, pages } from "@/db/schema"
+import { cardKey, findCards, type FoundCard } from "@/lib/card-lines"
 import { newCard, schedule, type ReviewRating } from "@/server/fsrs"
 import { PageError } from "@/server/pages"
 import { addDays, localDate } from "@/server/stats"
@@ -76,6 +77,62 @@ export async function restoreCard(userId: string, snapshot: CardSnapshot) {
     .returning(card)
   if (!row) throw new PageError("Couldn't bring the card back.")
   return row
+}
+
+/** How many found cards the picker shows at once. */
+const PICK_AT_ONCE = 20
+
+/** Cards the page's own lines could make: not offered before (picked or skipped) and not already a card. */
+export async function foundCards(userId: string, pageId: string): Promise<FoundCard[]> {
+  const [page] = await db.select({ body: pages.body }).from(pages).where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+  if (!page) return []
+  const [offered, existing] = await Promise.all([
+    db.select({ key: pageCardLines.key }).from(pageCardLines).where(eq(pageCardLines.pageId, pageId)),
+    db.select({ front: pageCards.front }).from(pageCards).where(and(eq(pageCards.pageId, pageId), eq(pageCards.userId, userId))),
+  ])
+  const done = new Set([...offered.map((r) => r.key), ...existing.map((c) => cardKey(c.front))])
+  return findCards(page.body)
+    .filter((c) => !done.has(c.key))
+    .slice(0, PICK_AT_ONCE)
+}
+
+/**
+ * Adds the picked cards. Every card that was shown is remembered, so skipped lines aren't offered again.
+ * The page is read again here: only cards its lines really make can be added.
+ */
+export async function makeCards(userId: string, pageId: string, input: { shown: string[]; picked: string[] }) {
+  const shown = new Set(input.shown)
+  const picked = new Set(input.picked)
+  const offered = (await foundCards(userId, pageId)).filter((c) => shown.has(c.key))
+  // The page changed since the list was shown (another tab): nothing to add, here's the new list.
+  if (!offered.length) return { made: [], keys: [], found: await foundCards(userId, pageId) }
+  const now = Date.now()
+  const made = await db.transaction(async (tx) => {
+    await tx
+      .insert(pageCardLines)
+      .values(offered.map((c) => ({ pageId, key: c.key })))
+      .onConflictDoNothing()
+    const rows = offered.filter((c) => picked.has(c.key))
+    if (!rows.length) return []
+    // One after another, so they keep the page's order.
+    return tx
+      .insert(pageCards)
+      .values(rows.map((c, i) => ({ userId, pageId, front: c.front, back: c.back, ...newCard(), createdAt: new Date(now + i) })))
+      .returning(card)
+  })
+  return { made, keys: offered.map((c) => c.key), found: await foundCards(userId, pageId) }
+}
+
+/** Undo "Add N cards": the cards go, and their lines can be offered again. */
+export async function unmakeCards(userId: string, pageId: string, input: { cardIds: string[]; keys: string[] }) {
+  const [page] = await db.select({ id: pages.id }).from(pages).where(and(eq(pages.id, pageId), eq(pages.userId, userId)))
+  if (!page) throw new PageError("This page was deleted.")
+  await db.transaction(async (tx) => {
+    if (input.cardIds.length)
+      await tx.delete(pageCards).where(and(eq(pageCards.userId, userId), eq(pageCards.pageId, pageId), inArray(pageCards.id, input.cardIds)))
+    if (input.keys.length) await tx.delete(pageCardLines).where(and(eq(pageCardLines.pageId, pageId), inArray(pageCardLines.key, input.keys)))
+  })
+  return foundCards(userId, pageId)
 }
 
 /** The end of today in the user's time zone: a card due any time today can be reviewed this morning. */
