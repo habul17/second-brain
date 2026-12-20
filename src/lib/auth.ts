@@ -4,10 +4,12 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { anonymous } from "better-auth/plugins"
+import { APIError } from "better-auth/api"
 import { db } from "@/db"
 import * as schema from "@/db/schema"
 import { sendEmail } from "@/lib/email"
 import { keepGuestNotes, keepGuestPages } from "@/server/guest"
+import { isOwner } from "@/server/owner"
 import { createStarterSections } from "@/server/sections"
 
 const google =
@@ -44,6 +46,16 @@ export const auth = betterAuth({
   },
   socialProviders: { ...(google && { google }), ...(github && { github }) },
   account: { accountLinking: { enabled: true, trustedProviders: ["google", "github"] } },
+  user: {
+    // Settings › Delete account (deleteAccountAction). Everything the user made cascades from the user row.
+    deleteUser: {
+      enabled: true,
+      // The owner's account is never deleted, whatever asks for it.
+      beforeDelete: async (user) => {
+        if (isOwner(user.id)) throw new APIError("FORBIDDEN", { message: "This account can't be deleted." })
+      },
+    },
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 60,
     updateAge: 60 * 60 * 24,

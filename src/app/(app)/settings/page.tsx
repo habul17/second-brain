@@ -3,8 +3,10 @@ import { ChevronRight, Download } from "lucide-react"
 import { LogOutRow, ThemeRow } from "@/components/settings/account-rows"
 import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
+import { DeleteAccountRow } from "@/components/settings/delete-account"
 import { Reminders } from "@/components/settings/reminders"
 import { Group, Row, Value, rowClass } from "@/components/settings/row"
+import { accountSize } from "@/server/account"
 import { listApiKeys } from "@/server/api-keys"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
@@ -16,9 +18,16 @@ const shortDate = (d: Date, timeZone: string) => d.toLocaleDateString("en", { mo
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser()
-  const [settings, keys, params] = await Promise.all([pageSettings(user.id), listApiKeys(user.id), searchParams])
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   const owner = isOwner(user.id)
+  // Delete account is only for people who signed up, in the simple app.
+  const canDelete = !owner && !user.isAnonymous
+  const [settings, keys, params, size] = await Promise.all([
+    pageSettings(user.id),
+    listApiKeys(user.id),
+    searchParams,
+    canDelete ? accountSize(user.id) : null,
+  ])
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   // A guest from the start: logging out would lose their pages, so they get Sign in instead.
   const guest = user.isAnonymous && user.name === "Guest"
 
@@ -80,6 +89,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         ) : (
           <LogOutRow />
         )}
+        {size && <DeleteAccountRow userId={user.id} pages={size.pages} cards={size.cards} />}
       </Group>
     </div>
   )
