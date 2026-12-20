@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Second Brain: remember what you learn</title>
-<meta name="description" content="Pages and folders, your own flashcards, and a few minutes of review a day, right before you'd forget. Bring your notes from Notion or Obsidian.">
+<meta name="description" content="Make flashcards from your notes. They come back right before you forget. Write a page, make a card, and review a few minutes a day. Free, and no sign-up to try.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Second Brain: remember what you learn">
-<meta property="og:description" content="Pages, your own flashcards, and a few minutes of review a day, right before you'd forget.">
+<meta property="og:description" content="Make flashcards from your notes. They come back right before you forget.">
 <meta property="og:image" content="https://secondbrain.abulhassan.dev/landing/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/landing/favicon.svg" type="image/svg+xml">
@@ -18,102 +18,352 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0a0a0a; --ink: #ececea; --body: #b9bab6; --muted: #8f9197; --line: #262626; --pen-dim: #55565c; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); }
+  :root { --bg: #0a0a0a; --ink: #ececea; --body: #b9bab6; --muted: #8f9197; --line: #262626; --pen-dim: #55565c; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); --gap: clamp(112px, 14vw, 184px); }
   * { box-sizing: border-box; }
-  html { background: var(--bg); color: var(--ink); color-scheme: dark; }
-  body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; font: 400 17px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  html { background: var(--bg); color: var(--ink); color-scheme: dark; scroll-behavior: smooth; }
+  body { margin: 0; font: 400 17px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
-  h1, h2, p, ul { margin: 0; padding: 0; }
+  h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
   .skip { position: absolute; left: -9999px; }
   .skip:focus { left: 16px; top: 16px; padding: 8px 12px; background: var(--ink); color: var(--bg); z-index: 10; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+
+  /* Hand-drawn boxes: white pen for the main things, thin grey pen for everything else. */
   .pen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .box { position: relative; }
+  .box > .pen { stroke: var(--pen-dim); stroke-width: 1.6; }
 
-  .nav { display: flex; align-items: center; height: 80px; padding: 0 var(--side); }
+  .nav { display: flex; align-items: center; gap: 28px; height: 80px; padding: 0 var(--side); }
   .nav__spacer { flex: 1; }
-  .nav__login { display: flex; align-items: center; height: 44px; padding: 0 4px; color: var(--muted); transition: color .15s; }
-  .nav__login:hover { color: var(--ink); }
+  .nav__link { display: flex; align-items: center; height: 44px; padding: 0 4px; color: var(--muted); transition: color .15s; }
+  .nav__link:hover { color: var(--ink); }
 
-  /* Phone: words, button, card, then the 3 lines. Laptop: the card sits to the right of the words. */
-  .hero { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "cta" "card" "points"; align-content: center; gap: 48px; padding: 32px var(--side) 72px; }
-  .title { grid-area: title; font-size: clamp(42px, 5.6vw, 76px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
-  .cta { grid-area: cta; display: grid; justify-items: start; gap: 14px; }
-  .points { grid-area: points; list-style: none; display: grid; gap: 14px; color: var(--body); font-size: 18px; max-width: 460px; }
-  .points li { position: relative; padding-left: 22px; }
-  .points li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
-
-  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 56px; min-width: 240px; padding: 0 30px; font-weight: 600; font-size: 17px; transition: transform .15s; }
-  .btn .pen path { stroke: var(--ink); stroke-width: 2; }
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 56px; min-width: 240px; padding: 0 30px; font-weight: 600; font-size: 17px; white-space: nowrap; transition: transform .15s; }
+  .btn > .pen { stroke: var(--ink); stroke-width: 2; }
   .btn:hover { transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
   .btn__time { color: var(--muted); font-weight: 500; }
   .note { color: var(--muted); font-size: 15px; padding-left: 2px; }
+  .cta { display: grid; justify-items: start; gap: 14px; }
+
+  .section { padding: var(--gap) var(--side) 0; }
+  .section[id] { scroll-margin-top: calc(40px - var(--gap)); }
+  .h2 { font-size: clamp(32px, 3.8vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+  .lead { margin-top: 20px; max-width: 560px; color: var(--body); font-size: 19px; text-wrap: pretty; }
+  .small { color: var(--muted); font-size: 15px; }
+
+  /* Hero. Phone: words, button, card. Laptop: the card sits to the right of the words. */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "words" "cta" "card"; gap: 44px; padding: 40px var(--side) 0; }
+  .words { grid-area: words; display: grid; gap: 22px; }
+  .title { font-size: clamp(44px, 5.8vw, 80px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.03; text-wrap: balance; }
+  .sub { max-width: 500px; color: var(--body); font-size: clamp(19px, 1.6vw, 22px); line-height: 1.45; text-wrap: pretty; }
+  .hero .cta { grid-area: cta; }
 
   /* A picture of a card, as it looks in the app. Nothing in it is a button. */
-  .card { grid-area: card; position: relative; display: grid; gap: 22px; padding: 36px 34px 30px; max-width: 520px; width: 100%; }
-  .card > .pen path { stroke: var(--pen-dim); stroke-width: 1.6; }
+  .card { grid-area: card; display: grid; gap: 22px; padding: 36px 34px 30px; max-width: 520px; width: 100%; }
   .card__page { color: var(--muted); font-size: 14px; }
   .card__q { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; margin-top: -10px; }
-  .card__a { border-top: 1px solid var(--line); padding-top: 22px; font-size: 18px; color: var(--ink); }
+  .card__a { border-top: 1px solid var(--line); padding-top: 22px; font-size: 18px; }
   .rate { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; padding-top: 8px; font-size: 18px; font-weight: 500; color: var(--muted); }
   .rate__on { position: relative; color: var(--ink); padding: 4px 6px; }
-  .rate__on .pen { inset: -10px -14px; width: calc(100% + 28px); height: calc(100% + 20px); }
-  .rate__on .pen path { stroke: var(--ink); stroke-width: 2.2; }
+  .rate__on .pen { inset: -10px -14px; width: calc(100% + 28px); height: calc(100% + 20px); stroke: var(--ink); stroke-width: 2.2; }
 
-  .foot { padding: 28px var(--side) 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  /* How it works: 3 steps, each a small picture of the real screen and one line. */
+  .steps { display: grid; gap: 64px; margin-top: 64px; counter-reset: step; }
+  .step { display: grid; grid-template-rows: 1fr auto; gap: 26px; max-width: 520px; }
+  .shot { display: grid; align-content: center; gap: 12px; padding: 30px 28px; }
+  .step__text h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .step__text h3::before { counter-increment: step; content: counter(step); display: inline-block; width: 30px; color: var(--muted); font-weight: 500; }
+  .step__text p { margin-top: 6px; padding-left: 30px; color: var(--body); }
+  .mini__folder { color: var(--muted); font-size: 13px; }
+  .mini__title { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+  .mini__cards { color: var(--muted); font-size: 14px; margin-top: -4px; }
+  .mini__body { display: grid; gap: 6px; margin-top: 6px; color: var(--body); font-size: 15px; line-height: 1.4; }
+  .mini__body li { position: relative; padding-left: 16px; }
+  .mini__body li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+  .field { display: grid; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .field span { color: var(--muted); font-size: 13px; }
+  .field b { font-weight: 500; font-size: 16px; line-height: 1.35; }
+  .field + .field { margin-top: 10px; }
+  .shot--center { justify-items: center; }
+  .shot .btn { min-width: 0; padding: 0 26px; height: 54px; font-size: 16px; }
+  .shot .btn > .pen { stroke: var(--pen-dim); stroke-width: 1.6; }
+  .shot .btn:hover { transform: none; }
 
+  /* Why it works: a hand-drawn memory line that drops, then lasts longer after each review. */
+  .why { display: grid; gap: 56px; align-items: center; }
+  .curve { display: block; width: 100%; max-width: 560px; height: auto; overflow: visible; }
+  .curve .mem { stroke: var(--ink); stroke-width: 2.2; }
+  .curve .dot { fill: var(--bg); stroke: var(--ink); stroke-width: 2.2; }
+  .chart { margin: 0; }
+  .chart figcaption { margin-top: 16px; }
+  .why .small { margin-top: 22px; max-width: 480px; }
+
+  /* Made for minds that wander: 3 short lines. */
+  .traits { display: grid; gap: 40px; margin-top: 56px; }
+  .traits h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .traits p { margin-top: 6px; color: var(--body); }
+
+  /* Pricing: Free now, Pro later. */
+  .plans { display: grid; gap: 32px; margin-top: 56px; max-width: 960px; }
+  .plan { display: grid; align-content: start; gap: 28px; padding: 38px 34px 36px; }
+  .plan__name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 20px; font-weight: 600; }
+  .plan__soon { color: var(--muted); font-size: 15px; font-weight: 500; }
+  .price { display: flex; align-items: baseline; gap: 10px; margin-top: -12px; }
+  .price b { font-size: 52px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .price span { color: var(--muted); }
+  .price__year { color: var(--muted); font-size: 15px; margin-top: -20px; }
+  .ticks { display: grid; gap: 12px; color: var(--body); }
+  .ticks li { position: relative; padding-left: 30px; }
+  .ticks svg { position: absolute; left: 0; top: 5px; width: 18px; height: 14px; overflow: visible; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ticks small { display: block; color: var(--muted); font-size: 14px; }
+  .plan .btn { width: 100%; min-width: 0; }
+
+  /* Questions: closed until tapped. */
+  .faq { margin-top: 48px; max-width: 760px; border-top: 1px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; padding: 18px 0; font-size: 19px; font-weight: 500; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: ""; flex: none; width: 12px; height: 12px; margin-right: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-3px) rotate(45deg); transition: transform .2s; }
+  .faq details[open] summary::after { transform: translateY(3px) rotate(-135deg); }
+  .faq details p { padding: 0 40px 26px 0; color: var(--body); max-width: 640px; }
+
+  .final { display: grid; justify-items: center; gap: 36px; text-align: center; padding-bottom: var(--gap); }
+  .final .cta { justify-items: center; }
+
+  .foot { display: flex; gap: 24px; align-items: center; padding: 28px var(--side) 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .foot a { display: flex; align-items: center; height: 44px; }
+  .foot a:hover { color: var(--ink); }
+  .foot span { flex: 1; }
+
+  @media (min-width: 760px) {
+    .traits { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 48px); }
+    .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (min-width: 920px) {
-    .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "title card" "cta card" "points card"; column-gap: clamp(48px, 7vw, 120px); row-gap: 40px; align-items: center; }
-    .title { align-self: end; }
-    .points { align-self: start; }
+    .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "words card" "cta card"; column-gap: clamp(48px, 7vw, 120px); row-gap: 44px; align-items: center; padding-top: clamp(48px, 9vh, 120px); }
+    .hero + .section { padding-top: clamp(112px, 15vh, 150px); }
+    .words { align-self: end; }
+    .hero .cta { align-self: start; }
     .card { justify-self: end; }
+    .why { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(48px, 7vw, 120px); }
+  }
+  @media (min-width: 1100px) {
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 3vw, 48px); }
+    .step { max-width: none; }
+    .shot { min-height: 236px; }
   }
   @media (max-width: 480px) {
     .btn { width: 100%; }
     .cta { justify-items: stretch; }
+    .final .cta { width: 100%; }
     .card { padding: 30px 24px 24px; }
+    .plan { padding: 32px 24px 28px; }
+    .shot .btn { width: auto; }
   }
-  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover, .btn:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .faq summary::after { transition: none; }
+    .btn:hover, .btn:active { transform: none; }
+  }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+
+<!-- Hand-drawn shapes, drawn once and reused. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="box-a" d="M9 7 C 150 3, 360 6, 512 5 C 516 90, 513 200, 515 293 C 360 297, 150 294, 6 296 C 3 200, 6 90, 9 7 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path id="box-b" d="M7 6 C 160 4, 350 8, 514 6 C 517 100, 514 190, 516 294 C 350 296, 170 298, 8 295 C 5 190, 4 100, 7 6 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path id="box-c" d="M10 5 C 140 7, 380 3, 511 7 C 514 95, 517 210, 513 295 C 380 293, 140 297, 7 294 C 4 210, 7 95, 10 5 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path id="pill" d="M10 6 C 120 2, 300 5, 412 4 C 417 18, 414 34, 416 47 C 300 50, 130 46, 6 49 C 3 34, 6 18, 10 6 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path id="tick" d="M1 7 C 3 9, 5 11, 6 13 C 9 8, 12 4, 17 1"/>
+  </defs>
+</svg>
 
 <header class="nav">
   <a href="/" aria-label="Second Brain, home">
     <svg width="71" height="22" viewBox="0 0 77 24" fill="none" stroke="#ececea" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3 C 2.8 9, 1.4 16, 2.4 21 M8 3 C 8.8 9, 7.4 16, 8.4 21 M14 3 C 14.8 9, 13.4 16, 14.4 21 M20 3 C 20.8 9, 19.4 16, 20.4 21 M-1 17 C 8 13, 16 9, 24 6 M32 3 C 32.8 9, 31.4 16, 32.4 21 M38 3 C 38.8 9, 37.4 16, 38.4 21 M44 3 C 44.8 9, 43.4 16, 44.4 21 M50 3 C 50.8 9, 49.4 16, 50.4 21 M29 17 C 38 13, 46 9, 54 6 M62 3 C 62.8 9, 61.4 16, 62.4 21 M68 3 C 68.8 9, 67.4 16, 68.4 21 M74 3 C 74.8 9, 73.4 16, 74.4 21"/></svg>
   </a>
   <span class="nav__spacer"></span>
-  <a class="nav__login" href="/login">Log in</a>
+  <a class="nav__link" href="#pricing">Pricing</a>
+  <a class="nav__link" href="/login">Log in</a>
 </header>
 
-<main id="main" class="hero">
-  <h1 class="title">Remember what you learn.</h1>
+<main id="main">
+  <section class="hero" aria-label="Second Brain">
+    <div class="words">
+      <h1 class="title">Remember what you learn.</h1>
+      <p class="sub">Make flashcards from your notes. They come back right before you forget.</p>
+    </div>
 
-  <div class="cta">
-    <a class="btn" href="/start"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M10 6 C 120 2, 300 5, 412 4 C 417 18, 414 34, 416 47 C 300 50, 130 46, 6 49 C 3 34, 6 18, 10 6 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Start <span class="btn__time">· 1 min</span></a>
-    <p class="note">No sign-up to try.</p>
-  </div>
+    <div class="cta">
+      <a class="btn" href="/start"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#pill"/></svg>Start <span class="btn__time">· 1 min</span></a>
+      <p class="note">Free. No sign-up to try.</p>
+    </div>
 
-  <section class="card" aria-label="A card, as it looks in the app">
-    <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M9 7 C 150 3, 360 6, 512 5 C 516 90, 513 200, 515 293 C 360 297, 150 294, 6 296 C 3 200, 6 90, 9 7 Z" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-    <p class="card__page">How vaccines work</p>
-    <h2 class="card__q">What does a vaccine teach your body?</h2>
-    <p class="card__a">To fight a germ before you meet it.</p>
-    <div class="rate" aria-label="How it went: Forgot, Shaky or Got it">
-      <span>Forgot</span>
-      <span>Shaky</span>
-      <span class="rate__on"><svg class="pen" viewBox="0 0 250 87" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M138 5 C 38 3, 3 26, 7 52 C 12 83, 200 85, 244 52 C 252 26, 200 4, 112 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Got it</span>
+    <div class="card box" role="img" aria-label="A card, as it looks in the app: How vaccines work. What does a vaccine teach your body? To fight a germ before you meet it. Rated: Got it.">
+      <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-a"/></svg>
+      <p class="card__page">How vaccines work</p>
+      <p class="card__q">What does a vaccine teach your body?</p>
+      <p class="card__a">To fight a germ before you meet it.</p>
+      <div class="rate">
+        <span>Forgot</span>
+        <span>Shaky</span>
+        <span class="rate__on"><svg class="pen" viewBox="0 0 250 87" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M138 5 C 38 3, 3 26, 7 52 C 12 83, 200 85, 244 52 C 252 26, 200 4, 112 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Got it</span>
+      </div>
     </div>
   </section>
 
-  <ul class="points">
-    <li>Pages and folders. Bring yours from Notion or Obsidian.</li>
-    <li>Make your own flashcards on any page.</li>
-    <li>Answer a few each day, right before you'd forget.</li>
-  </ul>
+  <section class="section" aria-labelledby="how">
+    <h2 class="h2" id="how">How it works</h2>
+    <ol class="steps">
+      <li class="step">
+        <div class="shot box" role="img" aria-label="A page called How vaccines work, in the Biology folder, with 2 cards.">
+          <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-b"/></svg>
+          <p class="mini__folder">Biology</p>
+          <p class="mini__title">How vaccines work</p>
+          <p class="mini__cards">Cards · 2</p>
+          <ul class="mini__body">
+            <li>A vaccine shows your body a safe piece of a germ.</li>
+            <li>Your body learns to fight it.</li>
+          </ul>
+        </div>
+        <div class="step__text">
+          <h3>Write a page.</h3>
+          <p>Or bring yours from Notion or Obsidian.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="shot box" role="img" aria-label="A new card: the question and its answer.">
+          <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-c"/></svg>
+          <div class="field"><span>Question</span><b>What does a vaccine teach your body?</b></div>
+          <div class="field"><span>Answer</span><b>To fight a germ before you meet it.</b></div>
+        </div>
+        <div class="step__text">
+          <h3>Make a card.</h3>
+          <p>A question and its answer, in your words.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="shot shot--center box" role="img" aria-label="Home in the app: Review 20 cards, 5 minutes.">
+          <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-a"/></svg>
+          <span class="btn" aria-hidden="true"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none"><use href="#pill"/></svg>Review 20 cards <span class="btn__time">· 5 min</span></span>
+        </div>
+        <div class="step__text">
+          <h3>Review 5 minutes a day.</h3>
+          <p>The app picks which cards come back.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section why" aria-labelledby="why">
+    <div>
+      <h2 class="h2" id="why">Why it works</h2>
+      <p class="lead">Trying to remember something makes it stick. Each card comes back right before you'd forget it, and later each time you get it right.</p>
+      <p class="small">The timing comes from FSRS, the free, open method Anki offers too.</p>
+    </div>
+    <figure class="chart">
+    <svg class="curve" viewBox="14 26 540 150" fill="none" role="img" aria-label="A line for how much you remember. It drops fast at first. After each review it jumps back up and drops more slowly.">
+      <path class="mem" d="M22 34 C 40 110, 62 150, 96 166 L 97 36 C 130 96, 168 136, 214 150 L 215 36 C 268 74, 330 108, 384 124 L 385 36 C 440 56, 500 72, 548 82" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="dot" cx="97" cy="36" r="6"/>
+      <circle class="dot" cx="215" cy="36" r="6"/>
+      <circle class="dot" cx="385" cy="36" r="6"/>
+    </svg>
+      <figcaption class="small">Each dot is a review.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="wander">
+    <h2 class="h2" id="wander">Made for minds that wander</h2>
+    <ul class="traits">
+      <li>
+        <h3>One card at a time.</h3>
+        <p>Nothing else on the screen.</p>
+      </li>
+      <li>
+        <h3>Miss a day? No pile.</h3>
+        <p>Today is still just a few minutes.</p>
+      </li>
+      <li>
+        <h3>One reminder a day.</h3>
+        <p>At the time you pick, or none.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="pricing" aria-labelledby="price">
+    <h2 class="h2" id="price">Pricing</h2>
+    <div class="plans">
+      <div class="plan box">
+        <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-b"/></svg>
+        <h3 class="plan__name">Free</h3>
+        <p class="price"><b>$0</b><span>forever</span></p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Pages and folders</li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Your own flashcards</li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Daily review and a reminder</li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Download everything, anytime</li>
+        </ul>
+        <a class="btn" href="/start"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#pill"/></svg>Start <span class="btn__time">· 1 min</span></a>
+      </div>
+      <div class="plan box">
+        <svg class="pen" viewBox="0 0 520 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#box-c"/></svg>
+        <h3 class="plan__name">Pro <span class="plan__soon">Coming soon</span></h3>
+        <p class="price"><b>$5</b><span>a month</span></p>
+        <p class="price__year">or $40 a year</p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Everything in Free</li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Cards made for you from any page</li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Import from Notion or Obsidian<small>Free until Pro starts</small></li>
+          <li><svg viewBox="0 0 18 14" aria-hidden="true"><use href="#tick"/></svg>Quick save from your phone</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq">
+    <h2 class="h2" id="faq">Questions</h2>
+    <div class="faq">
+      <details>
+        <summary>Do I need to sign up?</summary>
+        <p>No. Try it first. Sign in when you want to keep your pages.</p>
+      </details>
+      <details>
+        <summary>Who writes the cards?</summary>
+        <p>You do, on any page.</p>
+      </details>
+      <details>
+        <summary>Does it work on my phone?</summary>
+        <p>Yes, in your phone's browser. Add it to your Home Screen to use it like an app. On iPhone, reminders need this step.</p>
+      </details>
+      <details>
+        <summary>Can I take my notes with me?</summary>
+        <p>Yes. Download every page as a Markdown file, and your cards as a spreadsheet file, anytime.</p>
+      </details>
+      <details>
+        <summary>Can Claude save pages for me?</summary>
+        <p>Yes. Connect Claude in Settings, and it saves what you learn as pages in your folders.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="section final" aria-labelledby="last">
+    <h2 class="h2" id="last">Learn it once. Keep it.</h2>
+    <div class="cta">
+      <a class="btn" href="/start"><svg class="pen" viewBox="0 0 420 52" preserveAspectRatio="none" fill="none" aria-hidden="true"><use href="#pill"/></svg>Start <span class="btn__time">· 1 min</span></a>
+      <p class="note">Free. No sign-up to try.</p>
+    </div>
+  </section>
 </main>
 
-<footer class="foot">© 2026 Second Brain</footer>
+<footer class="foot">
+  <span>© 2026 Second Brain</span>
+  <a href="#pricing">Pricing</a>
+  <a href="/login">Log in</a>
+</footer>
 </body>
 </html>
