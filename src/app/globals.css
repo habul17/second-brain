@@ -2,17 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
-@import "@fontsource-variable/lexend/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   /* Lexend for everything you read: wide, evenly spaced letters that are easy to read at a glance. */
-  --font-sans: "Lexend Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
   --font-reading: var(--font-sans);
   --font-heading: var(--font-sans);
   /* JetBrains Mono for code only. */
-  --font-hand: var(--font-caveat), cursive;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -249,6 +247,9 @@
 .prose-note ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted-foreground); }
 .prose-note li > ul, .prose-note li > ol { margin-top: 0.35rem; }
 .prose-note strong { font-weight: 700; }
+/* Pages: bold and headings one step lighter, so they stand out without shouting (Lexend's bold is heavy). */
+.prose-note.note-page :is(strong, h1, h3) { font-weight: 600; }
+.prose-note.note-page h2 { font-weight: 500; }
 .prose-note a { text-decoration: underline; text-underline-offset: 3px; }
 .prose-note blockquote {
   border-left: 3px solid var(--foreground);
@@ -275,6 +276,9 @@
 .prose-note th { font-size: 0.85rem; font-weight: 600; color: var(--muted-foreground); }
 .prose-note hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .prose-note img { border-radius: var(--radius-lg); border: 1px solid var(--border); }
+
+/* Diagram labels keep Mermaid's own text settings. The note's word spacing and kept line breaks made them wrap and lose a line. */
+.prose-note svg :is(p, span, div) { word-spacing: normal; white-space: inherit; }
 
 /* Animate step diagrams: arrow labels sit beside the line (above, or below for arrows going down), so the arrows stay whole. */
 .mermaid-hand .edgeLabels foreignObject { overflow: visible; }

@@ -66,6 +66,10 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
     let cancelled = false
     import("mermaid")
       .then(async ({ default: mermaid }) => {
+        // Load the diagram's font first: labels measured in another font get cut off when it arrives.
+        const sans = getComputedStyle(document.body).fontFamily
+        const mono = '"JetBrains Mono Variable", monospace'
+        await document.fonts.load(`16px ${hand ? sans : mono}`).catch(() => [])
         mermaid.initialize(
           hand
             ? {
@@ -74,13 +78,13 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
                 look: "handDrawn",
                 theme: "base",
                 themeVariables: { ...HAND_COLOURS[resolvedTheme === "dark" ? "dark" : "light"], fontSize: "15px" },
-                fontFamily: "Lexend Variable, sans-serif",
+                fontFamily: sans,
               }
             : {
                 startOnLoad: false,
                 securityLevel: "strict",
                 theme: resolvedTheme === "dark" ? "dark" : "neutral",
-                fontFamily: "JetBrains Mono Variable, monospace",
+                fontFamily: mono,
               },
         )
         const { svg } = await mermaid.render(id, fitPhone(code))

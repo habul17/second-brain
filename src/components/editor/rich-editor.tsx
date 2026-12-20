@@ -81,7 +81,7 @@ export function RichEditor({ value, onChange, placeholder, compact = false, bare
         return true
       },
       attributes: {
-        class: cn("tiptap prose-note", compact ? "min-h-16!" : "min-h-40"),
+        class: cn("tiptap prose-note", isPage && "note-page", compact ? "min-h-16!" : "min-h-40"),
         "aria-label": rest["aria-label"] ?? "Editor",
         "aria-multiline": "true",
         role: "textbox",

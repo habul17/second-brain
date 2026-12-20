@@ -14,14 +14,15 @@
 <meta name="theme-color" content="#fafaf8">
 <meta name="color-scheme" content="light">
 <link rel="canonical" href="https://secondbrain.abulhassan.dev/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/landing/fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Lexend from this site (not Google's), plus a fallback sized like Lexend so nothing jumps when it arrives. */
+  @font-face { font-family: "Lexend"; src: url(/landing/fonts/lexend-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Lexend Fallback"; src: local(Arial); ascent-override: 90.98%; descent-override: 22.74%; line-gap-override: 0%; size-adjust: 109.91%; }
   :root { --bg: #fafaf8; --ink: #161616; --body: #474845; --muted: #6b6d72; --line: #e3e3df; --pen-dim: #b4b5b0; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); --gap: clamp(112px, 14vw, 184px); }
   * { box-sizing: border-box; }
   html { background: var(--bg); color: var(--ink); color-scheme: light; scroll-behavior: smooth; }
-  body { margin: 0; font: 400 17px/1.55 "Lexend", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font: 400 17px/1.55 "Lexend", "Lexend Fallback", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
   h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
   ul, ol { list-style: none; }

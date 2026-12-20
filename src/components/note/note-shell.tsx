@@ -114,7 +114,7 @@ function SidebarBody({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left font-hand text-[1.9rem] leading-none font-bold"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left text-[1.9rem] leading-none font-bold"
             >
               <span className="min-w-0 truncate">{section?.name}</span>
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" />

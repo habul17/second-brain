@@ -254,7 +254,7 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
           </div>
           {body.trim() ? (
             // pre-line: a line right under another stays on its own line, as in the editor and in Obsidian.
-            <Markdown linkMap={linkMap} pageLinks math onToggleTask={toggleTask} className="[&_p]:whitespace-pre-line">
+            <Markdown linkMap={linkMap} pageLinks math onToggleTask={toggleTask} className="note-page [&_p]:whitespace-pre-line">
               {body}
             </Markdown>
           ) : (

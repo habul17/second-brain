@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next"
-import { Caveat } from "next/font/google"
+import { Lexend } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import "./globals.css"
 
-// Handwriting, for short notes in the margin only.
-const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-caveat" })
+// Lexend, loaded before the page shows (no jump from the phone's font to Lexend).
+const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend" })
 
 export const metadata: Metadata = {
   title: { default: "Second Brain", template: "%s · Second Brain" },
@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={hand.variable} suppressHydrationWarning>
+    <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <body className="min-h-svh">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider>{children}</TooltipProvider>
