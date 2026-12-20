@@ -4,11 +4,13 @@ import { Children, Fragment, isValidElement, useState, type ReactNode } from "re
 import Link from "next/link"
 import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown"
 import remarkGfm from "remark-gfm"
+import remarkMath from "remark-math"
 import { motion } from "motion/react"
 import { highlight } from "sugar-high"
 import { cn } from "cn"
 import type { Link as MdLink, Parent, PhrasingContent, Root } from "mdast"
 import { ChevronDown } from "lucide-react"
+import { Formula } from "@/components/formula"
 import { Mermaid } from "@/components/mermaid"
 
 const WIKI_LINK = /\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g
@@ -75,6 +77,29 @@ function Blank({ children }: { children: ReactNode }) {
   )
 }
 
+type MathNode = { type: string; value?: string; children?: MathNode[]; position?: { start: { offset?: number }; end: { offset?: number } }; data?: Record<string, unknown> }
+
+/**
+ * After remark-math: "$5 and $10" is money, not a formula (no space just inside a $, no digit right after the
+ * closing $), so it goes back to text. $$…$$ inside a line is drawn on its own line.
+ */
+function mathRules() {
+  return (tree: Root, file: { value: unknown }) => {
+    const src = String(file.value)
+    const walk = (node: MathNode) =>
+      node.children?.forEach((child, i) => {
+        if (child.type !== "inlineMath") return walk(child)
+        const start = child.position?.start.offset
+        const end = child.position?.end.offset
+        if (start === undefined || end === undefined) return
+        const raw = src.slice(start, end)
+        if (raw.startsWith("$$")) child.data = { ...child.data, hProperties: { className: ["language-math", "math-display"] } }
+        else if (!child.value?.trim() || /^\s|\s$/.test(child.value) || /\d/.test(src[end] ?? "")) node.children![i] = { type: "text", value: raw }
+      })
+    walk(tree as unknown as MathNode)
+  }
+}
+
 interface Props {
   children: string
   /** title (lowercase) → note id, for [[links]]. */
@@ -93,12 +118,14 @@ interface Props {
    * that more detail is hidden; tapping the line opens it right below (the Understand step).
    */
   collapsible?: boolean | "info"
+  /** Pages: $x^2$ and $$x^2$$ are drawn as formulas. */
+  math?: boolean
   /** To-dos can be ticked: called with the to-do's line in the text (1 = the first line). */
   onToggleTask?: (line: number) => void
   className?: string
 }
 
-export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bold", hideKeywords = false, inline = false, collapsible = false, onToggleTask, className }: Props) {
+export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bold", hideKeywords = false, inline = false, collapsible = false, math = false, onToggleTask, className }: Props) {
   let order = 0
   const components: Components = {
     a({ href = "", children, title }) {
@@ -196,6 +223,7 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
     code({ className: lang, children }) {
       const text = String(children ?? "")
       const language = /language-(\w+)/.exec(lang ?? "")?.[1]
+      if (math && language === "math") return <Formula tex={text.trim()} display={!lang?.includes("math-inline")} />
       if (language === "mermaid") return <Mermaid code={text.trim()} />
       // Fenced block (has a language or spans lines) vs `inline code`.
       if (language || text.includes("\n")) {
@@ -212,7 +240,7 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
 
   const body = (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, pageLinks ? wikiLinks(linkMap, "/p/", "page") : wikiLinks(linkMap)]}
+      remarkPlugins={[remarkGfm, ...(math ? [remarkMath, mathRules] : []), pageLinks ? wikiLinks(linkMap, "/p/", "page") : wikiLinks(linkMap)]}
       components={components}
       urlTransform={(url) => (url === MISSING ? url : defaultUrlTransform(url))}
     >

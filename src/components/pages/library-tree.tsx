@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, ChevronDown, ChevronRight, FilePlus, FileText, Folder, FolderInput, FolderPlus, Library, Pencil, Plus, Trash2 } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, FilePlus, FileText, Folder, FolderInput, FolderPlus, Layers, Library, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { createFolderAction, deleteFolderAction, deletePageAction, moveFolderAction, movePageAction, renameFolderAction } from "@/actions/pages"
@@ -120,6 +120,10 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
   /** A folder and every folder inside it. */
   const inside = (id: string): string[] => [id, ...foldersIn(id).flatMap((f) => inside(f.id))]
   const empty = folders.length === 0 && pages.length === 0
+  const folderCardCount = (id: string) => {
+    const ids = new Set(inside(id))
+    return pages.reduce((n, p) => n + (p.folderId && ids.has(p.folderId) ? p.cards : 0), 0)
+  }
 
   function rows(parentId: string | null, depth: number): React.ReactNode[] {
     return [
@@ -235,6 +239,12 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
       >
         {menu?.kind === "folder" && (
           <>
+            {/* Before a test: every card in this folder (and the folders inside it), not only the ones due. */}
+            {folderCardCount(menu.folder.id) > 0 && (
+              <Link href={`/review?folder=${menu.folder.id}`} className={menuRow}>
+                <Layers className="size-[18px] text-muted-foreground" /> Review all now
+              </Link>
+            )}
             <Link href={`/new?folder=${menu.folder.id}`} className={menuRow} onClick={() => setOpen(menu.folder.id, true)}>
               <FilePlus className="size-[18px] text-muted-foreground" /> New page
             </Link>

@@ -1,7 +1,7 @@
 import "server-only"
 import { and, asc, count, eq, gt, gte, inArray, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { pageCardLines, pageCardReviews, pageCards, pages } from "@/db/schema"
+import { folders, pageCardLines, pageCardReviews, pageCards, pages } from "@/db/schema"
 import { cardKey, findCards, type FoundCard } from "@/lib/card-lines"
 import { newCard, schedule, type ReviewRating } from "@/server/fsrs"
 import { PageError } from "@/server/pages"
@@ -139,6 +139,33 @@ export async function unmakeCards(userId: string, pageId: string, input: { cardI
 const endOfToday = (timeZone: string) => sql`((date_trunc('day', now() at time zone ${timeZone}) + interval '1 day') at time zone ${timeZone})`
 
 const dueToday = (userId: string, timeZone: string) => and(eq(pageCards.userId, userId), sql`${pageCards.due} < ${endOfToday(timeZone)}`)
+
+/**
+ * "Review all now" for a folder (and the folders inside it): every card not answered yet today, whatever its date.
+ * Soonest due first. `left` counts all of them, for "Keep going".
+ */
+export async function folderCards(userId: string, folderId: string, timeZone: string, limit: number) {
+  const all = await db.select({ id: folders.id, parentId: folders.parentId }).from(folders).where(eq(folders.userId, userId))
+  if (!all.some((f) => f.id === folderId)) return { items: [] as DueCard[], left: 0 }
+  const inside = (id: string): string[] => [id, ...all.filter((f) => f.parentId === id).flatMap((f) => inside(f.id))]
+  const startOfToday = sql`(date_trunc('day', now() at time zone ${timeZone}) at time zone ${timeZone})`
+  const where = and(
+    eq(pageCards.userId, userId),
+    inArray(pages.folderId, inside(folderId)),
+    sql`(${pageCards.lastReview} is null or ${pageCards.lastReview} < ${startOfToday})`,
+  )
+  const [items, [left]] = await Promise.all([
+    db
+      .select({ ...card, pageId: pages.id, pageTitle: pages.title })
+      .from(pageCards)
+      .innerJoin(pages, eq(pages.id, pageCards.pageId))
+      .where(where)
+      .orderBy(asc(pageCards.due), asc(pageCards.createdAt))
+      .limit(limit),
+    db.select({ n: count() }).from(pageCards).innerJoin(pages, eq(pages.id, pageCards.pageId)).where(where),
+  ])
+  return { items, left: left.n }
+}
 
 /** Cards you've reviewed before come first (oldest due first), then new ones in the order you made them. */
 export async function dueCards(userId: string, timeZone: string, limit: number): Promise<DueCard[]> {

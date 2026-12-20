@@ -15,5 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/512?maskable&v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [{ name: "Start review", url: "/review" }],
+    // Android: Second Brain shows in other apps' Share menu; what you share becomes a new page.
+    share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
   }
 }

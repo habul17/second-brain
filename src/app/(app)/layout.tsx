@@ -1,8 +1,10 @@
 import { ReducedMotion } from "@/components/motion-config"
 import { RegisterServiceWorker } from "@/components/pwa"
+import { PendingShare } from "@/components/share-saver"
 import { TabBar } from "@/components/tab-bar"
 import { TimezoneSync } from "@/components/timezone-sync"
 import { TopBar } from "@/components/top-bar"
+import { UserIdProvider } from "@/components/user-id"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
@@ -12,6 +14,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const settings = await pageSettings(user.id)
   return (
     <ReducedMotion>
+      <UserIdProvider id={user.id}>
       <div className="min-h-svh">
         <TopBar simple={!isOwner(user.id)} />
         {/* Pages marked data-full (the note reader, a review) set their own width and padding. */}
@@ -19,7 +22,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <TabBar place="bottom" />
         <TimezoneSync saved={settings.timezone} />
         <RegisterServiceWorker />
+        <PendingShare />
       </div>
+      </UserIdProvider>
     </ReducedMotion>
   )
 }

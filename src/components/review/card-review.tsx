@@ -8,6 +8,9 @@ import { toast } from "sonner"
 import { cn } from "cn"
 import { answerCardAction, undoAnswerAction, updateCardAction } from "@/actions/cards"
 import { CardForm } from "@/components/pages/cards-view"
+import { askToInstall, takeAddToHome } from "@/components/pwa"
+import { MathText } from "@/components/formula"
+import { useUserId } from "@/components/user-id"
 import { Rays } from "@/components/rays"
 import { Outline } from "@/components/scribbles"
 import { celebrate } from "@/lib/celebrate"
@@ -37,12 +40,18 @@ export function CardReview({
   tomorrow,
   round,
   progress,
+  moreHref,
+  emptyNote,
 }: {
   items: DueCard[]
   remaining: number
   tomorrow: number
   round: number
   progress?: ReviewProgress
+  /** Where "Keep going" leads (a folder's next round); the daily one by default. */
+  moreHref?: string
+  /** What "All done!" says when there was nothing to review. */
+  emptyNote?: string
 }) {
   // Keep the cards we started with, even if the page data refreshes mid-round. ("Fix" changes one in place.)
   const [items, setItems] = useState(initial)
@@ -70,14 +79,25 @@ export function CardReview({
     if (done && total > 0) celebrate()
   }, [done, total])
 
-  // "A saver kept your streak" shows once per saved day, on the "Done!" after the round.
+  // A card with a formula: load the formula drawer now, so the card doesn't jump when it's shown.
+  const hasFormula = items.some((c) => c.front.includes("$") || c.back.includes("$"))
+  useEffect(() => {
+    if (hasFormula) void import("@/components/katex-render")
+  }, [hasFormula])
+
+  // "A saver kept your streak" shows once per saved day, on the "Done!" after the round (kept per account).
+  const userId = useUserId()
   const [saverNews, setSaverNews] = useState(false)
+  // Once ever, after a review: keep the app one tap away on the Home Screen.
+  const [addToHome, setAddToHome] = useState<"prompt" | "iphone" | "steps" | null>(null)
   function checkSaverNews() {
     const saved = progress?.lastSaved
-    if (!saved) return
+    if (!saved || !userId) return
     try {
-      if (localStorage.getItem("saver-seen") === saved) return
-      localStorage.setItem("saver-seen", saved)
+      localStorage.removeItem("saver-seen")
+      const seenKey = `saver-seen:${userId}`
+      if (localStorage.getItem(seenKey) === saved) return
+      localStorage.setItem(seenKey, saved)
       setSaverNews(true)
     } catch {}
   }
@@ -102,6 +122,8 @@ export function CardReview({
     if (index + 1 === total) {
       setTook(Math.max(1, Math.round((Date.now() - started.current) / 60000)))
       checkSaverNews()
+      // Never more than 3 choices on "Done!": not while "Keep going" shows (it comes on a later Done).
+      if (remaining === 0) setAddToHome(takeAddToHome())
     }
     setIndex((i) => i + 1)
     setShown(false)
@@ -137,7 +159,7 @@ export function CardReview({
   if (total === 0 || done) {
     const line = progressLine(progress, total > 0, saverNews)
     const keepGoing = remaining > 0 && (
-      <Link href={`/review?more&round=${round + 1}`} className={quiet}>
+      <Link href={moreHref ?? `/review?more&round=${round + 1}`} className={quiet}>
         Keep going · {remaining} more
       </Link>
     )
@@ -150,7 +172,9 @@ export function CardReview({
         <p className="text-muted-foreground">
           {total
             ? `${total} ${total === 1 ? "card" : "cards"} in ${took} min.${forgot ? ` ${forgot === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.` : ""}`
-            : tomorrow > 0
+            : emptyNote
+              ? emptyNote
+              : tomorrow > 0
               ? "Next review: tomorrow."
               : "New cards come back the day after you make them."}
         </p>
@@ -161,6 +185,26 @@ export function CardReview({
             Back to Home
           </Link>
           {keepGoing}
+          {addToHome === "steps" && <p className="py-3 text-center text-muted-foreground">Tap Share, then Add to Home Screen.</p>}
+          {(addToHome === "prompt" || addToHome === "iphone") && (
+            <button
+              type="button"
+              className={quiet}
+              onClick={() => {
+                if (addToHome === "iphone") return setAddToHome("steps")
+                setAddToHome(null)
+                void askToInstall()
+              }}
+            >
+              Add to Home Screen
+            </button>
+          )}
+          {/* The round's last answer can be taken back too. */}
+          {canUndo && (
+            <button type="button" onClick={() => void undo()} disabled={undoing} className={quiet}>
+              Undo last answer
+            </button>
+          )}
         </div>
       </div>
     )
@@ -210,7 +254,7 @@ export function CardReview({
             <Link href={`/p/${card.pageId}`} className="justify-self-start truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               {card.pageTitle}
             </Link>
-            {!fixing && <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance whitespace-pre-wrap sm:text-[2rem]">{card.front}</h1>}
+            {!fixing && <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance whitespace-pre-wrap sm:text-[2rem]"><MathText>{card.front}</MathText></h1>}
           </div>
           {fixing ? (
             <CardForm
@@ -228,7 +272,7 @@ export function CardReview({
           ) : (
             shown && (
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="grid gap-4 border-t pt-7">
-                <p className="text-lg leading-relaxed whitespace-pre-wrap">{card.back}</p>
+                <p className="text-lg leading-relaxed whitespace-pre-wrap"><MathText>{card.back}</MathText></p>
                 <button type="button" onClick={() => setFixing(true)} className="-ml-2 h-11 justify-self-start rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
                   Fix this card
                 </button>

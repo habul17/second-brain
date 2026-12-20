@@ -7,6 +7,7 @@ import { Search } from "lucide-react"
 import { searchAction, type PaletteHit } from "@/actions/search"
 import { embedQuery, onEmbedderStatus, warmUp, type EmbedderStatus } from "@/lib/embedder"
 import { recentPages } from "@/lib/recent-pages"
+import { useUserId } from "@/components/user-id"
 import { Command, CommandDialog, CommandList } from "@/components/ui/command"
 
 const OPEN_EVENT = "sb:open-search"
@@ -51,6 +52,7 @@ function Marked({ text, query }: { text: string; query: string }) {
 /** `simple`: everyone but the owner. Searches pages by their words (no meaning model to download). */
 export function SearchPalette({ simple = false }: { simple?: boolean }) {
   const router = useRouter()
+  const userId = useUserId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [hits, setHits] = useState<PaletteHit[]>([])
@@ -109,7 +111,7 @@ export function SearchPalette({ simple = false }: { simple?: boolean }) {
   const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : simple ? [] : shortcuts
   const notes = q ? hits : []
   // Empty box in the simple app: the last 3 pages opened on this phone (read only once the box is open).
-  const recent = open && simple && !q ? recentPages() : []
+  const recent = open && simple && !q ? recentPages(userId) : []
 
   function go(href: string) {
     setOpen(false)

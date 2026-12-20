@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { EditorContent, useEditor, type Editor } from "@tiptap/react"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { TableKit } from "@tiptap/extension-table"
@@ -8,6 +8,8 @@ import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 import { cn } from "cn"
+import { mathFromEditor, mathToEditor } from "@/lib/math"
+import { PageLink } from "./page-link"
 import { SlashCommand } from "./slash-command"
 
 // Plain text that looks like Markdown (headings, lists, bold, links, tables, code fences).
@@ -23,6 +25,8 @@ interface Props {
   bare?: boolean
   className?: string
   "aria-label"?: string
+  /** Pages only: your page titles, so typing [[ links to one. */
+  pageTitles?: string[]
 }
 
 /** The Markdown writer escapes "[" as "\\[", which would break [[Note title]] links. */
@@ -34,7 +38,9 @@ function unescapeWikiLinks(markdown: string) {
  * A Notion-style editor that reads and writes Markdown.
  * "/" opens the block menu; Markdown shortcuts (#, -, 1., >, ```, **bold**) work as you type.
  */
-export function RichEditor({ value, onChange, placeholder, compact = false, bare = false, className, ...rest }: Props) {
+export function RichEditor({ value, onChange, placeholder, compact = false, bare = false, className, pageTitles, ...rest }: Props) {
+  // Pages only ([[ links and formulas). The editor is made once, so this is decided once.
+  const [isPage] = useState(pageTitles !== undefined)
   // The editor is created once, so it calls the latest onChange through a ref.
   const onChangeRef = useRef(onChange)
   useEffect(() => {
@@ -53,13 +59,17 @@ export function RichEditor({ value, onChange, placeholder, compact = false, bare
       TableKit.configure({ table: { resizable: false } }),
       Placeholder.configure({ placeholder: placeholder ?? "Type / for blocks, or just start writing…" }),
       SlashCommand,
+      ...(isPage ? [PageLink.configure({ titles: pageTitles ?? [] })] : []),
     ],
-    content: value,
+    content: isPage ? mathToEditor(value) : value,
     contentType: "markdown",
     onCreate: ({ editor }) => {
       editorRef.current = editor
     },
-    onUpdate: ({ editor }) => onChangeRef.current(unescapeWikiLinks(editor.getMarkdown())),
+    onUpdate: ({ editor }) => {
+      const md = unescapeWikiLinks(editor.getMarkdown())
+      onChangeRef.current(isPage ? mathFromEditor(md) : md)
+    },
     editorProps: {
       // Pasting Markdown as plain text (e.g. from a terminal) turns into real headings, lists and tables.
       handlePaste: (_view, event) => {

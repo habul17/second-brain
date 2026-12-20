@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { rememberPage } from "@/lib/recent-pages"
+import { useUserId } from "@/components/user-id"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Pencil, X } from "lucide-react"
@@ -41,6 +42,8 @@ interface Props {
   /** Where a new page goes. Null: the top of the Library. */
   folderId: string | null
   linkMap: Record<string, string>
+  /** Your page titles, for the [[ link menu while writing. */
+  titles?: string[]
   /** How many cards the page has (0 for a new page). */
   cards?: number
   /** Every folder, for Move (a saved page only). */
@@ -48,7 +51,7 @@ interface Props {
 }
 
 /** A page: opens to read; ✎ switches to writing. Saves itself a moment after you stop typing. Focus mode (no tabs). */
-export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props) {
+export function PageView({ page, folderId, linkMap, titles = [], cards = 0, folders }: Props) {
   const router = useRouter()
   const [editing, setEditing] = useState(!page)
   const [title, setTitle] = useState(page?.title ?? "")
@@ -122,10 +125,11 @@ export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props)
   }, [title, body])
 
   // The empty search box lists the last pages opened on this phone.
+  const userId = useUserId()
   const recentTitle = titleOf(title, body) || "Untitled"
   useEffect(() => {
-    if (readId) rememberPage(readId, recentTitle)
-  }, [readId, recentTitle])
+    if (readId) rememberPage(userId, readId, recentTitle)
+  }, [userId, readId, recentTitle])
 
   // Leaving the app (or the tab) saves right away; closing with unsaved words asks first.
   useEffect(() => {
@@ -216,8 +220,9 @@ export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props)
             bare
             value={body}
             onChange={(md) => change({ body: md })}
-            placeholder="Start writing…"
+            placeholder="Start writing… Type [[ to link a page."
             aria-label="Page"
+            pageTitles={titles}
             className="page-writer min-h-[50svh]"
           />
           {/* A saved page only: a new one gets them after its first Done. */}
@@ -249,7 +254,7 @@ export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props)
           </div>
           {body.trim() ? (
             // pre-line: a line right under another stays on its own line, as in the editor and in Obsidian.
-            <Markdown linkMap={linkMap} pageLinks onToggleTask={toggleTask} className="[&_p]:whitespace-pre-line">
+            <Markdown linkMap={linkMap} pageLinks math onToggleTask={toggleTask} className="[&_p]:whitespace-pre-line">
               {body}
             </Markdown>
           ) : (

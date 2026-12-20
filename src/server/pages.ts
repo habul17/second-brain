@@ -1,5 +1,5 @@
 import "server-only"
-import { and, count, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { folders, pageCards, pages } from "@/db/schema"
 
@@ -43,6 +43,12 @@ export async function pageLinkMap(userId: string) {
   const map: Record<string, string> = {}
   for (const r of rows) map[r.title.trim().toLowerCase()] ??= r.id
   return map
+}
+
+/** Every page title, A–Z, for the [[ link menu. */
+export async function pageTitles(userId: string) {
+  const rows = await db.select({ title: pages.title }).from(pages).where(eq(pages.userId, userId)).orderBy(asc(pages.title))
+  return [...new Set(rows.map((r) => r.title.trim()).filter(Boolean))]
 }
 
 async function assertFolder(userId: string, folderId: string | null) {

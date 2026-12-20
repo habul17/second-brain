@@ -26,6 +26,7 @@ How to write it
 - Markdown. Plain, simple English. Short lines and short sections: the user has ADHD.
 - Start with the main idea in 1 to 3 lines, then the details, then a small example.
 - Link other pages with [[Exact page title]].
+- Formulas: $x^2$ inside a line, $$x^2$$ on a line of its own (LaTeX).
 
 Cards
 - The user picks their own cards: on a page, "Make cards from this page" offers lines written as "Word: meaning", a line ending in "?" with its answer on the next line, and sentences with **bold** words (the bold part is hidden). Nothing becomes a card on its own.

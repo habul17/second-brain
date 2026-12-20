@@ -29,6 +29,13 @@ const LABELS = new Set(
 
 /** Markdown marks off, for what the card shows. */
 export function plain(text: string) {
+  // Formulas keep their \ * _ { }: set them aside while the rest is cleaned.
+  const formulas: string[] = []
+  const kept = text.replace(/\$\$[\s\S]+?\$\$|\$\S(?:[^$\n]*?\S)?\$(?!\d)/g, (f) => `\u0000${formulas.push(f) - 1}\u0000`)
+  return clean(kept).replace(/\u0000(\d+)\u0000/g, (_, i: string) => formulas[Number(i)])
+}
+
+function clean(text: string) {
   return text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "") // pictures
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2") // [[Page|shown name]]

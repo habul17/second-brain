@@ -3,7 +3,7 @@ import { EMPTY_NOTE, NoteEditor } from "@/components/editor/note-editor"
 import { PageView } from "@/components/pages/page-view"
 import { listPatterns } from "@/server/notes"
 import { isOwner } from "@/server/owner"
-import { listFolders, pageLinkMap } from "@/server/pages"
+import { listFolders, pageLinkMap, pageTitles } from "@/server/pages"
 import { requireUser } from "@/server/session"
 import { listAllTopics } from "@/server/topics"
 
@@ -15,10 +15,10 @@ export default async function NewNotePage({ searchParams }: PageProps<"/new">) {
     // Everyone else writes a page: it opens ready to write, in the folder it was started from.
     const { folder } = await searchParams
     const folderId = z.uuid().safeParse(folder).success ? (folder as string) : null
-    const [linkMap, folders] = await Promise.all([pageLinkMap(user.id), listFolders(user.id)])
+    const [linkMap, folders, titles] = await Promise.all([pageLinkMap(user.id), listFolders(user.id), pageTitles(user.id)])
     return (
       <div data-full>
-        <PageView page={null} folderId={folderId} linkMap={linkMap} folders={folders} />
+        <PageView page={null} folderId={folderId} linkMap={linkMap} titles={titles} folders={folders} />
       </div>
     )
   }

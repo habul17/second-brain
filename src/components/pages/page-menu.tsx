@@ -6,6 +6,7 @@ import { Check, Folder, Library } from "lucide-react"
 import { toast } from "sonner"
 import { deletePageAction, movePageAction } from "@/actions/pages"
 import { forgetPage } from "@/lib/recent-pages"
+import { useUserId } from "@/components/user-id"
 import { PickSheet } from "@/components/pick-sheet"
 import { ConfirmDelete } from "@/components/section-actions"
 import type { LibraryFolder } from "@/server/pages"
@@ -36,6 +37,7 @@ export function PageMenu({
   beforeDelete: () => Promise<void>
 }) {
   const router = useRouter()
+  const userId = useUserId()
   const [here, setHere] = useState(folderId)
   const [moving, setMoving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -92,7 +94,7 @@ export function PageMenu({
         onConfirm={async () => {
           await beforeDelete()
           await deletePageAction(pageId)
-          forgetPage(pageId)
+          forgetPage(userId, pageId)
           router.replace("/library")
           router.refresh()
         }}

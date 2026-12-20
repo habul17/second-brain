@@ -10,6 +10,7 @@ import { Outline, PenLine } from "@/components/scribbles"
 import { cn } from "cn"
 import type { FoundCard } from "@/lib/card-lines"
 import type { PageCard } from "@/server/cards"
+import { MathText } from "@/components/formula"
 
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 const quiet = "inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
@@ -140,8 +141,8 @@ function PickCards({ found, onAdd, onWrite }: { found: FoundCard[]; onAdd: (pick
             <li key={c.key} className="py-1 first:pt-0">
               <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.key)} className="flex w-full items-start gap-4 py-3 text-left">
                 <span className={cn("grid min-w-0 flex-1 gap-1.5 transition-opacity", !on && "opacity-45")}>
-                  <span className="font-medium break-words whitespace-pre-wrap">{c.front}</span>
-                  <span className="break-words whitespace-pre-wrap text-muted-foreground">{c.back}</span>
+                  <span className="font-medium break-words whitespace-pre-wrap"><MathText>{c.front}</MathText></span>
+                  <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{c.back}</MathText></span>
                 </span>
                 <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border transition-colors", on ? "border-foreground" : "border-muted-foreground/50")}>
                   {on && <Check className="size-3.5" strokeWidth={3} />}
@@ -300,8 +301,8 @@ export function CardsView({
                     ) : (
                       <div className="flex items-start gap-2">
                         <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
-                          <span className="font-medium break-words whitespace-pre-wrap">{card.front}</span>
-                          <span className="break-words whitespace-pre-wrap text-muted-foreground">{card.back}</span>
+                          <span className="font-medium break-words whitespace-pre-wrap"><MathText>{card.front}</MathText></span>
+                          <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{card.back}</MathText></span>
                         </button>
                         <button type="button" onClick={() => remove(card)} aria-label={`Delete this card: ${card.front}`} className={`${iconButton} -mr-2.5 -mt-1.5`}>
                           <X className="size-4" />

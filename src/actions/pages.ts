@@ -14,7 +14,8 @@ import {
   renameFolder,
   updatePage,
 } from "@/server/pages"
-import { requireUser } from "@/server/session"
+import { sharedPage } from "@/lib/shared"
+import { getUser, requireUser } from "@/server/session"
 
 const id = z.uuid()
 const folderId = id.nullable()
@@ -94,4 +95,13 @@ export async function deleteFolderAction(folder: string) {
   const user = await requireUser()
   await deleteFolder(user.id, id.parse(folder))
   revalidatePath("/library")
+}
+
+const sharedInput = z.object({ title: z.string().max(50_000), text: z.string().max(50_000), url: z.string().max(5_000) })
+
+/** Something shared from another app (Android's Share menu) becomes a new page in the Library. */
+export async function saveSharedAction(input: { title: string; text: string; url: string }): Promise<PageResult | { ok: false; signedOut: true }> {
+  const user = await getUser()
+  if (!user) return { ok: false, signedOut: true }
+  return run(() => createPage(user.id, null, pageInput.parse(sharedPage(sharedInput.parse(input)))))
 }
