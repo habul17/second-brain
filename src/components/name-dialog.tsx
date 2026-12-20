@@ -2,18 +2,17 @@
 
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { penButton, penPanel, quietButton } from "@/components/pen"
+import { Outline, PenBox, PenLine } from "@/components/scribbles"
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 
 interface Props {
   title: string
@@ -66,37 +65,38 @@ export function NameDialog({ title, description, initial = "", placeholder, subm
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} className="grid gap-5">
+      <DialogContent showCloseButton={false} className={`${penPanel} sm:max-w-md`}>
+        <PenBox />
+        <form onSubmit={submit} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle className="text-lg font-medium">{title}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}
           </DialogHeader>
           <div className="grid gap-2">
-            <Input
-              autoFocus
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder={placeholder}
-              aria-label={title}
-              className="h-11"
-            />
+            <span className="relative">
+              <input
+                autoFocus
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder={placeholder}
+                aria-label={title}
+                className="peer h-12 w-full min-w-0 bg-transparent px-0.5 text-base outline-none placeholder:text-muted-foreground/60"
+              />
+              <PenLine />
+            </span>
             {error && (
               <p role="alert" className="text-sm">
                 {error}
               </p>
             )}
           </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">
-                Cancel
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="animate-spin" />} {submitLabel}
-            </Button>
-          </DialogFooter>
+          <div className="flex items-center justify-end gap-6">
+            <DialogClose className={quietButton}>Cancel</DialogClose>
+            <button type="submit" disabled={pending} className={penButton}>
+              <Outline strong />
+              {pending && <Loader2 className="size-4 animate-spin" />} {submitLabel}
+            </button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

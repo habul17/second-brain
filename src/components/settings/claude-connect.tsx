@@ -6,6 +6,8 @@ import { ChevronRight, Loader2 } from "lucide-react"
 import { createApiKeyAction, revokeApiKeyAction } from "@/actions/settings"
 import { CopyButton } from "@/components/copy-button"
 import { ConfirmDelete } from "@/components/section-actions"
+import { penButton, penPanel } from "@/components/pen"
+import { Outline, PenBox } from "@/components/scribbles"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Row, Value } from "./row"
@@ -45,12 +47,16 @@ export function ConnectClaudeRow({ keys, mcpUrl, startOpen, pages = false }: { k
           if (!next && startOpen) router.replace("/settings", { scroll: false })
         }}
       >
-        <DialogContent className="max-h-[calc(100svh-2rem)] gap-6 overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Connect Claude</DialogTitle>
+        {/* The box stays still; only what's inside it scrolls. */}
+        <DialogContent className={`${penPanel} flex max-h-[calc(100svh-2rem)] flex-col gap-6 sm:max-w-lg`}>
+          <PenBox />
+          <DialogHeader className="pr-8">
+            <DialogTitle className="text-lg font-medium">Connect Claude</DialogTitle>
             <DialogDescription>{pages ? "Claude saves pages into your Library while you learn." : "Claude saves notes straight into your brain while you learn."} Set it up once, in Claude Code.</DialogDescription>
           </DialogHeader>
-          <ClaudeConnect keys={keys} mcpUrl={mcpUrl} pages={pages} />
+          <div className="-mx-2 min-h-0 overflow-y-auto px-2 pb-1">
+            <ClaudeConnect keys={keys} mcpUrl={mcpUrl} pages={pages} />
+          </div>
         </DialogContent>
       </Dialog>
     </>
@@ -84,17 +90,18 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
             <>
               <span className="text-sm text-muted-foreground">Your new key. It is shown only once.</span>
               <code className="w-full rounded-[10px] border bg-card px-3 py-2.5 font-mono text-xs break-all">{newKey}</code>
-              <CopyButton text={newKey} label="Copy key" />
+              <CopyButton text={newKey} label="Copy key" pen="plain" />
             </>
           ) : (
-            <Button onClick={create} disabled={creating}>
-              {creating && <Loader2 className="animate-spin" />} Make a key
-            </Button>
+            <button type="button" onClick={create} disabled={creating} className={`${penButton} h-11 px-5 text-sm`}>
+              <Outline strong />
+              {creating && <Loader2 className="size-4 animate-spin" />} Make a key
+            </button>
           )}
         </Step>
         <Step n={2} title="Run this once in your terminal">
           <pre className="w-full overflow-x-auto rounded-[10px] border bg-card px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{command}</pre>
-          <CopyButton text={command} label="Copy command" variant={newKey ? "default" : "outline"} />
+          <CopyButton text={command} label="Copy command" pen={newKey ? "main" : "plain"} />
         </Step>
         <Step n={3} title="Learn with Claude as usual">
           <p className="text-sm leading-relaxed text-muted-foreground">

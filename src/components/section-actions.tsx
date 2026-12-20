@@ -10,13 +10,15 @@ import {
   reorderSectionsAction,
   setSectionPausedAction,
 } from "@/actions/library"
+import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
+import { cn } from "cn"
 import { NameDialog } from "@/components/name-dialog"
+import { penButton, penPanel, quietButton } from "@/components/pen"
+import { Outline, PenBox } from "@/components/scribbles"
 import {
   AlertDialog,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
@@ -46,16 +48,20 @@ export function ConfirmDelete({
   const [pending, setPending] = useState(false)
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+      <AlertDialogContent className={penPanel}>
+        <PenBox />
+        <AlertDialogHeader className="grid-rows-none place-items-start gap-2 text-left">
+          <AlertDialogTitle className="text-lg font-medium">{title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-pretty">{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
-          <Button
-            variant="destructive"
+        <div className="flex items-center justify-end gap-6">
+          <AlertDialogPrimitive.Cancel disabled={pending} className={quietButton}>
+            Keep it
+          </AlertDialogPrimitive.Cancel>
+          <button
+            type="button"
             disabled={pending}
+            className={cn(penButton, "text-bad")}
             onClick={async () => {
               setPending(true)
               try {
@@ -66,9 +72,10 @@ export function ConfirmDelete({
               }
             }}
           >
-            {pending ? <Loader2 className="animate-spin" /> : <Trash2 />} Delete
-          </Button>
-        </AlertDialogFooter>
+            <Outline />
+            {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />} Delete
+          </button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )

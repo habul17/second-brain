@@ -4,7 +4,6 @@ import { LogOutRow, ThemeRow } from "@/components/settings/account-rows"
 import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
 import { Reminders } from "@/components/settings/reminders"
-import { Underline } from "@/components/scribbles"
 import { Group, Row, Value, rowClass } from "@/components/settings/row"
 import { listApiKeys } from "@/server/api-keys"
 import { isOwner } from "@/server/owner"
@@ -25,10 +24,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
   return (
     <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-11 pb-10">
-      <div className="grid gap-1">
-        <h1 className="text-[2.2rem] font-medium tracking-tight">Settings</h1>
-        <Underline className="w-48" />
-      </div>
+      <h1 className="text-[28px] leading-tight font-medium tracking-tight">Settings</h1>
 
       <Group title="Review">
         <DailyMinutes value={settings.dailyMinutes} />
@@ -68,9 +64,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </Row>
           </>
         )}
-        <Row label="Time zone">
-          <Value>{settings.timezone.replace(/_/g, " ")}</Value>
-        </Row>
+        {/* The owner's app keeps it; everyone else doesn't need a row they can't change. */}
+        {owner && (
+          <Row label="Time zone">
+            <Value>{settings.timezone.replace(/_/g, " ")}</Value>
+          </Row>
+        )}
         <ThemeRow />
         {/* A guest gets the way to keep their pages instead of Log out. */}
         {guest ? (

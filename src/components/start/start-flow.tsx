@@ -7,14 +7,14 @@ import { ChevronLeft } from "lucide-react"
 import { cn } from "cn"
 import { enableRemindersAction } from "@/actions/settings"
 import { claimStartAction } from "@/actions/start"
-import { LogoMark } from "@/components/logo"
 import { RatingButtons } from "@/components/review/parts"
 import { Outline } from "@/components/scribbles"
 import { authClient } from "@/lib/auth-client"
 import { subscribePush } from "@/lib/push-client"
 import { START_PAGE } from "@/lib/start-notes"
 
-const STEPS = ["welcome", "read", "card", "save", "remind"] as const
+// No welcome screen: the landing page's Start already said what this is, so it opens on the page to read.
+const STEPS = ["read", "card", "save", "remind"] as const
 type Step = (typeof STEPS)[number]
 type Rating = 1 | 2 | 3
 
@@ -144,22 +144,6 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
   }
 
   const screens: Record<Step, { body: ReactNode; foot: ReactNode }> = {
-    welcome: {
-      body: (
-        <div className="grid gap-8">
-          <LogoMark className="h-6 w-20 text-foreground/80" />
-          <Title>Remember what you learn.</Title>
-        </div>
-      ),
-      foot: (
-        <>
-          <Pen main onClick={() => go("read")}>
-            Start <span className="text-muted-foreground">· 1 min</span>
-          </Pen>
-          <Quiet onClick={() => router.push("/login")}>Log in</Quiet>
-        </>
-      ),
-    },
     read: {
       body: (
         <div className="grid gap-6">
@@ -249,16 +233,16 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
     },
   }
 
-  // Back is there until the progress is saved; after that there's nothing to go back to.
-  const canGoBack = !["welcome", "remind"].includes(step)
+  // Back is there until the progress is saved; after that there's nothing to go back to. On the first step it leaves.
+  const canGoBack = step !== "remind"
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-6 pt-4">
       {/* Back and a pen line for the steps left. No numbers. */}
-      <header className={cn("flex h-12 items-center gap-3", step === "welcome" && "invisible")}>
+      <header className="flex h-12 items-center gap-3">
         <button
           type="button"
           aria-label="Back"
-          onClick={() => setI(Math.max(0, i - 1))}
+          onClick={() => (i === 0 ? router.push("/") : setI(i - 1))}
           className={cn("-ml-2.5 grid size-11 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground", !canGoBack && "invisible")}
         >
           <ChevronLeft className="size-6" />
@@ -289,7 +273,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
           transition={{ duration: 0.2 }}
           className="flex flex-1 flex-col"
         >
-          <main className={cn("flex flex-1 flex-col pb-10", step === "welcome" ? "justify-center" : "pt-12")}>{screens[step].body}</main>
+          <main className="flex flex-1 flex-col pt-12 pb-10">{screens[step].body}</main>
           <div className="mb-[max(1.5rem,env(safe-area-inset-bottom))] grid gap-2">{screens[step].foot}</div>
         </motion.div>
       </AnimatePresence>

@@ -24,6 +24,11 @@ export async function listLibrary(userId: string) {
   }
 }
 
+/** Every folder (names only), for a page's Move list. */
+export async function listFolders(userId: string): Promise<LibraryFolder[]> {
+  return db.select({ id: folders.id, parentId: folders.parentId, name: folders.name }).from(folders).where(eq(folders.userId, userId))
+}
+
 export async function getPage(userId: string, pageId: string) {
   const [page] = await db
     .select()

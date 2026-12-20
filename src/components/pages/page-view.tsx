@@ -8,6 +8,8 @@ import { cn } from "cn"
 import { createPageAction, savePageAction } from "@/actions/pages"
 import { RichEditor } from "@/components/editor/rich-editor"
 import { Markdown } from "@/components/markdown"
+import { PageMenu } from "@/components/pages/page-menu"
+import type { LibraryFolder } from "@/server/pages"
 
 const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 
@@ -40,10 +42,12 @@ interface Props {
   linkMap: Record<string, string>
   /** How many cards the page has (0 for a new page). */
   cards?: number
+  /** Every folder, for Move (a saved page only). */
+  folders?: LibraryFolder[]
 }
 
 /** A page: opens to read; ✎ switches to writing. Saves itself a moment after you stop typing. Focus mode (no tabs). */
-export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
+export function PageView({ page, folderId, linkMap, cards = 0, folders }: Props) {
   const router = useRouter()
   const [editing, setEditing] = useState(!page)
   const [title, setTitle] = useState(page?.title ?? "")
@@ -57,6 +61,8 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
   const saved = useRef(JSON.stringify({ title: page?.title ?? "", body: page?.body ?? "" }))
   const dirty = useRef(false)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
+  // Deleted: nothing saves any more.
+  const gone = useRef(false)
 
   function change(next: { title?: string; body?: string }) {
     latest.current = { ...latest.current, ...next }
@@ -66,6 +72,7 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
   }
 
   async function saveNow(): Promise<boolean> {
+    if (gone.current) return true
     const data = { title: titleOf(latest.current.title, latest.current.body), body: latest.current.body }
     if (!data.title) {
       // An empty new page has nothing to save yet. A saved page emptied out keeps a name.
@@ -206,6 +213,21 @@ export function PageView({ page, folderId, linkMap, cards = 0 }: Props) {
             aria-label="Page"
             className="page-writer min-h-[50svh]"
           />
+          {/* A saved page only: a new one gets them after its first Done. */}
+          {readId && folders && (
+            <PageMenu
+              pageId={readId}
+              title={shownTitle}
+              folderId={folderId}
+              folders={folders}
+              cards={cards}
+              beforeDelete={async () => {
+                gone.current = true
+                dirty.current = false
+                await queue.current
+              }}
+            />
+          )}
         </main>
       ) : (
         <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10">

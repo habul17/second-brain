@@ -7,44 +7,23 @@ import { ArrowRight, Loader2 } from "lucide-react"
 import { seedDemoAction } from "@/actions/start"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "cn"
-import { Arrow, Outline, PenLine, Underline } from "@/components/scribbles"
+import { Outline, PenLine, Underline } from "@/components/scribbles"
 
 export interface Providers {
   google: boolean
   github: boolean
 }
 
-export interface Note {
-  text: ReactNode
-  accent?: boolean
-}
-
-/**
- * One auth screen: a small label, a big heading with a pen underline, the form,
- * and handwritten notes in the margin (under the form on phones).
- */
-function Screen({ label, title, subtitle, notes = [], children }: { label: string; title: string; subtitle?: ReactNode; notes?: Note[]; children: ReactNode }) {
+/** One auth screen: a big heading with a pen underline, then the form. Nothing else. */
+function Screen({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[420px_minmax(0,1fr)]">
-      <div className="grid content-start">
-        <p className="mb-1.5 text-muted-foreground">{label}</p>
-        <div className="w-fit max-w-full">
-          <h1 className="text-[2.6rem] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[56px]">{title}</h1>
-          <Underline thick className="h-4" />
-        </div>
-        {subtitle && <p className="mt-4 leading-relaxed text-muted-foreground">{subtitle}</p>}
-        <div className="mt-10 grid gap-5">{children}</div>
+    <div className="mx-auto grid w-full max-w-[420px] content-start">
+      <div className="w-fit max-w-full">
+        <h1 className="text-[2.6rem] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[56px]">{title}</h1>
+        <Underline thick className="h-4" />
       </div>
-      {notes.length > 0 && (
-        <ul className="grid content-center gap-10 lg:pt-44">
-          {notes.map((n, i) => (
-            <li key={i} className={cn("flex items-center gap-2.5 text-lg leading-snug", n.accent ? "text-mark" : "text-muted-foreground")}>
-              <Arrow className="hidden -scale-x-100 lg:block" />
-              <span>{n.text}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {subtitle && <p className="mt-4 leading-relaxed text-muted-foreground">{subtitle}</p>}
+      <div className="mt-10 grid gap-5">{children}</div>
     </div>
   )
 }
@@ -130,14 +109,13 @@ function DemoLink() {
   }
 
   return (
-    <>
-      just looking?{" "}
-      <button type="button" onClick={start} disabled={pending} className="text-mark underline underline-offset-4 disabled:opacity-60">
-        {pending ? "starting…" : "try the demo"}
+    <p className="text-muted-foreground">
+      Just looking?{" "}
+      <button type="button" onClick={start} disabled={pending} className={cn(link, "disabled:opacity-60")}>
+        {pending ? "Starting…" : "Try the demo"}
       </button>
-      , no sign-up
-      {error && <span className="block font-sans text-sm text-bad">{error}</span>}
-    </>
+      {error && <span className="block text-sm text-bad">{error}</span>}
+    </p>
   )
 }
 
@@ -196,15 +174,8 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
     }
   }
 
-  const notes: Note[] = [
-    ...(canReset ? [{ text: "forgot it? happens. we'll email a link" }] : []),
-    { text: "one tap, back to your pages", accent: true },
-    // Already a guest or in the demo: a second throwaway account isn't allowed.
-    ...(visitor ? [] : [{ text: <DemoLink /> }]),
-  ]
-
   return (
-    <Screen label="Log in" title="Pick up where you left off" notes={notes}>
+    <Screen title="Pick up where you left off">
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <Field
@@ -231,6 +202,8 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
           Create one
         </Link>
       </p>
+      {/* Already a guest or in the demo: a second throwaway account isn't allowed. */}
+      {!visitor && <DemoLink />}
     </Screen>
   )
 }
@@ -256,14 +229,8 @@ export function SignupForm({ providers, visitor = null }: { providers: Providers
     }
   }
 
-  const notes: Note[] = [
-    { text: "write pages, then pick your cards" },
-    { text: "cards come back right before you'd forget them", accent: true },
-    ...(visitor ? [] : [{ text: <DemoLink /> }]),
-  ]
-
   return (
-    <Screen label="Create account" title={visitor === "guest" ? "Keep your pages" : "Start your second brain"} notes={notes}>
+    <Screen title={visitor === "guest" ? "Keep your pages" : "Start your second brain"}>
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Name" name="name" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
@@ -278,6 +245,7 @@ export function SignupForm({ providers, visitor = null }: { providers: Providers
           Log in
         </Link>
       </p>
+      {!visitor && <DemoLink />}
     </Screen>
   )
 }
@@ -303,23 +271,14 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <Screen
-        label="Forgot password"
-        title="Check your inbox"
-        subtitle="If that email has an account, a reset link is on its way."
-        notes={[{ text: "not there in a minute? check spam" }, { text: "the link works for 1 hour", accent: true }]}
-      >
+      <Screen title="Check your inbox" subtitle="If that email has an account, a reset link is on its way.">
         {back}
       </Screen>
     )
   }
 
   return (
-    <Screen
-      label="Forgot password"
-      title="Get a reset link"
-      notes={[{ text: "happens to everyone" }, { text: "we'll email you a link to pick a new one", accent: true }]}
-    >
+    <Screen title="Get a reset link">
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <ErrorText>{error}</ErrorText>
@@ -345,7 +304,7 @@ export function ResetPasswordForm() {
 
   if (!token || params.get("error")) {
     return (
-      <Screen label="Reset password" title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
+      <Screen title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
         <Link href="/forgot-password" className={pill}>
           <Outline strong />
           Get a new link <ArrowRight className="size-4" />
@@ -355,11 +314,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <Screen
-      label="Reset password"
-      title="Choose a new password"
-      notes={[{ text: "8 or more characters" }, { text: "then log in with it, on every device", accent: true }]}
-    >
+    <Screen title="Choose a new password">
       <form onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>

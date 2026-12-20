@@ -121,7 +121,8 @@ const plural = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`
  * The cards the page's lines could make, all ticked: untick any, then add the rest.
  * Every card shown here is remembered, so the unticked ones aren't offered again.
  */
-function PickCards({ found, onAdd }: { found: FoundCard[]; onAdd: (picked: string[]) => Promise<void> }) {
+/** `onWrite`: a quiet "Add one yourself" under the button, for a page with no cards yet. */
+function PickCards({ found, onAdd, onWrite }: { found: FoundCard[]; onAdd: (picked: string[]) => Promise<void>; onWrite?: () => void }) {
   const [picked, setPicked] = useState(() => new Set(found.map((c) => c.key)))
   const [busy, setBusy] = useState(false)
   const toggle = (key: string) =>
@@ -167,6 +168,11 @@ function PickCards({ found, onAdd }: { found: FoundCard[]; onAdd: (picked: strin
             Add {plural(picked.size)}
           </button>
         </Press>
+        {onWrite && (
+          <button type="button" onClick={onWrite} className={cn(quiet, "mx-auto mt-2 flex")}>
+            Add one yourself
+          </button>
+        )}
       </div>
     </>
   )
@@ -187,9 +193,9 @@ export function CardsView({
 }) {
   const [cards, setCards] = useState(initial)
   const [found, setFound] = useState(startFound)
-  // With lines to make cards from, the screen opens on the choice, not on the boxes (no keyboard popping up).
+  // No cards yet: lines to make cards from open straight on the pick list; with none, on the boxes.
   const [adding, setAdding] = useState((startAdding || initial.length === 0) && startFound.length === 0)
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState(initial.length === 0 && startFound.length > 0)
   const [editing, setEditing] = useState<string | null>(null)
 
   async function make(picked: string[]) {
@@ -242,7 +248,7 @@ export function CardsView({
   return (
     <div data-focus className="mx-auto flex min-h-svh w-full max-w-[680px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <header className="flex h-12 items-center">
-        {picking ? (
+        {picking && cards.length > 0 ? (
           <button type="button" onClick={() => setPicking(false)} aria-label="Back to the cards" className={`${iconButton} -ml-2.5`}>
             <X className="size-5" />
           </button>
@@ -260,7 +266,18 @@ export function CardsView({
         </div>
 
         {picking ? (
-          <PickCards found={found} onAdd={make} />
+          <PickCards
+            found={found}
+            onAdd={make}
+            onWrite={
+              cards.length === 0
+                ? () => {
+                    setPicking(false)
+                    setAdding(true)
+                  }
+                : undefined
+            }
+          />
         ) : (
           <>
             {cards.length > 0 && (
@@ -299,20 +316,20 @@ export function CardsView({
             {adding ? (
               <div className="grid gap-6">
                 {cards.length === 0 && found.length === 0 && <p className="text-muted-foreground">Tip: lines like &ldquo;Word: meaning&rdquo; on the page can become cards.</p>}
-                <CardForm submitLabel="Add card" autoFocus onSubmit={add} onCancel={cards.length || found.length ? () => setAdding(false) : undefined} />
-              </div>
-            ) : cards.length === 0 && found.length > 0 ? (
-              // A page with no cards: make them from its lines, or write one.
-              <div className="grid gap-3">
-                <Press>
-                  <button type="button" onClick={() => setPicking(true)} className={cn(saveButton, "w-full justify-center")}>
-                    <Outline strong />
-                    Make cards from this page
-                  </button>
-                </Press>
-                <button type="button" onClick={() => setAdding(true)} className={cn(quiet, "mx-auto")}>
-                  Add one yourself
-                </button>
+                <CardForm
+                  submitLabel="Add card"
+                  autoFocus
+                  onSubmit={add}
+                  onCancel={
+                    cards.length || found.length
+                      ? () => {
+                          setAdding(false)
+                          // No cards yet: back to the pick list it came from.
+                          if (!cards.length) setPicking(true)
+                        }
+                      : undefined
+                  }
+                />
               </div>
             ) : (
               <div className="grid">

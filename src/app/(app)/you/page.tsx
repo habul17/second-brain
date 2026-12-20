@@ -36,6 +36,9 @@ export default async function YouPage() {
   // 18 weeks, one column a week (Sunday on top), ending today.
   const weekdayToday = new Date(`${stats.today}T12:00:00Z`).getUTCDay()
   const cells = stats.cells.slice(-(17 * 7 + weekdayToday + 1))
+  // A new user would see a wall of empty dots: the grid waits until their first review is 2 weeks old.
+  const first = cells.findIndex((c) => c.n > 0)
+  const showWeeks = isOwner(user.id) || (first !== -1 && cells.length - first > 14)
 
   return (
     <div className="mx-auto grid w-full max-w-md gap-12 pb-6">
@@ -77,20 +80,22 @@ export default async function YouPage() {
         </section>
       )}
 
-      <section aria-labelledby="weeks" className="grid gap-4">
-        <h2 id="weeks" className="text-muted-foreground">
-          Last 18 weeks
-        </h2>
-        <div
-          role="img"
-          aria-label={`${cells.reduce((sum, c) => sum + c.n, 0)} reviews in the last 18 weeks`}
-          className="grid w-fit grid-flow-col grid-rows-[repeat(7,10px)] gap-1 auto-cols-[10px]"
-        >
-          {cells.map((c) => (
-            <span key={c.day} title={`${c.day}: ${c.n}`} className={cn("rounded-full", heat(c.n))} />
-          ))}
-        </div>
-      </section>
+      {showWeeks && (
+        <section aria-labelledby="weeks" className="grid gap-4">
+          <h2 id="weeks" className="text-muted-foreground">
+            Last 18 weeks
+          </h2>
+          <div
+            role="img"
+            aria-label={`${cells.reduce((sum, c) => sum + c.n, 0)} reviews in the last 18 weeks`}
+            className="grid w-fit grid-flow-col grid-rows-[repeat(7,10px)] gap-1 auto-cols-[10px]"
+          >
+            {cells.map((c) => (
+              <span key={c.day} title={`${c.day}: ${c.n}`} className={cn("rounded-full", heat(c.n))} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <nav aria-label="More" className="grid divide-y border-y">
         {/* Import is for the simple app only. */}

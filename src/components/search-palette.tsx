@@ -104,7 +104,8 @@ export function SearchPalette({ simple = false }: { simple?: boolean }) {
   // While typing, shortcuts whose name matches stay one Enter away ("mock", "new", "settings").
   const q = query.trim().toLowerCase()
   const shortcuts = simple ? SIMPLE_SHORTCUTS : SHORTCUTS
-  const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : shortcuts
+  // Empty box: the simple app shows nothing (the tab bar already has these); the full app lists them.
+  const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : simple ? [] : shortcuts
   const notes = q ? hits : []
 
   function go(href: string) {
