@@ -11,16 +11,16 @@
 <meta property="og:image" content="https://secondbrain.abulhassan.dev/landing/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/landing/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0a0a0a">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#fafaf8">
+<meta name="color-scheme" content="light">
 <link rel="canonical" href="https://secondbrain.abulhassan.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0a0a0a; --ink: #ececea; --body: #b9bab6; --muted: #8f9197; --line: #262626; --pen-dim: #55565c; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); --gap: clamp(112px, 14vw, 184px); }
+  :root { --bg: #fafaf8; --ink: #161616; --body: #474845; --muted: #6b6d72; --line: #e3e3df; --pen-dim: #b4b5b0; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); --gap: clamp(112px, 14vw, 184px); }
   * { box-sizing: border-box; }
-  html { background: var(--bg); color: var(--ink); color-scheme: dark; scroll-behavior: smooth; }
+  html { background: var(--bg); color: var(--ink); color-scheme: light; scroll-behavior: smooth; }
   body { margin: 0; font: 400 17px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
   h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
@@ -29,7 +29,7 @@
   .skip:focus { left: 16px; top: 16px; padding: 8px 12px; background: var(--ink); color: var(--bg); z-index: 10; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 
-  /* Hand-drawn boxes: white pen for the main things, thin grey pen for everything else. */
+  /* Hand-drawn boxes: dark pen for the main things, thin grey pen for everything else. */
   .pen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
   .box { position: relative; }
   .box > .pen { stroke: var(--pen-dim); stroke-width: 1.6; }
@@ -185,7 +185,7 @@
 
 <header class="nav">
   <a href="/" aria-label="Second Brain, home">
-    <svg width="71" height="22" viewBox="0 0 77 24" fill="none" stroke="#ececea" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3 C 2.8 9, 1.4 16, 2.4 21 M8 3 C 8.8 9, 7.4 16, 8.4 21 M14 3 C 14.8 9, 13.4 16, 14.4 21 M20 3 C 20.8 9, 19.4 16, 20.4 21 M-1 17 C 8 13, 16 9, 24 6 M32 3 C 32.8 9, 31.4 16, 32.4 21 M38 3 C 38.8 9, 37.4 16, 38.4 21 M44 3 C 44.8 9, 43.4 16, 44.4 21 M50 3 C 50.8 9, 49.4 16, 50.4 21 M29 17 C 38 13, 46 9, 54 6 M62 3 C 62.8 9, 61.4 16, 62.4 21 M68 3 C 68.8 9, 67.4 16, 68.4 21 M74 3 C 74.8 9, 73.4 16, 74.4 21"/></svg>
+    <svg width="71" height="22" viewBox="0 0 77 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3 C 2.8 9, 1.4 16, 2.4 21 M8 3 C 8.8 9, 7.4 16, 8.4 21 M14 3 C 14.8 9, 13.4 16, 14.4 21 M20 3 C 20.8 9, 19.4 16, 20.4 21 M-1 17 C 8 13, 16 9, 24 6 M32 3 C 32.8 9, 31.4 16, 32.4 21 M38 3 C 38.8 9, 37.4 16, 38.4 21 M44 3 C 44.8 9, 43.4 16, 44.4 21 M50 3 C 50.8 9, 49.4 16, 50.4 21 M29 17 C 38 13, 46 9, 54 6 M62 3 C 62.8 9, 61.4 16, 62.4 21 M68 3 C 68.8 9, 67.4 16, 68.4 21 M74 3 C 74.8 9, 73.4 16, 74.4 21"/></svg>
   </a>
   <span class="nav__spacer"></span>
   <a class="nav__link" href="#pricing">Pricing</a>
