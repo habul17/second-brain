@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Plus, X } from "lucide-react"
 import { toast } from "sonner"
-import { addCardAction, deleteCardAction, updateCardAction } from "@/actions/cards"
+import { addCardAction, deleteCardAction, restoreCardAction, updateCardAction } from "@/actions/cards"
 import { Press } from "@/components/press"
 import { Outline, PenLine } from "@/components/scribbles"
 import type { PageCard } from "@/server/cards"
@@ -126,14 +126,18 @@ export function CardsView({ page, initial, adding: startAdding }: { page: { id: 
   }
 
   async function remove(card: PageCard) {
+    const at = cards.findIndex((x) => x.id === card.id)
     setCards((c) => c.filter((x) => x.id !== card.id))
-    await deleteCardAction(card.id)
+    const deleted = await deleteCardAction(card.id)
+    if (!deleted) return
     toast("Card deleted", {
       action: {
         label: "Undo",
+        // The same card comes back in the same place, with its review dates kept.
         onClick: async () => {
-          const res = await addCardAction(page.id, { front: card.front, back: card.back })
-          if (res.ok) setCards((c) => [...c, res.card])
+          const res = await restoreCardAction(deleted)
+          if (!res.ok) return void toast(res.error)
+          setCards((c) => (c.some((x) => x.id === res.card.id) ? c : [...c.slice(0, at), res.card, ...c.slice(at)]))
         },
       },
     })

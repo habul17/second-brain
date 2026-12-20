@@ -47,6 +47,8 @@ export function setOpen(id: string, open: boolean) {
 
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+/** "a", "a and b", "a, b and c". */
+const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`)
 
 /**
  * Hold (press and keep pressing) opens the menu: a finger on a phone, the mouse on a laptop.
@@ -152,18 +154,25 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
 
   function askDelete(m: Menu) {
     if (m.kind === "page") {
-      setDeleting({ kind: "page", id: m.page.id, name: m.page.title, detail: "You can't undo this." })
+      const cards = m.page.cards
+      const detail = cards ? `This also deletes ${cards === 1 ? "its card" : `its ${cards} cards`}. You can't undo this.` : "You can't undo this."
+      setDeleting({ kind: "page", id: m.page.id, name: m.page.title, detail })
       return
     }
     const ids = inside(m.folder.id)
     const innerFolders = ids.length - 1
-    const innerPages = pages.filter((p) => p.folderId && ids.includes(p.folderId)).length
-    const parts = [innerFolders && plural(innerFolders, "folder"), innerPages && plural(innerPages, "page")].filter(Boolean)
+    const innerPageList = pages.filter((p) => p.folderId && ids.includes(p.folderId))
+    const innerCards = innerPageList.reduce((n, p) => n + p.cards, 0)
+    const parts = [
+      innerFolders && plural(innerFolders, "folder"),
+      innerPageList.length && plural(innerPageList.length, "page"),
+      innerCards && plural(innerCards, "card"),
+    ].filter((x): x is string => !!x)
     setDeleting({
       kind: "folder",
       id: m.folder.id,
       name: m.folder.name,
-      detail: parts.length ? `This also deletes ${parts.join(" and ")} inside it. You can't undo this.` : "This folder is empty.",
+      detail: parts.length ? `This also deletes ${list(parts)} inside it. You can't undo this.` : "This folder is empty.",
     })
   }
 

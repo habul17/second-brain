@@ -1,7 +1,7 @@
 "use server"
 
 import { z } from "zod"
-import { addCard, answerCard, deleteCard, updateCard, type PageCard } from "@/server/cards"
+import { addCard, answerCard, deleteCard, restoreCard, updateCard, type PageCard } from "@/server/cards"
 import { PageError } from "@/server/pages"
 import { requireUser } from "@/server/session"
 
@@ -35,9 +35,34 @@ export async function updateCardAction(cardId: string, input: { front: string; b
   return run(() => updateCard(user.id, id.parse(cardId), cardInput.parse(input)))
 }
 
+/** Returns the deleted card, so Undo can bring it back as it was. */
 export async function deleteCardAction(cardId: string) {
   const user = await requireUser()
-  await deleteCard(user.id, id.parse(cardId))
+  return deleteCard(user.id, id.parse(cardId))
+}
+
+const count = z.number().int().min(0)
+const snapshot = z.object({
+  id,
+  pageId: id,
+  front: z.string().min(1).max(500),
+  back: z.string().min(1).max(2000),
+  due: z.coerce.date(),
+  stability: z.number().min(0),
+  difficulty: z.number().min(0),
+  elapsedDays: count,
+  scheduledDays: count,
+  learningSteps: count,
+  reps: count,
+  lapses: count,
+  state: z.number().int().min(0).max(3),
+  lastReview: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+})
+
+export async function restoreCardAction(card: z.input<typeof snapshot>) {
+  const user = await requireUser()
+  return run(() => restoreCard(user.id, snapshot.parse(card)))
 }
 
 export async function answerCardAction(cardId: string, rating: number, durationMs: number | null) {

@@ -51,8 +51,31 @@ export async function updateCard(userId: string, cardId: string, input: { front:
   return row
 }
 
-export async function deleteCard(userId: string, cardId: string) {
-  await db.delete(pageCards).where(and(eq(pageCards.id, cardId), eq(pageCards.userId, userId)))
+/** Everything about a card, so Undo can bring it back as it was. */
+export type CardSnapshot = Omit<typeof pageCards.$inferSelect, "userId">
+
+/** Returns the card as it was, schedule and all, for Undo. */
+export async function deleteCard(userId: string, cardId: string): Promise<CardSnapshot | null> {
+  const [row] = await db
+    .delete(pageCards)
+    .where(and(eq(pageCards.id, cardId), eq(pageCards.userId, userId)))
+    .returning()
+  if (!row) return null
+  const { userId: _, ...snapshot } = row
+  return snapshot
+}
+
+/** Undo a delete: the same card, with the same schedule, so its next review date doesn't reset. */
+export async function restoreCard(userId: string, snapshot: CardSnapshot) {
+  const [page] = await db.select({ id: pages.id }).from(pages).where(and(eq(pages.id, snapshot.pageId), eq(pages.userId, userId)))
+  if (!page) throw new PageError("This page was deleted.")
+  const [row] = await db
+    .insert(pageCards)
+    .values({ ...snapshot, userId })
+    .onConflictDoNothing()
+    .returning(card)
+  if (!row) throw new PageError("Couldn't bring the card back.")
+  return row
 }
 
 /** The end of today in the user's time zone: a card due any time today can be reviewed this morning. */

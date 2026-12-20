@@ -8,14 +8,13 @@ import { cn } from "cn"
 import { enableRemindersAction } from "@/actions/settings"
 import { claimStartAction } from "@/actions/start"
 import { LogoMark } from "@/components/logo"
-import { Rays } from "@/components/rays"
 import { RatingButtons } from "@/components/review/parts"
 import { Outline } from "@/components/scribbles"
 import { authClient } from "@/lib/auth-client"
 import { subscribePush } from "@/lib/push-client"
 import { START_PAGE } from "@/lib/start-notes"
 
-const STEPS = ["welcome", "read", "card", "save", "remind", "done"] as const
+const STEPS = ["welcome", "read", "card", "save", "remind"] as const
 type Step = (typeof STEPS)[number]
 type Rating = 1 | 2 | 3
 
@@ -70,6 +69,8 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const claimed = useRef(false)
+  /** The save after Google or GitHub sign-in; Home waits for it, so it shows the new card. */
+  const claiming = useRef<Promise<unknown> | null>(null)
   const step: Step = STEPS[i]
   const go = (s: Step) => setI(STEPS.indexOf(s))
 
@@ -93,7 +94,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
     try {
       saved = JSON.parse(localStorage.getItem(KEY) ?? "null")
     } catch {}
-    if (saved) claimStartAction(saved).finally(() => localStorage.removeItem(KEY))
+    if (saved) claiming.current = claimStartAction(saved).finally(() => localStorage.removeItem(KEY))
   }, [resume])
 
   async function keepAsGuest() {
@@ -134,9 +135,12 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
       } catch {
         // Blocked or unsupported: no reminder, no guilt. It can be turned on later in Settings.
       }
-      setBusy(false)
     }
-    go("done")
+    // Home is the finish line: it says "All done!" (one less tap than a Done screen first).
+    setBusy(true)
+    await claiming.current?.catch(() => {})
+    router.replace("/")
+    router.refresh()
   }
 
   const screens: Record<Step, { body: ReactNode; foot: ReactNode }> = {
@@ -243,33 +247,14 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
         </>
       ),
     },
-    done: {
-      body: (
-        <div className="flex items-center gap-2">
-          <Title>Done!</Title>
-          <Rays className="mb-7 h-6 w-12" />
-        </div>
-      ),
-      foot: (
-        <Pen
-          main
-          onClick={() => {
-            router.push("/")
-            router.refresh()
-          }}
-        >
-          Go to Home
-        </Pen>
-      ),
-    },
   }
 
   // Back is there until the progress is saved; after that there's nothing to go back to.
-  const canGoBack = !["welcome", "remind", "done"].includes(step)
+  const canGoBack = !["welcome", "remind"].includes(step)
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-6 pt-4">
       {/* Back and a pen line for the steps left. No numbers. */}
-      <header className={cn("flex h-12 items-center gap-3", (step === "welcome" || step === "done") && "invisible")}>
+      <header className={cn("flex h-12 items-center gap-3", step === "welcome" && "invisible")}>
         <button
           type="button"
           aria-label="Back"
@@ -304,7 +289,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
           transition={{ duration: 0.2 }}
           className="flex flex-1 flex-col"
         >
-          <main className={cn("flex flex-1 flex-col pb-10", step === "welcome" || step === "done" ? "justify-center" : "pt-12")}>{screens[step].body}</main>
+          <main className={cn("flex flex-1 flex-col pb-10", step === "welcome" ? "justify-center" : "pt-12")}>{screens[step].body}</main>
           <div className="mb-[max(1.5rem,env(safe-area-inset-bottom))] grid gap-2">{screens[step].foot}</div>
         </motion.div>
       </AnimatePresence>

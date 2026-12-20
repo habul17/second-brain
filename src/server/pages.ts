@@ -1,21 +1,27 @@
 import "server-only"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, count, eq, inArray, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { folders, pages } from "@/db/schema"
+import { folders, pageCards, pages } from "@/db/schema"
 
 export type LibraryFolder = { id: string; parentId: string | null; name: string }
-export type LibraryPage = { id: string; folderId: string | null; title: string }
+export type LibraryPage = { id: string; folderId: string | null; title: string; cards: number }
 export type Page = typeof pages.$inferSelect
 
 export class PageError extends Error {}
 
 /** Every folder and page (titles only), for the Library tree. */
 export async function listLibrary(userId: string) {
-  const [folderRows, pageRows] = await Promise.all([
+  const [folderRows, pageRows, cardRows] = await Promise.all([
     db.select({ id: folders.id, parentId: folders.parentId, name: folders.name }).from(folders).where(eq(folders.userId, userId)),
     db.select({ id: pages.id, folderId: pages.folderId, title: pages.title }).from(pages).where(eq(pages.userId, userId)),
+    // Cards per page, so a delete can say how many cards go with it.
+    db.select({ pageId: pageCards.pageId, n: count() }).from(pageCards).where(eq(pageCards.userId, userId)).groupBy(pageCards.pageId),
   ])
-  return { folders: folderRows as LibraryFolder[], pages: pageRows as LibraryPage[] }
+  const cards = new Map(cardRows.map((r) => [r.pageId, r.n]))
+  return {
+    folders: folderRows as LibraryFolder[],
+    pages: pageRows.map((p): LibraryPage => ({ ...p, cards: cards.get(p.id) ?? 0 })),
+  }
 }
 
 export async function getPage(userId: string, pageId: string) {
