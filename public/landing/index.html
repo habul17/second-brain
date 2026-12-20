@@ -16,12 +16,12 @@
 <link rel="canonical" href="https://secondbrain.abulhassan.dev/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #fafaf8; --ink: #161616; --body: #474845; --muted: #6b6d72; --line: #e3e3df; --pen-dim: #b4b5b0; --edge: clamp(24px, 6.6vw, 96px); --side: max(var(--edge), calc((100% - 1280px) / 2 + var(--edge))); --gap: clamp(112px, 14vw, 184px); }
   * { box-sizing: border-box; }
   html { background: var(--bg); color: var(--ink); color-scheme: light; scroll-behavior: smooth; }
-  body { margin: 0; font: 400 17px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font: 400 17px/1.55 "Lexend", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
   h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
   ul, ol { list-style: none; }
@@ -64,7 +64,7 @@
   .card { grid-area: card; display: grid; gap: 22px; padding: 36px 34px 30px; max-width: 520px; width: 100%; }
   .card__page { color: var(--muted); font-size: 14px; }
   .card__q { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; margin-top: -10px; }
-  .card__a { border-top: 1px solid var(--line); padding-top: 22px; font-size: 18px; }
+  .card__a { border-top: 1px solid var(--line); padding-top: 22px; font-size: 18px; text-wrap: pretty; }
   .rate { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; padding-top: 8px; font-size: 18px; font-weight: 500; color: var(--muted); }
   .rate__on { position: relative; color: var(--ink); padding: 4px 6px; }
   .rate__on .pen { inset: -10px -14px; width: calc(100% + 28px); height: calc(100% + 20px); stroke: var(--ink); stroke-width: 2.2; }

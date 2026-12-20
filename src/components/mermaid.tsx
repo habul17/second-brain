@@ -74,7 +74,7 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
                 look: "handDrawn",
                 theme: "base",
                 themeVariables: { ...HAND_COLOURS[resolvedTheme === "dark" ? "dark" : "light"], fontSize: "15px" },
-                fontFamily: "Atkinson Hyperlegible Next Variable, sans-serif",
+                fontFamily: "Lexend Variable, sans-serif",
               }
             : {
                 startOnLoad: false,
