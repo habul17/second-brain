@@ -10,7 +10,7 @@ import { suggestRating } from "@/lib/keypoints"
 import { bigO, matchRecall, PARTS, type PartKey, type RowKey } from "@/lib/recall-match"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, MicButton, RatingButtons, Stage, useOnce } from "./parts"
+import { Dock, MicButton, QuietChoices, RatingButtons, Stage, useOnce, useTapAnywhere } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 // Patterns to pick from when Stuck?, besides the user's own pattern notes.
@@ -44,6 +44,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
   const ways = useMemo(() => (recall.brute ? { brute: recall.brute, better: recall.better } : { better: recall.better }) as Partial<Record<RowKey, Way>>, [recall])
   const rows = (Object.keys(ways) as RowKey[]).filter((k) => ways[k])
   const voice = useSpeechRecognition()
+  const tapped = useTapAnywhere()
   const [phase, setPhase] = useState<"ask" | "answer">("ask")
   const [overrides, setOverrides] = useState<Record<string, boolean>>({})
   // Stuck? used on this card (caps the rating), and the row whose pattern choices are showing now.
@@ -212,7 +213,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
             Show answer
           </PenButton>
         ) : (
-          <div className="flex min-h-14 items-center justify-between">
+          <QuietChoices show={tapped || stuck || !!voice.error}>
             {!choosing && stuckRow ? (
               <PenButton
                 onClick={() => {
@@ -229,7 +230,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
             <QuietButton onClick={reveal}>
               In my head
             </QuietButton>
-          </div>
+          </QuietChoices>
         )}
       </Dock>
     </>

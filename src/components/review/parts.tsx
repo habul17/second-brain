@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
 import { Info } from "@/components/info"
@@ -28,6 +28,41 @@ export function useOnce(active: boolean, then?: () => void) {
     ran.current = true
     then?.()
   }, [active, then])
+}
+
+/** Tapping empty space turns this on, and off again. Buttons, links and pop-ups keep their own taps. */
+export function useTapAnywhere() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    // On <main>, not the document: iPhones only send taps on plain text to a listener inside the page.
+    const main = document.querySelector("main")
+    if (!main) return
+    // This tap only closes an open "i".
+    let closing = false
+    const down = () => {
+      closing = !!document.querySelector("[role=dialog]")
+    }
+    const click = (e: MouseEvent) => {
+      if (closing || (e.target as HTMLElement).closest("button, a, input, textarea, [role=dialog]") || window.getSelection()?.toString()) return
+      setOn((v) => !v)
+    }
+    document.addEventListener("pointerdown", down, true)
+    main.addEventListener("click", click)
+    return () => {
+      document.removeEventListener("pointerdown", down, true)
+      main.removeEventListener("click", click)
+    }
+  }, [])
+  return on
+}
+
+/** "Stuck?" and "In my head": out of sight until you tap empty space (or reach them with Tab). Their room is kept, so nothing moves. */
+export function QuietChoices({ show, children }: { show: boolean; children: ReactNode }) {
+  return (
+    <div className={cn("flex min-h-14 items-center justify-between transition-opacity duration-150", !show && "pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100")}>
+      {children}
+    </div>
+  )
 }
 
 /**

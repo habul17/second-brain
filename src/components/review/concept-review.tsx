@@ -7,7 +7,7 @@ import { PenButton, QuietButton } from "@/components/kit"
 import { boldWords, matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, Heading, MicButton, RatingButtons, Stage, Ticks, useOnce } from "./parts"
+import { Dock, Heading, MicButton, QuietChoices, RatingButtons, Stage, Ticks, useOnce, useTapAnywhere } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 interface Prompt {
@@ -43,6 +43,7 @@ export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; on
   const prompt = useMemo(() => pickPrompt(item), [item])
   const followUp = item.followUps.length > 0 && item.reps % 2 === 1 ? item.followUps[Math.floor(item.reps / 2) % item.followUps.length] : null
   const voice = useSpeechRecognition()
+  const tapped = useTapAnywhere()
   const [phase, setPhase] = useState<"ask" | "answer" | "followup" | "followup-answer">("ask")
   const [overrides, setOverrides] = useState<Record<number, boolean>>({})
   const [rating, setRating] = useState<1 | 2 | 3 | null>(null)
@@ -152,7 +153,7 @@ export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; on
     )
   }
 
-  // The front: the question and one big mic. Stuck? and "In my head" sit quietly at the bottom.
+  // The front: the question and one big mic. Tapping empty space brings up Stuck? and "In my head".
   return (
     <>
       <Stage fill>
@@ -168,7 +169,7 @@ export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; on
             Show answer
           </PenButton>
         ) : (
-          <div className="flex min-h-14 items-center justify-between">
+          <QuietChoices show={tapped || stuck || !!voice.error}>
             {!stuck && prompt.checks.length > 0 ? (
               <PenButton onClick={() => setStuck(true)}>
                 Stuck?
@@ -179,7 +180,7 @@ export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; on
             <QuietButton onClick={reveal}>
               In my head
             </QuietButton>
-          </div>
+          </QuietChoices>
         )}
       </Dock>
     </>
