@@ -3,11 +3,11 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowRight, Loader2 } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { seedDemoAction } from "@/actions/start"
 import { authClient } from "@/lib/auth-client"
-import { cn } from "cn"
-import { Outline, PenLine, Underline } from "@/components/scribbles"
+import { ErrorText, Field, PenButton, Spinner, TextLink } from "@/components/kit"
+import { Underline } from "@/components/scribbles"
 
 export interface Providers {
   google: boolean
@@ -17,9 +17,9 @@ export interface Providers {
 /** One auth screen: a big heading with a pen underline, then the form. Nothing else. */
 function Screen({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto grid w-full max-w-[420px] content-start">
+    <div className="mx-auto grid w-full max-w-md content-start">
       <div className="w-fit max-w-full">
-        <h1 className="text-[2.6rem] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[56px]">{title}</h1>
+        <h1 className="type-display">{title}</h1>
         <Underline thick className="h-4" />
       </div>
       {subtitle && <p className="mt-4 leading-relaxed text-muted-foreground">{subtitle}</p>}
@@ -27,39 +27,6 @@ function Screen({ title, subtitle, children }: { title: string; subtitle?: React
     </div>
   )
 }
-
-/** A field with its label above and a pen-line underneath. `aside` sits at the label's right (e.g. "Forgot it?"). */
-function Field({ label, aside, ...props }: { label: string; aside?: ReactNode } & React.ComponentProps<"input">) {
-  return (
-    <label className="grid gap-0.5">
-      <span className="flex justify-between text-[13px] text-muted-foreground">
-        {label}
-        {aside}
-      </span>
-      <span className="relative">
-        <input className="peer h-12 w-full min-w-0 bg-transparent px-0.5 text-base outline-none placeholder:text-muted-foreground/60" {...props} />
-        <PenLine />
-      </span>
-    </label>
-  )
-}
-
-function ErrorText({ children }: { children: ReactNode }) {
-  if (!children) return null
-  return (
-    <p role="alert" className="text-sm text-bad">
-      {children}
-    </p>
-  )
-}
-
-// Buttons are drawn with a pen (see Outline): the main one in the accent, the rest in thin grey.
-const pill =
-  "group relative mt-1.5 inline-flex h-13 w-full items-center justify-center gap-2.5 rounded-lg font-semibold transition-transform active:translate-y-px disabled:opacity-60"
-const ghost =
-  "group relative inline-flex h-12 flex-1 items-center justify-center gap-2.5 rounded-lg text-sm transition-transform active:translate-y-px disabled:opacity-60"
-const link = "text-foreground underline decoration-mark underline-offset-4 hover:decoration-2"
-const quiet = "rounded-sm text-muted-foreground hover:text-foreground"
 
 function useSubmit() {
   const [pending, setPending] = useState(false)
@@ -111,10 +78,14 @@ function DemoLink() {
   return (
     <p className="text-muted-foreground">
       Just looking?{" "}
-      <button type="button" onClick={start} disabled={pending} className={cn(link, "disabled:opacity-60")}>
+      <TextLink onClick={start} disabled={pending} className="text-foreground">
         {pending ? "Starting…" : "Try the demo"}
-      </button>
-      {error && <span className="block text-sm text-bad">{error}</span>}
+      </TextLink>
+      {error && (
+        <span role="alert" className="block text-sm text-bad">
+          {error}
+        </span>
+      )}
     </p>
   )
 }
@@ -131,16 +102,14 @@ function SocialButtons({ providers }: { providers: Providers }) {
   return (
     <div className="flex gap-3">
       {providers.google && (
-        <button type="button" className={ghost} onClick={() => signIn("google")} disabled={busy !== null}>
-          <Outline />
-          {busy === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />} Google
-        </button>
+        <PenButton className="flex-1" onClick={() => signIn("google")} disabled={busy !== null}>
+          {busy === "google" ? <Spinner /> : <GoogleIcon />} Google
+        </PenButton>
       )}
       {providers.github && (
-        <button type="button" className={ghost} onClick={() => signIn("github")} disabled={busy !== null}>
-          <Outline />
-          {busy === "github" ? <Loader2 className="size-4 animate-spin" /> : <GitHubIcon />} GitHub
-        </button>
+        <PenButton className="flex-1" onClick={() => signIn("github")} disabled={busy !== null}>
+          {busy === "github" ? <Spinner /> : <GitHubIcon />} GitHub
+        </PenButton>
       )}
     </div>
   )
@@ -148,10 +117,9 @@ function SocialButtons({ providers }: { providers: Providers }) {
 
 function Submit({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <button type="submit" className={pill} disabled={pending}>
-      <Outline strong />
-      {pending ? <Loader2 className="size-4 animate-spin" /> : null} {children} {!pending && <ArrowRight className="size-4" />}
-    </button>
+    <PenButton main wide type="submit" busy={pending} className="mt-1.5">
+      {children} {!pending && <ArrowRight className="size-4" />}
+    </PenButton>
   )
 }
 
@@ -186,7 +154,7 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
           required
           aside={
             canReset && (
-              <Link href="/forgot-password" className={quiet}>
+              <Link href="/forgot-password" className="rounded-sm transition-colors hover:text-foreground">
                 Forgot it?
               </Link>
             )
@@ -198,9 +166,9 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
       <SocialButtons providers={providers} />
       <p className="mt-3 text-muted-foreground">
         No account yet?{" "}
-        <Link href="/signup" className={link}>
+        <TextLink href="/signup" className="text-foreground">
           Create one
-        </Link>
+        </TextLink>
       </p>
       {/* Already a guest or in the demo: a second throwaway account isn't allowed. */}
       {!visitor && <DemoLink />}
@@ -241,9 +209,9 @@ export function SignupForm({ providers, visitor = null }: { providers: Providers
       <SocialButtons providers={providers} />
       <p className="mt-3 text-muted-foreground">
         Have an account?{" "}
-        <Link href="/login" className={link}>
+        <TextLink href="/login" className="text-foreground">
           Log in
-        </Link>
+        </TextLink>
       </p>
       {!visitor && <DemoLink />}
     </Screen>
@@ -263,9 +231,9 @@ export function ForgotPasswordForm() {
 
   const back = (
     <p className="text-muted-foreground">
-      <Link href="/login" className={link}>
+      <TextLink href="/login" className="text-foreground">
         Back to log in
-      </Link>
+      </TextLink>
     </p>
   )
 
@@ -305,10 +273,9 @@ export function ResetPasswordForm() {
   if (!token || params.get("error")) {
     return (
       <Screen title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
-        <Link href="/forgot-password" className={pill}>
-          <Outline strong />
+        <PenButton main wide href="/forgot-password">
           Get a new link <ArrowRight className="size-4" />
-        </Link>
+        </PenButton>
       </Screen>
     )
   }

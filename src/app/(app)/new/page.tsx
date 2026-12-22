@@ -16,11 +16,7 @@ export default async function NewNotePage({ searchParams }: PageProps<"/new">) {
     const { folder } = await searchParams
     const folderId = z.uuid().safeParse(folder).success ? (folder as string) : null
     const [linkMap, folders, titles] = await Promise.all([pageLinkMap(user.id), listFolders(user.id), pageTitles(user.id)])
-    return (
-      <div data-full>
-        <PageView page={null} folderId={folderId} linkMap={linkMap} titles={titles} folders={folders} />
-      </div>
-    )
+    return <PageView page={null} folderId={folderId} linkMap={linkMap} titles={titles} folders={folders} />
   }
   const { topic } = await searchParams
   const [topics, patterns] = await Promise.all([listAllTopics(user.id), listPatterns(user.id)])

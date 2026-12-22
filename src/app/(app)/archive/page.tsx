@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { PageTitle } from "@/components/kit"
 import { BringBackButton } from "@/components/note/archive"
-import { PenLine, Underline } from "@/components/scribbles"
 import { listArchived } from "@/server/notes"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
@@ -20,20 +20,19 @@ export default async function ArchivePage() {
   const day = (d: Date) => d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: settings.timezone })
 
   return (
-    <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-9">
-      <div className="grid gap-1">
-        <h1 className="text-[2.2rem] font-medium tracking-tight">Archive</h1>
-        <Underline className="w-40" />
-        <p className="mt-2 text-muted-foreground">
+    <div className="mx-auto grid w-full max-w-read grid-cols-[minmax(0,1fr)] gap-9">
+      <div className="grid gap-3">
+        <PageTitle>Archive</PageTitle>
+        <p className="text-muted-foreground">
           {notes.length ? `${plural(notes.length, "note")}. They stay out of your lists and reviews. Bringing one back starts its reviews fresh.` : "Nothing archived. Archive a note from its page or from the ⋯ menu in a list."}
         </p>
       </div>
 
       {notes.length > 0 && (
-        <ul className="grid">
+        <ul className="grid divide-y border-y">
           {notes.map((n) => (
-            <li key={n.id} className="relative flex items-center gap-3">
-              <Link href={`/n/${n.id}`} className="grid min-h-[60px] min-w-0 flex-1 content-center gap-0.5 py-2 hover:text-mark">
+            <li key={n.id} className="flex items-center gap-3">
+              <Link href={`/n/${n.id}`} className="grid min-h-14 min-w-0 flex-1 content-center gap-0.5 py-2">
                 <span className="truncate">{n.title}</span>
                 <span className="truncate text-sm text-muted-foreground">
                   {n.sectionName} › {n.topicName}
@@ -41,7 +40,6 @@ export default async function ArchivePage() {
                 </span>
               </Link>
               <BringBackButton noteId={n.id} />
-              <PenLine />
             </li>
           ))}
         </ul>

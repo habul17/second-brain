@@ -22,10 +22,5 @@ export async function generateMetadata({ params }: PageProps<"/p/[pageId]">) {
 export default async function PagePage({ params }: PageProps<"/p/[pageId]">) {
   const { user, page } = await load((await params).pageId)
   const [linkMap, cards, folders, titles] = await Promise.all([pageLinkMap(user.id), cardCount(user.id, page.id), listFolders(user.id), pageTitles(user.id)])
-  return (
-    // data-full: the layout drops its padding; the page sets its own.
-    <div data-full>
-      <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} titles={titles} cards={cards} folders={folders} />
-    </div>
-  )
+  return <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} titles={titles} cards={cards} folders={folders} />
 }

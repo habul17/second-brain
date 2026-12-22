@@ -1,17 +1,16 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { AnimatePresence, motion } from "motion/react"
-import { ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { ChevronLeft, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
 import { toast } from "sonner"
-import { cn } from "cn"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { Markdown, speakable } from "@/components/markdown"
 import { archiveWithUndo } from "@/components/note/archive"
-import { Outline } from "@/components/scribbles"
+import { Chevron, FocusScreen, GroupLabel, IconButton, PageTitle, QuietButton, Row, Rows, SectionHeading } from "@/components/kit"
+import { PenBox } from "@/components/scribbles"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { colour, SOFT } from "@/lib/code-colour"
 import { useSpeech } from "@/lib/speech"
 import type { Recall } from "@/db/schema"
@@ -21,8 +20,6 @@ import { AnimateStep } from "./animate-step"
 type PartKey = "say" | "understand" | "code"
 
 const PART_LABEL: Record<PartKey, string> = { say: "Out loud", understand: "Understand", code: "Code" }
-
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 
 /**
  * Reading a note: one short screen. The title, the main idea (a problem: its two ways), what you'd say in an interview,
@@ -55,22 +52,19 @@ export function NoteView({ full }: { full: FullNote }) {
 
   if (part) {
     return (
-      <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-        <header className="flex h-12 items-center gap-1">
-          <button type="button" aria-label="Back" onClick={back} className={cn(iconButton, "-ml-2.5")}>
-            <ChevronLeft className="size-6" />
-          </button>
-          <p className="truncate text-muted-foreground">{note.title}</p>
-        </header>
-        <motion.main
-          key={part}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
-          className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-10 pt-8"
-        >
+      <FocusScreen
+        header={
+          <div className="flex min-w-0 items-center gap-1">
+            <IconButton label="Back" edge="start" onClick={back}>
+              <ChevronLeft className="size-6" />
+            </IconButton>
+            <p className="truncate text-muted-foreground">{note.title}</p>
+          </div>
+        }
+      >
+        <div key={part} className="enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
           <div className="flex items-center gap-1">
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight">{PART_LABEL[part]}</h1>
+            <PageTitle>{PART_LABEL[part]}</PageTitle>
             {part === "say" && <Listen text={note.sayIt} />}
           </div>
           {part === "say" && <SayIt note={note} linkMap={linkMap} />}
@@ -79,58 +73,56 @@ export function NoteView({ full }: { full: FullNote }) {
               <Understand note={note} linkMap={linkMap} problems={full.problems} />
               {note.animate.length > 0 && (
                 <div className="grid min-w-0 gap-4">
-                  <h2 className={H2}>Diagram</h2>
+                  <SectionHeading>Diagram</SectionHeading>
                   <AnimateStep frames={note.animate} />
                 </div>
               )}
             </>
           )}
           {part === "code" && <CodeSteps note={note} />}
-        </motion.main>
-      </div>
+        </div>
+      </FocusScreen>
     )
   }
 
   const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
   return (
-    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[660px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-12 items-center justify-between">
-        <Link href={topicHref} aria-label="Close" className={cn(iconButton, "-ml-2.5")}>
-          <X className="size-5" />
-        </Link>
-        <NoteMore note={note} />
-      </header>
+    <FocusScreen
+      className="gap-12"
+      header={
+        <>
+          <IconButton label="Close" edge="start" href={topicHref}>
+            <X />
+          </IconButton>
+          <NoteMore note={note} />
+        </>
+      }
+    >
+      <div className="grid min-w-0 gap-5">
+        <PageTitle>{note.title}</PageTitle>
+        {note.archivedAt && <p className="-mt-3 text-sm text-muted-foreground">Archived · not in reviews.</p>}
+        <Lines text={gistOf(note)} />
+        {ways && <Ways recall={ways} />}
+        {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}
+      </div>
 
-      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-12 pt-10">
-        <div className="grid min-w-0 gap-5">
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{note.title}</h1>
-          {note.archivedAt && <p className="-mt-3 text-sm text-muted-foreground">Archived · not in reviews.</p>}
-          <Lines text={gistOf(note)} />
-          {ways && <Ways recall={ways} />}
-          {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}
-        </div>
+      {!sayInMore && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
 
-        {!sayInMore && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
-
-        {rows.length > 0 &&
-          (moreOpen ? (
-            <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="-mt-4 divide-y">
-              {rows.map((key) => (
-                <li key={key}>
-                  <button type="button" onClick={() => open(key)} className="flex h-14 w-full items-center justify-between text-left text-lg">
-                    {PART_LABEL[key]}
-                    <ChevronRight className="size-5 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </motion.ul>
-          ) : (
-            <button type="button" onClick={() => setMoreOpen(true)} className="-mt-4 flex h-11 w-fit items-center text-muted-foreground transition-colors hover:text-foreground">
-              More
-            </button>
-          ))}
-      </main>
-    </div>
+      {rows.length > 0 &&
+        (moreOpen ? (
+          <Rows className="enter -mt-4">
+            {rows.map((key) => (
+              <Row key={key} label={PART_LABEL[key]} onClick={() => open(key)}>
+                <Chevron />
+              </Row>
+            ))}
+          </Rows>
+        ) : (
+          <QuietButton onClick={() => setMoreOpen(true)} className="-mt-4">
+            More
+          </QuietButton>
+        ))}
+    </FocusScreen>
   )
 }
 
@@ -204,90 +196,38 @@ function Ways({ recall }: { recall: Recall }) {
   )
 }
 
-/** ⋯ : Edit, Practice (Solve for a problem), Archive (Bring back while archived). Drawn inline, so it stays dark. */
+/** ⋯ : Edit, Practice (Solve for a problem), Archive (Bring back while archived). */
 function NoteMore({ note }: { note: Note }) {
-  const [open, setOpen] = useState(false)
   const router = useRouter()
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function away(e: PointerEvent) {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    function esc(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false)
-    }
-    document.addEventListener("pointerdown", away)
-    document.addEventListener("keydown", esc)
-    return () => {
-      document.removeEventListener("pointerdown", away)
-      document.removeEventListener("keydown", esc)
-    }
-  }, [open])
-
-  const item = "flex h-11 w-full items-center rounded-xl px-3.5 text-left hover:bg-accent"
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label="Options"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <Ellipsis className="size-5" />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="absolute top-12 right-0 z-20 grid min-w-44 rounded-2xl bg-secondary p-1.5"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label="Options" edge="end">
+          <Ellipsis />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href={`/n/${note.id}/edit`}>Edit</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/practice?notes=${note.id}`}>{note.kind === "problem" ? "Solve" : "Practice"}</Link>
+        </DropdownMenuItem>
+        {note.archivedAt ? (
+          <DropdownMenuItem
+            onSelect={async () => {
+              await unarchiveNotesAction([note.id], true)
+              router.refresh()
+              toast("Brought back. Its reviews start fresh, from tomorrow.")
+            }}
           >
-            <li>
-              <Link href={`/n/${note.id}/edit`} className={item}>
-                Edit
-              </Link>
-            </li>
-            <li>
-              <Link href={`/practice?notes=${note.id}`} className={item}>
-                {note.kind === "problem" ? "Solve" : "Practice"}
-              </Link>
-            </li>
-            <li>
-              {note.archivedAt ? (
-                <button
-                  type="button"
-                  className={item}
-                  onClick={async () => {
-                    setOpen(false)
-                    await unarchiveNotesAction([note.id], true)
-                    router.refresh()
-                    toast("Brought back. Its reviews start fresh, from tomorrow.")
-                  }}
-                >
-                  Bring back
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={item}
-                  onClick={() => {
-                    setOpen(false)
-                    archiveWithUndo(() => archiveNotesAction([note.id]), router, "this note")
-                  }}
-                >
-                  Archive
-                </button>
-              )}
-            </li>
-          </motion.ul>
+            Bring back
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={() => archiveWithUndo(() => archiveNotesAction([note.id]), router, "this note")}>Archive</DropdownMenuItem>
         )}
-      </AnimatePresence>
-    </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -295,14 +235,12 @@ function Empty({ noteId, what }: { noteId: string; what: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
       <p>{what}</p>
-      <Link href={`/n/${noteId}/edit`} className="flex h-11 items-center gap-2 text-foreground hover:underline hover:underline-offset-4">
+      <QuietButton strong href={`/n/${noteId}/edit`} className="text-foreground">
         <Pencil className="size-4" /> Add it
-      </Link>
+      </QuietButton>
     </div>
   )
 }
-
-const H2 = "mb-3 text-lg font-medium"
 
 /** Splits a problem statement into the task, its "**Example:**" lines and its "**Constraints:**" line. */
 function splitStatement(text: string) {
@@ -325,17 +263,12 @@ function Problem({ note, linkMap }: { note: Note; linkMap: Record<string, string
   return (
     <>
       <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className={H2}>The problem</h2>
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <SectionHeading>The problem</SectionHeading>
           {note.link && (
-            <a
-              href={note.link}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-            >
-              Open original <ExternalLink className="size-3.5" />
-            </a>
+            <QuietButton href={note.link} external className="mr-0 shrink-0">
+              Open original <ExternalLink className="size-4" />
+            </QuietButton>
           )}
         </div>
         {task && (
@@ -344,17 +277,17 @@ function Problem({ note, linkMap }: { note: Note; linkMap: Record<string, string
           </Markdown>
         )}
         {limits.map((l, i) => (
-          <p key={i} className="mt-2 max-w-[65ch] text-[0.95rem] text-muted-foreground">
+          <p key={i} className="mt-2 max-w-[65ch] text-muted-foreground">
             <Markdown inline>{l}</Markdown>
           </p>
         ))}
       </div>
       {examples.length > 0 && (
         <div className="min-w-0">
-          <h2 className={H2}>Examples</h2>
+          <SectionHeading className="mb-3">Examples</SectionHeading>
           {/* Pen-drawn box, one row per example. */}
           <div className="relative max-w-[65ch] px-5 py-2 sm:px-6">
-            <Outline />
+            <PenBox />
             <ul className="relative divide-y">
               {examples.map((e, i) => (
                 <li key={i} className="py-3 leading-relaxed">
@@ -398,7 +331,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
       {note.kind === "problem" && note.statement.trim() && <Problem note={note} linkMap={linkMap} />}
 
       {note.kind === "problem" && note.recall?.clue.trim() && (
-        <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75]">
+        <p className="max-w-[65ch] type-reading">
           <span className="text-muted-foreground">Clue: </span>
           <Markdown inline>{note.recall.clue}</Markdown>
         </p>
@@ -414,15 +347,15 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {note.kind === "pattern" && note.signals.length > 0 && (
         <div className="min-w-0">
-          <h2 className={H2}>When to use it</h2>
+          <SectionHeading className="mb-3">When to use it</SectionHeading>
           {note.signals.length === 1 ? (
-            <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75]">
+            <p className="max-w-[65ch] type-reading">
               <Markdown inline>{note.signals[0]}</Markdown>
             </p>
           ) : (
             <ul className="grid max-w-[65ch] gap-2">
               {note.signals.map((s, i) => (
-                <li key={i} className="flex gap-3 text-[1.0625rem] leading-[1.75]">
+                <li key={i} className="flex gap-3 type-reading">
                   <span className="text-muted-foreground">–</span>
                   <span>
                     <Markdown inline>{s}</Markdown>
@@ -436,7 +369,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {rest.trim() ? (
         <div className="min-w-0">
-          {note.kind === "problem" && note.statement.trim() && <h2 className={H2}>The idea</h2>}
+          {note.kind === "problem" && note.statement.trim() && <SectionHeading className="mb-3">The idea</SectionHeading>}
           <Markdown linkMap={linkMap} collapsible="info" className="note-sections note-calm max-w-[65ch]">
             {rest}
           </Markdown>
@@ -455,11 +388,11 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 
       {problems.length > 0 && (
         <div className="min-w-0">
-          <h2 className={H2}>Problems that use this pattern</h2>
-          <ul>
+          <SectionHeading className="mb-3">Problems that use this pattern</SectionHeading>
+          <ul className="divide-y">
             {problems.map((p) => (
-              <li key={p.id} className="border-b last:border-b-0">
-                <Link href={`/n/${p.id}`} className="flex items-center gap-3 py-2.5 text-[1.0625rem] hover:underline">
+              <li key={p.id}>
+                <Link href={`/n/${p.id}`} className="flex items-center gap-3 min-h-14 py-2">
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
                   {p.difficulty && <span className="text-sm text-muted-foreground capitalize">{p.difficulty}</span>}
                 </Link>
@@ -480,8 +413,8 @@ function CodeSteps({ note }: { note: Note }) {
     <div className="grid gap-9">
       {steps.map((step, i) => (
         <div key={i} className="grid min-w-0 gap-1.5">
-          <p className="text-sm text-muted-foreground">{step.label}</p>
-          <pre style={SOFT} className="code-block overflow-x-auto font-mono text-[14px] leading-[2.4]">
+          <GroupLabel>{step.label}</GroupLabel>
+          <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[2.4]">
             <code dangerouslySetInnerHTML={{ __html: colour(step.code) }} />
           </pre>
           {step.notes.length > 0 && (
@@ -507,9 +440,9 @@ function Listen({ text }: { text: string }) {
   const { supported, speaking, speak, stop } = useSpeech()
   if (!supported) return null
   return (
-    <button type="button" aria-label={speaking ? "Stop" : "Listen"} onClick={() => (speaking ? stop() : speak(speakable(text)))} className={cn(iconButton, "-my-3")}>
+    <IconButton label={speaking ? "Stop" : "Listen"} onClick={() => (speaking ? stop() : speak(speakable(text)))} className="-my-3">
       {speaking ? <Square className="size-4" /> : <Volume2 className="size-[18px]" />}
-    </button>
+    </IconButton>
   )
 }
 
@@ -519,11 +452,11 @@ function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<s
     <div className="grid min-w-0 gap-3">
       {label && (
         <div className="flex items-center gap-1">
-          <p className="text-sm text-muted-foreground">Out loud</p>
+          <GroupLabel>Out loud</GroupLabel>
           <Listen text={note.sayIt} />
         </div>
       )}
-      <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] text-lg leading-[1.8] [&_strong]:text-foreground">
+      <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] [&_strong]:text-foreground">
         {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
         {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
       </Markdown>

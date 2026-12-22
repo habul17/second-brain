@@ -3,14 +3,14 @@
 import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Archive, ChevronDown, ChevronRight, Flame, Folder, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { Archive, ChevronDown, ChevronRight, Ellipsis, Flame, Folder, Pencil, Plus, Trash2 } from "lucide-react"
 import { cn } from "cn"
+import { IconButton } from "@/components/kit"
 import { Underline } from "@/components/scribbles"
 import { archiveTopicAction, createTopicAction, deleteTopicAction, renameTopicAction } from "@/actions/library"
 import { archiveWithUndo } from "@/components/note/archive"
 import { NameDialog } from "@/components/name-dialog"
 import { ConfirmDelete } from "@/components/section-actions"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +79,7 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
   const childrenOf = (id: string | null) => topics.filter((t) => t.parentId === id)
   const notesIn = (t: TreeTopic) => [t, ...childrenOf(t.id)].flatMap((x) => x.notes)
   const indent = (depth: number) => ({ paddingLeft: compact ? 8 + depth * 16 : 10 + depth * 22 })
-  const row = cn("flex items-center rounded-[9px] pr-2.5 transition-colors hover:bg-accent", compact ? "min-h-10 gap-2 text-[0.93rem]" : "min-h-[42px] gap-[9px]")
+  const row = cn("flex items-center rounded-lg pr-2.5 transition-colors hover:bg-accent", compact ? "min-h-10 gap-2 text-sm" : "min-h-11 gap-2.5")
 
   function folder(t: TreeTopic, depth: number): React.ReactNode {
     const isOpen = open.has(t.id)
@@ -88,13 +88,13 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
     const subtopics = childrenOf(t.id)
     return (
       <div key={t.id} role="treeitem" aria-expanded={isOpen} aria-selected={false} className={cn("grid grid-cols-[minmax(0,1fr)] gap-px", compact && depth === 0 && "mt-4 first:mt-0")}>
-        <div className={cn(row, "group font-bold")} style={indent(depth)}>
+        <div className={cn(row, "group font-medium")} style={indent(depth)}>
           <button type="button" onClick={() => setOpen(t.id, !isOpen)} className="flex min-w-0 flex-1 items-center gap-[inherit] self-stretch text-left">
             {isOpen ? <ChevronDown className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
             {!compact && <Folder className="size-4 shrink-0" />}
             <span className="min-w-0 flex-1 truncate">{t.name}</span>
             {!compact && (
-              <span className="text-[0.84rem] font-normal whitespace-nowrap text-muted-foreground tabular-nums">
+              <span className="text-sm font-normal whitespace-nowrap text-muted-foreground tabular-nums">
                 {plural(all.length, "note")}
                 {due > 0 && ` · ${due} due`}
               </span>
@@ -116,7 +116,7 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
                   aria-selected={active}
                   aria-current={active ? "page" : undefined}
                   onClick={onNavigate}
-                  className={cn(row, compact ? (active ? "font-semibold" : "text-muted-foreground hover:text-foreground") : active && "bg-accent font-bold shadow-[inset_3px_0_0_var(--foreground)]")}
+                  className={cn(row, compact ? (active ? "font-medium" : "text-muted-foreground hover:text-foreground") : active && "bg-accent font-medium shadow-[inset_3px_0_0_var(--foreground)]")}
                   style={indent(depth + 1)}
                 >
                   <span className="w-4 shrink-0" />
@@ -126,11 +126,11 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
                     {compact && active && <Underline className="absolute -bottom-1.5 left-0 h-2.5 w-[min(100%,11rem)]" />}
                   </span>
                   {n.weak && (
-                    <span className="flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-[0.72rem] font-semibold text-muted-foreground">
-                      <Flame className="size-[11px]" /> weak
+                    <span className="flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-xs text-muted-foreground">
+                      <Flame className="size-3" /> weak
                     </span>
                   )}
-                  {n.due && <span className="shrink-0 rounded-md bg-foreground px-1.5 text-[0.72rem] font-bold text-background">due</span>}
+                  {n.due && <span className="shrink-0 rounded-md bg-foreground px-1.5 text-xs font-medium text-background">due</span>}
                 </Link>
               )
             })}
@@ -182,16 +182,15 @@ export function FolderMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`${topic.name} options`}
+          <IconButton
+            label={`${topic.name} options`}
+            edge={shown ? "end" : undefined}
             className={cn(!shown && "opacity-0", "group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100")}
           >
-            <MoreHorizontal />
-          </Button>
+            <Ellipsis />
+          </IconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link href={`/new?topic=${topic.id}`}>
               <Plus /> New note

@@ -1,20 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { Download, Loader2, Trash2 } from "lucide-react"
-import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
-import { cn } from "cn"
+import { Download, Trash2 } from "lucide-react"
 import { deleteAccountAction } from "@/actions/account"
-import { penButton, penPanel, quietButton } from "@/components/pen"
-import { Outline, PenBox, PenLine } from "@/components/scribbles"
+import { ErrorText, Field, PenButton, QuietButton, Row } from "@/components/kit"
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Row } from "./row"
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
@@ -59,45 +56,29 @@ export function DeleteAccountRow({ userId, pages, cards }: { userId: string; pag
         }}
       />
       <AlertDialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
-        <AlertDialogContent className={penPanel}>
-          <PenBox />
-          <AlertDialogHeader className="grid-rows-none place-items-start gap-2 text-left">
-            <AlertDialogTitle className="text-lg font-medium">Delete your account?</AlertDialogTitle>
-            <AlertDialogDescription className="text-pretty">{whatGoes(pages, cards)}</AlertDialogDescription>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+            <AlertDialogDescription>{whatGoes(pages, cards)}</AlertDialogDescription>
           </AlertDialogHeader>
           {pages > 0 && (
-            <a href="/api/export" download className={cn(quietButton, "w-fit gap-2")}>
+            <QuietButton href="/api/export" download>
               <Download className="size-4" /> Download all pages first
-            </a>
+            </QuietButton>
           )}
-          <form onSubmit={onSubmit} className="grid gap-6">
-            <label className="grid gap-0.5">
-              <span className="text-[13px] text-muted-foreground">Password</span>
-              <span className="relative">
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  disabled={pending}
-                  className="peer h-12 w-full min-w-0 bg-transparent px-0.5 text-base outline-none"
-                />
-                <PenLine />
-              </span>
-            </label>
-            {error && (
-              <p role="alert" className="-mt-3 text-sm text-bad">
-                {error}
-              </p>
-            )}
+          <form onSubmit={onSubmit} className="relative grid gap-6">
+            <Field label="Password" name="password" type="password" autoComplete="current-password" disabled={pending} />
+            <ErrorText className="-mt-3">{error}</ErrorText>
             {/* Phones: the delete button gets the full width and "Keep it" sits under it, so neither wraps. */}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-6">
-              <AlertDialogPrimitive.Cancel type="button" disabled={pending} className={cn(quietButton, "justify-center")}>
-                Keep it
-              </AlertDialogPrimitive.Cancel>
-              <button type="submit" disabled={pending} className={cn(penButton, "whitespace-nowrap text-bad")}>
-                <Outline />
-                {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />} Delete for good
-              </button>
+              <AlertDialogCancel asChild>
+                <QuietButton disabled={pending} className="max-sm:mx-auto">
+                  Keep it
+                </QuietButton>
+              </AlertDialogCancel>
+              <PenButton danger type="submit" busy={pending}>
+                {!pending && <Trash2 className="size-4" />} Delete for good
+              </PenButton>
             </div>
           </form>
         </AlertDialogContent>

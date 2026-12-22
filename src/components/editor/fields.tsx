@@ -4,7 +4,7 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNod
 import dynamic from "next/dynamic"
 import { Plus, X } from "lucide-react"
 import { cn } from "cn"
-import { Button } from "@/components/ui/button"
+import { GroupLabel, IconButton, QuietButton } from "@/components/kit"
 import { Textarea } from "@/components/ui/textarea"
 import { RichEditor } from "./rich-editor"
 
@@ -15,8 +15,8 @@ export function Field({ label, hint, children, className }: { label: string; hin
   return (
     <section className={cn("grid gap-3 border-t pt-5", className)}>
       <div className="grid gap-1">
-        <h3 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{label}</h3>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+        <h3>{label}</h3>
+        {hint && <GroupLabel>{hint}</GroupLabel>}
       </div>
       {children}
     </section>
@@ -26,25 +26,23 @@ export function Field({ label, hint, children, className }: { label: string; hin
 /** "+ Add …" as quiet text, under a list. */
 export function AddButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-10 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
+    <QuietButton onClick={onClick}>
       <Plus className="size-4" /> {children}
-    </button>
+    </QuietButton>
   )
 }
 
 /** A remove button that shows on hover (always on touch screens). */
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
+    <IconButton
+      label={label}
+      edge="end"
       onClick={onClick}
-      className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
     >
-      <X />
-    </Button>
+      <X className="size-4" />
+    </IconButton>
   )
 }
 
@@ -88,7 +86,7 @@ export function ListInput({
             placeholder={placeholder}
             onChange={(e) => onChange(value.map((v, j) => (j === i ? e.target.value : v)))}
             onKeyDown={(e) => onKey(e, i)}
-            className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60"
+            className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60"
           />
           <RemoveButton label="Remove" onClick={() => onChange(value.filter((_, j) => j !== i))} />
         </div>
@@ -130,14 +128,14 @@ export function QAList({ value, onChange, addLabel, questionPlaceholder }: { val
       {value.map((pair, i) => (
         <div key={keys[i] ?? `extra-${i}`} className="group grid gap-1 border-b py-3">
           <div className="flex items-start gap-3">
-            <span className="mt-1 w-4 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+            <span className="mt-3 w-4 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
             <textarea
               value={pair.q}
               placeholder={questionPlaceholder}
               onChange={(e) => onChange(value.map((v, j) => (j === i ? { ...v, q: e.target.value } : v)))}
               aria-label={`Question ${i + 1}`}
               rows={1}
-              className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-0.5 font-semibold outline-none placeholder:font-normal placeholder:text-muted-foreground/60"
+              className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent py-2.5 outline-none placeholder:text-muted-foreground/60"
             />
             <RemoveButton label="Remove question" onClick={() => remove(i)} />
           </div>
@@ -180,7 +178,7 @@ export function CppInput({
       style={{ "--min-h": minHeight } as CSSProperties}
       className={cn(
         "code-block min-h-(--min-h)",
-        !bare && "overflow-hidden rounded-lg border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
+        !bare && "overflow-hidden rounded-lg border border-input bg-card transition-colors focus-within:border-ring",
       )}
     >
       <CppEditor value={value} onChange={onChange} placeholder={placeholder} label={label} />
@@ -221,7 +219,7 @@ export function CodeInput({
       spellCheck={false}
       autoCapitalize="off"
       autoCorrect="off"
-      className={cn("min-h-32 bg-card font-mono text-[0.84rem]! leading-relaxed", className)}
+      className={cn("min-h-32 bg-card font-mono text-sm! leading-relaxed", className)}
     />
   )
 }

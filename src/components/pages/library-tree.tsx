@@ -9,8 +9,7 @@ import { cn } from "cn"
 import { createFolderAction, deleteFolderAction, deletePageAction, moveFolderAction, movePageAction, renameFolderAction } from "@/actions/pages"
 import { NameDialog } from "@/components/name-dialog"
 import { PickSheet } from "@/components/pick-sheet"
-import { Press } from "@/components/press"
-import { Outline } from "@/components/scribbles"
+import { MenuRow, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { ConfirmDelete } from "@/components/section-actions"
 import type { LibraryFolder, LibraryPage } from "@/server/pages"
 
@@ -101,9 +100,8 @@ type Moving = { kind: "folder" | "page"; id: string; name: string; from: string 
 type Deleting = { kind: "folder" | "page"; id: string; name: string; detail: string }
 
 const row =
-  "flex min-h-12 w-full items-center gap-2.5 rounded-[10px] pr-3 text-left transition-colors select-none hover:bg-accent [-webkit-touch-callout:none]"
+  "flex min-h-12 w-full items-center gap-2.5 rounded-lg pr-3 text-left transition-colors select-none hover:bg-accent [-webkit-touch-callout:none]"
 const indent = (depth: number) => ({ paddingLeft: 10 + depth * 22 })
-const menuRow = "mx-1.5 flex items-center gap-3 rounded-lg p-3.5 text-left transition-colors hover:bg-accent disabled:opacity-50"
 
 /** The Library: folders first, then pages, A–Z. A folder opens right here (▸/▾). Hold a folder or page for its menu. */
 export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; pages: LibraryPage[] }) {
@@ -197,33 +195,23 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
       .flatMap((f) => [{ folder: f, depth }, ...moveTargets(f.id, depth + 1)])
 
   return (
-    <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-10 pb-6">
-      <h1 className="text-[28px] leading-tight font-medium tracking-tight">Library</h1>
+    <div className="mx-auto grid w-full max-w-read grid-cols-[minmax(0,1fr)] gap-10 pb-6">
+      <PageTitle>Library</PageTitle>
 
       <div className="-mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Press>
-          <Link
-            href="/new"
-            className="relative inline-flex h-12 items-center gap-2 rounded-lg px-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <Outline strong />
-            <Plus className="size-4" /> New page
-          </Link>
-        </Press>
-        <button
-          type="button"
-          onClick={() => setNaming({ mode: "new", parentId: null })}
-          className="inline-flex h-12 items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <PenButton main href="/new">
+          <Plus className="size-4" /> New page
+        </PenButton>
+        <QuietButton onClick={() => setNaming({ mode: "new", parentId: null })}>
           <FolderPlus className="size-4" /> New folder
-        </button>
+        </QuietButton>
       </div>
 
       {empty ? (
         // Only while the Library is empty, so the top stays two buttons. Later it lives on You.
-        <Link href="/import" className="-mt-7 inline-flex h-11 w-fit items-center text-muted-foreground transition-colors hover:text-foreground">
+        <QuietButton href="/import" className="-mt-7">
           Import from Notion or Obsidian
-        </Link>
+        </QuietButton>
       ) : (
         <ul role="tree" aria-label="Library" className="-mx-2.5 grid grid-cols-[minmax(0,1fr)] gap-px">
           {rows(null, 0)}
@@ -241,32 +229,37 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
           <>
             {/* Before a test: every card in this folder (and the folders inside it), not only the ones due. */}
             {folderCardCount(menu.folder.id) > 0 && (
-              <Link href={`/review?folder=${menu.folder.id}`} className={menuRow}>
-                <Layers className="size-[18px] text-muted-foreground" /> Review all now
-              </Link>
+              <MenuRow icon={Layers} href={`/review?folder=${menu.folder.id}`}>
+                Review all now
+              </MenuRow>
             )}
-            <Link href={`/new?folder=${menu.folder.id}`} className={menuRow} onClick={() => setOpen(menu.folder.id, true)}>
-              <FilePlus className="size-[18px] text-muted-foreground" /> New page
-            </Link>
-            <button type="button" className={menuRow} onClick={() => {
+            <MenuRow icon={FilePlus} href={`/new?folder=${menu.folder.id}`} onClick={() => setOpen(menu.folder.id, true)}>
+              New page
+            </MenuRow>
+            <MenuRow
+              icon={FolderPlus}
+              onClick={() => {
                 setNaming({ mode: "new", parentId: menu.folder.id })
                 setMenu(null)
-              }}>
-              <FolderPlus className="size-[18px] text-muted-foreground" /> New folder
-            </button>
-            <button type="button" className={menuRow} onClick={() => {
+              }}
+            >
+              New folder
+            </MenuRow>
+            <MenuRow
+              icon={Pencil}
+              onClick={() => {
                 setNaming({ mode: "rename", folder: menu.folder })
                 setMenu(null)
-              }}>
-              <Pencil className="size-[18px] text-muted-foreground" /> Rename
-            </button>
+              }}
+            >
+              Rename
+            </MenuRow>
           </>
         )}
         {menu && (
           <>
-            <button
-              type="button"
-              className={menuRow}
+            <MenuRow
+              icon={FolderInput}
               onClick={() => {
                 setMoving(
                   menu.kind === "folder"
@@ -276,14 +269,17 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
                 setMenu(null)
               }}
             >
-              <FolderInput className="size-[18px] text-muted-foreground" /> Move
-            </button>
-            <button type="button" className={menuRow} onClick={() => {
+              Move
+            </MenuRow>
+            <MenuRow
+              icon={Trash2}
+              onClick={() => {
                 askDelete(menu)
                 setMenu(null)
-              }}>
-              <Trash2 className="size-[18px] text-muted-foreground" /> Delete
-            </button>
+              }}
+            >
+              Delete
+            </MenuRow>
           </>
         )}
       </PickSheet>
@@ -355,10 +351,9 @@ function PageRow({ page, depth, onHold }: { page: LibraryPage; depth: number; on
 
 function MoveRow({ label, icon: Icon, depth, here, onPick }: { label: string; icon: typeof Folder; depth: number; here: boolean; onPick: () => void }) {
   return (
-    <button type="button" disabled={here} onClick={onPick} className={menuRow} style={{ paddingLeft: 14 + depth * 20 }}>
-      <Icon className="size-[18px] shrink-0 text-muted-foreground" />
+    <MenuRow icon={Icon} disabled={here} onClick={onPick} style={{ paddingLeft: 16 + depth * 20 }}>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {here && <Check className="size-4 shrink-0 text-muted-foreground" aria-label="It's here now" />}
-    </button>
+    </MenuRow>
   )
 }

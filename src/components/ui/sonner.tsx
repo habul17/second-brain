@@ -40,7 +40,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast min-h-14 py-1.5! text-base!",
+          // "Undo" looks like every other quiet button, big enough for a thumb.
+          actionButton: "h-11! bg-transparent! px-2! text-base! text-foreground!",
         },
       }}
       {...props}

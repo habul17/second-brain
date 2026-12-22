@@ -3,11 +3,9 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { X } from "lucide-react"
-import { motion } from "motion/react"
 import { finishImportAction, importPagesAction, startImportAction } from "@/actions/import"
 import { setOpen } from "@/components/pages/library-tree"
-import { Press } from "@/components/press"
-import { Outline } from "@/components/scribbles"
+import { FocusScreen, IconButton, InkLine, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import type { ImportItem } from "@/lib/import/notes"
 
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`
@@ -108,26 +106,19 @@ export function ImportView() {
   }
 
   const j = info
-  const mainButton = "relative inline-flex h-12 items-center rounded-lg px-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-  const quiet = "h-11 w-fit text-left text-muted-foreground transition-colors hover:text-foreground"
 
   return (
-    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[680px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-12 items-center">
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={() => router.push("/library")}
-          className="-ml-2.5 grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <X className="size-5" />
-        </button>
-      </header>
-
-      <main className="grid content-start gap-8 pt-10" aria-live="polite">
+    <FocusScreen
+      header={
+        <IconButton label="Close" edge="start" href="/library">
+          <X />
+        </IconButton>
+      }
+    >
+      <div className="grid gap-8" aria-live="polite">
         {state.step === "pick" && (
           <>
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight">Import</h1>
+            <PageTitle>Import</PageTitle>
             <p className={state.error ? "-mt-4" : "-mt-4 text-muted-foreground"}>{state.error ?? "From Notion or Obsidian: a .zip, or .md files."}</p>
             <input
               ref={input}
@@ -141,16 +132,13 @@ export function ImportView() {
                 pick(files)
               }}
             />
-            <Press className="w-fit">
-              <button type="button" onClick={() => input.current?.click()} className={mainButton}>
-                <Outline strong />
-                Pick a file
-              </button>
-            </Press>
+            <PenButton main className="w-fit" onClick={() => input.current?.click()}>
+              Pick a file
+            </PenButton>
             <div className="-mt-4 grid gap-3">
-              <button type="button" aria-expanded={help} onClick={() => setHelp(!help)} className={quiet}>
+              <QuietButton aria-expanded={help} onClick={() => setHelp(!help)}>
                 How do I get the .zip?
-              </button>
+              </QuietButton>
               {help && (
                 <ul className="grid gap-3 text-muted-foreground">
                   <li>Notion: ••• on a page → Export → Markdown & CSV. Turn on sub-pages.</li>
@@ -161,15 +149,15 @@ export function ImportView() {
           </>
         )}
 
-        {state.step === "reading" && <h1 className="text-[28px] leading-tight font-medium tracking-tight">Opening the file…</h1>}
+        {state.step === "reading" && <PageTitle>Opening the file…</PageTitle>}
 
         {(state.step === "saving" || state.step === "stopped") && j && (
           <>
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight">
+            <PageTitle>
               {state.step === "saving" ? `Bringing in ${progress.toLocaleString()} of ${j.total.toLocaleString()}…` : `Stopped at ${progress.toLocaleString()} of ${j.total.toLocaleString()}`}
-            </h1>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={j.total} aria-valuenow={progress}>
-              <motion.div className="h-full rounded-full bg-foreground" initial={false} animate={{ width: `${(progress / j.total) * 100}%` }} />
+            </PageTitle>
+            <div className="flex" role="progressbar" aria-label="Pages brought in" aria-valuemin={0} aria-valuemax={j.total} aria-valuenow={progress}>
+              <InkLine at={progress / j.total} />
             </div>
             {state.step === "stopped" && (
               <>
@@ -177,15 +165,10 @@ export function ImportView() {
                   {state.error} {progress > 0 && `The ${plural(progress, "page")} so far are in “${j.rootName}”.`}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <Press>
-                    <button type="button" onClick={send} className={mainButton}>
-                      <Outline strong />
-                      Try again
-                    </button>
-                  </Press>
-                  <button type="button" onClick={openFolder} className={quiet}>
-                    Open folder
-                  </button>
+                  <PenButton main onClick={send}>
+                    Try again
+                  </PenButton>
+                  <QuietButton onClick={openFolder}>Open folder</QuietButton>
                 </div>
               </>
             )}
@@ -194,9 +177,9 @@ export function ImportView() {
 
         {state.step === "done" && j && (
           <>
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">
+            <PageTitle>
               {plural(j.total, "page")} {j.total === 1 ? "is" : "are"} in &ldquo;{j.rootName}&rdquo;.
-            </h1>
+            </PageTitle>
             {(j.skipped > 0 || j.over > 0) && (
               <p className="-mt-4 text-muted-foreground">
                 {j.over > 0 && `Only the first ${j.total.toLocaleString()} came in. `}
@@ -204,15 +187,12 @@ export function ImportView() {
                 {j.skipped > 1 && `${plural(j.skipped, "file")} that aren't notes stayed out, like pictures.`}
               </p>
             )}
-            <Press className="w-fit">
-              <button type="button" onClick={openFolder} className={mainButton}>
-                <Outline strong />
-                Open folder
-              </button>
-            </Press>
+            <PenButton main className="w-fit" onClick={openFolder}>
+              Open folder
+            </PenButton>
           </>
         )}
-      </main>
-    </div>
+      </div>
+    </FocusScreen>
   )
 }

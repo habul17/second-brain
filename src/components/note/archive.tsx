@@ -1,10 +1,10 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Archive, ArchiveRestore, MoreHorizontal } from "lucide-react"
+import { Archive, ArchiveRestore, Ellipsis } from "lucide-react"
 import { toast } from "sonner"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
-import { Button } from "@/components/ui/button"
+import { IconButton, QuietButton } from "@/components/kit"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 type Router = ReturnType<typeof useRouter>
@@ -33,10 +33,8 @@ export function ArchiveNoteButton({ noteId, archived }: { noteId: string; archiv
   const router = useRouter()
   if (archived) {
     return (
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Bring back"
+      <IconButton
+        label="Bring back"
         title="Bring back (reviews start fresh)"
         onClick={async () => {
           await unarchiveNotesAction([noteId], true)
@@ -45,13 +43,13 @@ export function ArchiveNoteButton({ noteId, archived }: { noteId: string; archiv
         }}
       >
         <ArchiveRestore />
-      </Button>
+      </IconButton>
     )
   }
   return (
-    <Button variant="outline" size="icon" aria-label="Archive" title="Archive" onClick={() => archiveWithUndo(() => archiveNotesAction([noteId]), router, "this note")}>
+    <IconButton label="Archive" title="Archive" onClick={() => archiveWithUndo(() => archiveNotesAction([noteId]), router, "this note")}>
       <Archive />
-    </Button>
+    </IconButton>
   )
 }
 
@@ -61,11 +59,11 @@ export function NoteRowMenu({ noteId, title }: { noteId: string; title: string }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`${title} options`} className="shrink-0 text-muted-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100">
-          <MoreHorizontal />
-        </Button>
+        <IconButton label={`${title} options`} edge="end" className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100">
+          <Ellipsis />
+        </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => archiveWithUndo(() => archiveNotesAction([noteId]), router, `"${title}"`)}>
           <Archive /> Archive
         </DropdownMenuItem>
@@ -78,9 +76,7 @@ export function NoteRowMenu({ noteId, title }: { noteId: string; title: string }
 export function BringBackButton({ noteId }: { noteId: string }) {
   const router = useRouter()
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <QuietButton
       className="shrink-0"
       onClick={async () => {
         await unarchiveNotesAction([noteId], true)
@@ -88,7 +84,7 @@ export function BringBackButton({ noteId }: { noteId: string }) {
         toast("Brought back. Its reviews start fresh, from tomorrow.")
       }}
     >
-      <ArchiveRestore /> Bring back
-    </Button>
+      <ArchiveRestore className="size-4" /> Bring back
+    </QuietButton>
   )
 }

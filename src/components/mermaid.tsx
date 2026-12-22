@@ -116,15 +116,15 @@ export function Mermaid({ code, hand }: { code: string; hand?: boolean }) {
 
   if (failed) {
     return (
-      <pre className="overflow-x-auto rounded-2xl border bg-muted/50 p-4 text-xs">
+      <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 text-xs">
         <code>{code}</code>
       </pre>
     )
   }
-  if (!svg) return <div className="h-40 animate-pulse rounded-2xl bg-muted" aria-label="Loading diagram" />
+  if (!svg) return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-label="Loading diagram" />
   return (
     <div
-      className={cn("overflow-x-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full", hand ? "mermaid-hand [&_svg]:mr-auto" : "[&_svg]:mx-auto rounded-2xl border bg-card p-4")}
+      className={cn("overflow-x-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full", hand ? "mermaid-hand [&_svg]:mr-auto" : "[&_svg]:mx-auto rounded-lg border bg-card p-4")}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )

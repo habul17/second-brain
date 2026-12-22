@@ -11,7 +11,7 @@ export function LogoMark({ className = "h-5 w-16" }: { className?: string }) {
 
 export function Logo({ withName = true }: { withName?: boolean }) {
   return (
-    <span className="flex min-w-0 items-center gap-2 font-semibold">
+    <span className="flex min-w-0 items-center gap-2 font-medium">
       <LogoMark />
       {withName && <span className="truncate text-xl leading-none font-medium">Second Brain</span>}
     </span>

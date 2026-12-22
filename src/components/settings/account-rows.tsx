@@ -3,9 +3,9 @@
 import { useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
+import { Row } from "@/components/kit"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { authClient } from "@/lib/auth-client"
-import { Row, quietTrigger } from "./row"
 
 const noop = () => () => {}
 
@@ -17,7 +17,7 @@ export function ThemeRow() {
     <Row label="Theme">
       {mounted && (
         <Select value={theme ?? "system"} onValueChange={setTheme}>
-          <SelectTrigger aria-label="Theme" className={quietTrigger}>
+          <SelectTrigger aria-label="Theme">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">

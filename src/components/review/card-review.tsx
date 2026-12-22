@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { motion } from "motion/react"
-import { X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { answerCardAction, undoAnswerAction, updateCardAction } from "@/actions/cards"
@@ -11,13 +9,11 @@ import { CardForm } from "@/components/pages/cards-view"
 import { askToInstall, takeAddToHome } from "@/components/pwa"
 import { MathText } from "@/components/formula"
 import { useUserId } from "@/components/user-id"
-import { Rays } from "@/components/rays"
-import { Outline } from "@/components/scribbles"
+import { DoneTitle, InkLine, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { celebrate } from "@/lib/celebrate"
 import type { DueCard } from "@/server/cards"
-import { Dock, penButton, RatingButtons, Stage } from "./parts"
+import { Dock, RatingButtons, ReviewScreen, Stage } from "./parts"
 
-const quiet = "flex h-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
 const LABELS: [string, string, string] = ["Forgot", "Shaky", "Got it"]
 
 /** Today's cards: the question, Show answer, then Forgot / Shaky / Got it. Each answer saves at once, so X never loses anything. */
@@ -159,16 +155,13 @@ export function CardReview({
   if (total === 0 || done) {
     const line = progressLine(progress, total > 0, saverNews)
     const keepGoing = remaining > 0 && (
-      <Link href={moreHref ?? `/review?more&round=${round + 1}`} className={quiet}>
+      <QuietButton href={moreHref ?? `/review?more&round=${round + 1}`} className="mx-auto">
         Keep going · {remaining} more
-      </Link>
+      </QuietButton>
     )
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col justify-center gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight">{total ? "Done!" : "All done!"}</h1>
-          <Rays className="mb-7 h-6 w-12" />
-        </div>
+      <OneThing>
+        <DoneTitle>{total ? "Done!" : "All done!"}</DoneTitle>
         <p className="text-muted-foreground">
           {total
             ? `${total} ${total === 1 ? "card" : "cards"} in ${took} min.${forgot ? ` ${forgot === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.` : ""}`
@@ -180,16 +173,14 @@ export function CardReview({
         </p>
         {line && <p className="text-muted-foreground">{line}</p>}
         <div className="mt-10 grid gap-2">
-          <Link href="/" className={penButton}>
-            <Outline strong />
+          <PenButton main wide href="/">
             Back to Home
-          </Link>
+          </PenButton>
           {keepGoing}
           {addToHome === "steps" && <p className="py-3 text-center text-muted-foreground">Tap Share, then Add to Home Screen.</p>}
           {(addToHome === "prompt" || addToHome === "iphone") && (
-            <button
-              type="button"
-              className={quiet}
+            <QuietButton
+              className="mx-auto"
               onClick={() => {
                 if (addToHome === "iphone") return setAddToHome("steps")
                 setAddToHome(null)
@@ -197,64 +188,44 @@ export function CardReview({
               }}
             >
               Add to Home Screen
-            </button>
+            </QuietButton>
           )}
           {/* The round's last answer can be taken back too. */}
           {canUndo && (
-            <button type="button" onClick={() => void undo()} disabled={undoing} className={quiet}>
+            <QuietButton onClick={() => void undo()} disabled={undoing} className="mx-auto">
               Undo last answer
-            </button>
+            </QuietButton>
           )}
         </div>
-      </div>
+      </OneThing>
     )
   }
 
   return (
-    // data-focus hides the top bar and tabs; data-full lets the page set its own width.
-    <div data-focus data-full className="grid min-h-svh grid-rows-[auto_1fr]">
-      <div className="mx-auto flex h-16 w-full max-w-[660px] items-center gap-3 px-6 pt-4 sm:px-7">
-        {/* Every answer so far is saved, so stopping loses nothing. */}
-        <Link href="/" aria-label="Stop for now" title="Stop for now" className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground">
-          <X className="size-5" />
-        </Link>
-        {/* A pen line, inked in as you go. No numbers. */}
-        <div className="relative h-3 flex-1" aria-hidden="true">
-          {[false, true].map((ink) => (
-            <svg
-              key={String(ink)}
-              viewBox="0 0 400 12"
-              preserveAspectRatio="none"
-              fill="none"
-              className={cn("absolute inset-0 size-full transition-[clip-path] duration-500", ink ? "text-mark" : "text-border")}
-              style={ink ? { clipPath: `inset(0 ${100 - (index / total) * 100}% 0 0)` } : undefined}
-            >
-              <path d="M2 7 C 90 3, 200 9, 300 5 S 380 7, 398 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            </svg>
-          ))}
-        </div>
-        {/* Takes back the last answer. Its place stays, so the pen line doesn't jump. */}
-        <button
-          type="button"
-          onClick={() => void undo()}
-          disabled={!canUndo || undoing}
-          aria-hidden={!canUndo}
-          tabIndex={canUndo ? 0 : -1}
-          className={cn("-mr-2 h-11 shrink-0 rounded-lg px-2 text-muted-foreground transition-colors hover:text-foreground", !canUndo && "invisible")}
-        >
-          Undo
-        </button>
-      </div>
-
-      <motion.div key={card.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }} className="grid grid-rows-[1fr_auto]">
+    <ReviewScreen
+      top={
+        <>
+          <InkLine at={index / total} />
+          {/* Takes back the last answer. Its place stays, so the pen line doesn't jump. */}
+          <QuietButton onClick={() => void undo()} disabled={!canUndo || undoing} aria-hidden={!canUndo} tabIndex={canUndo ? 0 : -1} className={cn(!canUndo && "invisible")}>
+            Undo
+          </QuietButton>
+        </>
+      }
+    >
+      <div key={card.id} className="enter-side grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto]">
         <Stage>
           {/* The page's name, small, so a short question still makes sense. */}
           <div className="grid gap-3 pt-6 sm:pt-10">
             {/* Opens the page the card came from. Every answer so far is saved. */}
-            <Link href={`/p/${card.pageId}`} className="justify-self-start truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            <Link href={`/p/${card.pageId}`} className="-my-3 justify-self-start truncate py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               {card.pageTitle}
             </Link>
-            {!fixing && <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance whitespace-pre-wrap sm:text-[2rem]"><MathText>{card.front}</MathText></h1>}
+            {!fixing && (
+              <PageTitle className="whitespace-pre-wrap">
+                <MathText>{card.front}</MathText>
+              </PageTitle>
+            )}
           </div>
           {fixing ? (
             <CardForm
@@ -271,12 +242,12 @@ export function CardReview({
             />
           ) : (
             shown && (
-              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="grid gap-4 border-t pt-7">
+              <div className="enter-up grid gap-4 border-t pt-7">
                 <p className="text-lg leading-relaxed whitespace-pre-wrap"><MathText>{card.back}</MathText></p>
-                <button type="button" onClick={() => setFixing(true)} className="-ml-2 h-11 justify-self-start rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                <QuietButton onClick={() => setFixing(true)}>
                   Fix this card
-                </button>
-              </motion.div>
+                </QuietButton>
+              </div>
             )
           )}
         </Stage>
@@ -284,13 +255,12 @@ export function CardReview({
           {shown ? (
             <RatingButtons labels={LABELS} suggested={3} onRate={rate} disabled={fixing} />
           ) : (
-            <button type="button" onClick={() => setShown(true)} className={penButton}>
-              <Outline strong />
+            <PenButton main wide="phone" onClick={() => setShown(true)}>
               Show answer
-            </button>
+            </PenButton>
           )}
         </Dock>
-      </motion.div>
-    </div>
+      </div>
+    </ReviewScreen>
   )
 }

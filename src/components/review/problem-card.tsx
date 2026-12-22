@@ -3,16 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "cn"
 import type { Recall, Way } from "@/db/schema"
+import { PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { Outline } from "@/components/scribbles"
 import { colour, SOFT } from "@/lib/code-colour"
 import { suggestRating } from "@/lib/keypoints"
 import { bigO, matchRecall, PARTS, type PartKey, type RowKey } from "@/lib/recall-match"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, MicButton, penButton, RatingButtons, Stage } from "./parts"
+import { Dock, MicButton, RatingButtons, Stage } from "./parts"
 import type { ReviewOutcome } from "./review-session"
-
-const quiet = "flex h-12 items-center px-2 text-muted-foreground transition-colors hover:text-foreground"
 
 // Shown on the first 3 problem cards only, then you know.
 const HINT_KEY = "sb:row-hint"
@@ -121,7 +120,7 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
   const summary = (
     <div className="grid gap-2 pt-6 sm:pt-10">
       <p className="text-sm text-muted-foreground">{item.title}</p>
-      <h1 className="text-[22px] leading-snug font-medium tracking-tight text-balance">{recall.summary}</h1>
+      <PageTitle>{recall.summary}</PageTitle>
     </div>
   )
   const table = (
@@ -174,13 +173,13 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
           </div>
           {recall.keyLines.trim() &&
             (more ? (
-              <pre style={SOFT} className="code-block overflow-x-auto font-mono text-[13px] leading-[2.4] sm:text-[14px]">
+              <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[2.4]">
                 <code dangerouslySetInnerHTML={{ __html: colour(recall.keyLines) }} />
               </pre>
             ) : (
-              <button type="button" onClick={() => setMore(true)} className={cn(quiet, "-mt-3 -ml-2 w-fit")}>
+              <QuietButton onClick={() => setMore(true)} className="-mt-3">
                 More
-              </button>
+              </QuietButton>
             ))}
         </Stage>
         <Dock>
@@ -203,16 +202,9 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
             {choices.map((c) => {
               const no = wrong.includes(`${choosing}:${c}`)
               return (
-                <button
-                  key={c}
-                  type="button"
-                  disabled={no}
-                  onClick={() => pick(c)}
-                  className={cn("group relative flex h-12 items-center px-4 text-left transition-colors", no && "text-muted-foreground line-through")}
-                >
-                  {!no && <Outline />}
+                <PenButton key={c} disabled={no} onClick={() => pick(c)} className={cn("justify-start", no && "line-through")}>
                   {c}
-                </button>
+                </PenButton>
               )
             })}
           </div>
@@ -222,31 +214,27 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
       </Stage>
       <Dock>
         {spoken || !voice.supported ? (
-          <button type="button" className={penButton} onClick={reveal}>
-            <Outline strong />
+          <PenButton main wide="phone" onClick={reveal}>
             Show answer
-          </button>
+          </PenButton>
         ) : (
           <div className="flex min-h-14 items-center justify-between">
             {!choosing && stuckRow ? (
-              <button
-                type="button"
+              <PenButton
                 onClick={() => {
                   voice.stop()
                   setStuck(true)
                   setChoosing(stuckRow)
                 }}
-                className="group relative flex h-12 items-center px-6 text-base font-medium transition-transform active:scale-[0.97]"
               >
-                <Outline />
                 Stuck?
-              </button>
+              </PenButton>
             ) : (
               <span />
             )}
-            <button type="button" onClick={reveal} className={quiet}>
+            <QuietButton onClick={reveal}>
               In my head
-            </button>
+            </QuietButton>
           </div>
         )}
       </Dock>

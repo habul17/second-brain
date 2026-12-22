@@ -40,7 +40,7 @@ export function BrainMap({ sections }: { sections: Section[] }) {
 
   return (
     <>
-      <div className="relative mt-2.5 hidden aspect-[960/390] w-full max-w-[960px] sm:block">
+      <div className="relative mt-2.5 hidden aspect-[960/390] w-full sm:block">
         <svg viewBox={`0 0 ${W} ${H}`} fill="none" aria-hidden="true" className="absolute inset-0 size-full">
           {spots.map(({ s, x, y }) => {
             const [x1, y1] = edge(x, y, 64, 42, true)
@@ -72,11 +72,11 @@ export function BrainMap({ sections }: { sections: Section[] }) {
         ))}
       </div>
 
-      <ul className="mt-4 grid sm:hidden">
+      <ul className="mt-4 grid divide-y sm:hidden">
         {sections.map((s) => (
-          <li key={s.id} className="border-b last:border-b-0">
-            <Link href={`/s/${s.id}`} className="flex min-h-12 items-baseline justify-between gap-4 py-3">
-              <span className="truncate text-lg font-medium">{s.name}</span>
+          <li key={s.id}>
+            <Link href={`/s/${s.id}`} className="flex min-h-14 items-center justify-between gap-4 py-2">
+              <span className="truncate">{s.name}</span>
               <span className={cn("shrink-0 text-sm", s.dueCount > 0 && !s.paused ? "text-mark" : "text-muted-foreground")}>{detail(s)}</span>
             </Link>
           </li>
@@ -86,7 +86,7 @@ export function BrainMap({ sections }: { sections: Section[] }) {
   )
 }
 
-/** The next 7 days on a wavy line. Bigger dot = more reviews; the busiest day is in the accent colour. */
+/** The next 7 days on a wavy line. Bigger dot = more reviews; the busiest day is in the accent colour. On a phone the picture shrinks, so its words are set bigger. */
 export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
   const busiest = Math.max(...days.map((d) => d.n))
   const weekday = (ymd: string) => new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`))
@@ -98,7 +98,7 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
 
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <svg viewBox="0 70 1000 160" fill="none" role="img" aria-label={`Reviews due: ${summary}`} className="mt-4 block w-full min-w-[640px]">
+      <svg viewBox="0 70 1000 160" fill="none" role="img" aria-label={`Reviews due: ${summary}`} className="mt-4 block w-full min-w-[640px] overflow-visible">
         <path d={line} strokeWidth="2" strokeLinecap="round" className="stroke-muted-foreground/40" />
         {points.map(({ x, y, ...d }, i) => {
           const r = d.n === 0 ? 4 : Math.min(6 + d.n * 1.1, 20)
@@ -106,10 +106,10 @@ export function ComingUp({ days }: { days: { day: string; n: number }[] }) {
           return (
             <g key={d.day}>
               <circle cx={x} cy={y} r={r} strokeWidth="1.5" className={d.n === 0 ? "fill-background stroke-muted-foreground/40" : top ? "fill-mark stroke-mark" : "fill-foreground stroke-foreground"} />
-              <text x={x} y={y - r - 10} textAnchor="middle" className={cn("text-[15px] font-medium", top ? "fill-mark" : "fill-foreground")}>
+              <text x={x} y={y - r - 10} textAnchor="middle" className={cn("text-xl font-medium sm:text-base", top ? "fill-mark" : "fill-foreground")}>
                 {d.n === 0 ? "rest" : d.n}
               </text>
-              <text x={x} y={y + r + 22} textAnchor="middle" className="fill-muted-foreground text-[13px]">
+              <text x={x} y={y + r + 22} textAnchor="middle" className="fill-muted-foreground text-xl sm:text-sm">
                 {i === 0 ? "tomorrow" : weekday(d.day)}
               </text>
             </g>

@@ -1,5 +1,4 @@
-import { CardReview } from "@/components/review/card-review"
-import { ReviewSession } from "@/components/review/review-session"
+import { CardReview, ReviewSession } from "@/components/review/lazy"
 import { cardStats, cardsFor, dueCards, folderCards, todayCards, weekRemembered } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { buildSession } from "@/server/review"

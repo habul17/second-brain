@@ -45,7 +45,7 @@ export function TabBar({ place }: { place: "bottom" | "top" }) {
           aria-current={(tapped ? tapped === href : match(path)) ? "page" : undefined}
           className={cn(
             "text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground",
-            place === "bottom" ? "flex min-h-14 flex-col items-center justify-center gap-1 text-xs" : "flex h-10 items-center gap-2 rounded-lg px-3 text-[0.95rem]",
+            place === "bottom" ? "flex min-h-14 flex-col items-center justify-center gap-1 text-xs" : "flex h-11 items-center gap-2 rounded-lg px-3",
           )}
         >
           <Icon className="size-5" />

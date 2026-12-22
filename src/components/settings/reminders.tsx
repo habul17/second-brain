@@ -1,11 +1,10 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { disableRemindersAction, enableRemindersAction, sendTestPushAction, setReminderTimeAction } from "@/actions/settings"
+import { Row, Spinner } from "@/components/kit"
 import { Switch } from "@/components/ui/switch"
-import { Row } from "./row"
 
 type Support = "yes" | "ios-install" | "no" | "unknown"
 
@@ -88,10 +87,10 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
               setTime(e.target.value)
               if (/^\d\d:\d\d$/.test(e.target.value)) await setReminderTimeAction(e.target.value)
             }}
-            className="bg-transparent text-muted-foreground tabular-nums outline-none"
+            className="h-11 rounded-sm bg-transparent text-muted-foreground tabular-nums"
           />
         )}
-        {busy ? <Loader2 className="size-5 animate-spin text-muted-foreground" /> : <Switch checked={enabled} onCheckedChange={toggle} aria-label="Daily reminder" />}
+        {busy ? <Spinner className="size-5 text-muted-foreground" /> : <Switch checked={enabled} onCheckedChange={toggle} aria-label="Daily reminder" />}
       </Row>
       {enabled && (
         <Row

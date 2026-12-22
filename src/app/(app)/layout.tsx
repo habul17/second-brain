@@ -1,4 +1,3 @@
-import { ReducedMotion } from "@/components/motion-config"
 import { RegisterServiceWorker } from "@/components/pwa"
 import { PendingShare } from "@/components/share-saver"
 import { TabBar } from "@/components/tab-bar"
@@ -13,8 +12,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser()
   const settings = await pageSettings(user.id)
   return (
-    <ReducedMotion>
-      <UserIdProvider id={user.id}>
+    <UserIdProvider id={user.id}>
       <div className="min-h-svh">
         <TopBar simple={!isOwner(user.id)} />
         {/* Pages marked data-full (the note reader, a review) set their own width and padding. */}
@@ -24,7 +22,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <RegisterServiceWorker />
         <PendingShare />
       </div>
-      </UserIdProvider>
-    </ReducedMotion>
+    </UserIdProvider>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Ellipsis, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
 import {
   createTopicAction,
   deleteSectionAction,
@@ -10,19 +10,16 @@ import {
   reorderSectionsAction,
   setSectionPausedAction,
 } from "@/actions/library"
-import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
-import { cn } from "cn"
+import { IconButton, PenButton, QuietButton } from "@/components/kit"
 import { NameDialog } from "@/components/name-dialog"
-import { penButton, penPanel, quietButton } from "@/components/pen"
-import { Outline, PenBox } from "@/components/scribbles"
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,20 +45,18 @@ export function ConfirmDelete({
   const [pending, setPending] = useState(false)
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className={penPanel}>
-        <PenBox />
-        <AlertDialogHeader className="grid-rows-none place-items-start gap-2 text-left">
-          <AlertDialogTitle className="text-lg font-medium">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-pretty">{description}</AlertDialogDescription>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="flex items-center justify-end gap-6">
-          <AlertDialogPrimitive.Cancel disabled={pending} className={quietButton}>
-            Keep it
-          </AlertDialogPrimitive.Cancel>
-          <button
-            type="button"
-            disabled={pending}
-            className={cn(penButton, "text-bad")}
+        <div className="relative flex items-center justify-end gap-6">
+          <AlertDialogCancel asChild>
+            <QuietButton disabled={pending}>Keep it</QuietButton>
+          </AlertDialogCancel>
+          <PenButton
+            danger
+            busy={pending}
             onClick={async () => {
               setPending(true)
               try {
@@ -72,9 +67,8 @@ export function ConfirmDelete({
               }
             }}
           >
-            <Outline />
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />} Delete
-          </button>
+            {!pending && <Trash2 className="size-4" />} Delete
+          </PenButton>
         </div>
       </AlertDialogContent>
     </AlertDialog>
@@ -116,11 +110,11 @@ export function SectionMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Section options" className="max-sm:size-8 max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none dark:max-sm:bg-transparent">
-            <MoreHorizontal />
-          </Button>
+          <IconButton label="Section options" edge="end">
+            <Ellipsis />
+          </IconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setRenaming(true)}>
             <Pencil /> Rename section
           </DropdownMenuItem>
@@ -177,7 +171,8 @@ export function SectionMenu({
   )
 }
 
-export function NewTopicButton({ sectionId, size = "default" }: { sectionId: string; size?: "default" | "lg" | "hand" }) {
+/** `main`: the one thing to do in a section that is still empty. */
+export function NewTopicButton({ sectionId, main }: { sectionId: string; main?: boolean }) {
   const router = useRouter()
   return (
     <NameDialog
@@ -190,18 +185,14 @@ export function NewTopicButton({ sectionId, size = "default" }: { sectionId: str
         router.refresh()
       }}
       trigger={
-        size === "hand" ? (
-          <button type="button" className="rounded-md text-[0.95rem] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
-            + New topic
-          </button>
-        ) : size === "lg" ? (
-          <Button size="lg" className="h-11 px-5 text-base">
-            <Plus /> New topic
-          </Button>
+        main ? (
+          <PenButton main>
+            <Plus className="size-4" /> New topic
+          </PenButton>
         ) : (
-          <Button variant="outline" aria-label="New topic">
-            <Plus /> <span className="max-sm:hidden">New topic</span>
-          </Button>
+          <QuietButton>
+            <Plus className="size-4" /> New topic
+          </QuietButton>
         )
       }
     />

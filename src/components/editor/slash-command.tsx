@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "cn"
+import { menu, menuItem } from "@/components/pen"
 
 interface Item {
   title: string
@@ -79,11 +80,11 @@ const Menu = forwardRef<MenuHandle, SuggestionProps<Item, Item>>(function Menu({
   }))
 
   if (!items.length) {
-    return <div className="w-64 rounded-xl border bg-popover p-3 text-sm text-muted-foreground shadow-lg">No match</div>
+    return <div className={cn(menu, "w-72 p-4 text-muted-foreground")}>No match</div>
   }
 
   return (
-    <div role="listbox" className="z-50 grid max-h-80 w-64 overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg">
+    <div role="listbox" aria-label="Add a block" className={cn(menu, "grid max-h-80 w-72 grid-cols-[minmax(0,1fr)]")}>
       {items.map((item, i) => (
         <button
           key={item.title}
@@ -95,11 +96,9 @@ const Menu = forwardRef<MenuHandle, SuggestionProps<Item, Item>>(function Menu({
             e.preventDefault()
             command(item)
           }}
-          className={cn("flex items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm", i === active && "bg-accent")}
+          className={cn(menuItem, "text-left", i === active && "bg-accent")}
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-md border bg-background">
-            <item.icon className="size-4" />
-          </span>
+          <item.icon className="text-muted-foreground" />
           <span className="flex-1">{item.title}</span>
           <span className="font-mono text-xs text-muted-foreground">{item.hint}</span>
         </button>

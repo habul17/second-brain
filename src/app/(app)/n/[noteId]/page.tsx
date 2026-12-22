@@ -20,10 +20,5 @@ export async function generateMetadata({ params }: PageProps<"/n/[noteId]">) {
 /** Reading a note: one screen, in focus mode. */
 export default async function NotePage({ params }: PageProps<"/n/[noteId]">) {
   const { full } = await load((await params).noteId)
-  return (
-    // data-full: the layout drops its padding; the reader sets its own.
-    <div data-full>
-      <NoteView key={full.note.id} full={full} />
-    </div>
-  )
+  return <NoteView key={full.note.id} full={full} />
 }

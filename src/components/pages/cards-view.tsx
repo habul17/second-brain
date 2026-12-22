@@ -1,20 +1,15 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState } from "react"
-import Link from "next/link"
 import { Check, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { addCardAction, deleteCardAction, makeCardsAction, restoreCardAction, unmakeCardsAction, updateCardAction } from "@/actions/cards"
-import { Press } from "@/components/press"
-import { Outline, PenLine } from "@/components/scribbles"
+import { ErrorText, FocusScreen, IconButton, PageTitle, PenButton, QuietButton } from "@/components/kit"
+import { PenLine } from "@/components/scribbles"
 import { cn } from "cn"
 import type { FoundCard } from "@/lib/card-lines"
 import type { PageCard } from "@/server/cards"
 import { MathText } from "@/components/formula"
-
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-const quiet = "inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-const saveButton = "relative inline-flex h-12 items-center rounded-lg px-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
 
 /** A text box that grows with its words, with a pen line under it. */
 function Box({ value, onChange, onEnter, label, autoFocus, hint }: { value: string; onChange: (v: string) => void; onEnter: () => void; label: string; autoFocus?: boolean; hint: "next" | "done" }) {
@@ -94,23 +89,12 @@ export function CardForm({
     >
       <Box label="Question" value={front} onChange={setFront} autoFocus={autoFocus} hint="next" onEnter={() => form.current?.querySelectorAll("textarea")[1]?.focus()} />
       <Box label="Answer" value={back} onChange={setBack} hint="done" onEnter={() => void submit()} />
-      {error && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      )}
+      <ErrorText>{error}</ErrorText>
       <div className="mt-3 flex items-center gap-6">
-        <Press>
-          <button type="submit" disabled={busy} className={saveButton}>
-            <Outline strong />
-            {submitLabel}
-          </button>
-        </Press>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={quiet}>
-            Cancel
-          </button>
-        )}
+        <PenButton main type="submit" disabled={busy}>
+          {submitLabel}
+        </PenButton>
+        {onCancel && <QuietButton onClick={onCancel}>Cancel</QuietButton>}
       </div>
     </form>
   )
@@ -154,25 +138,22 @@ function PickCards({ found, onAdd, onWrite }: { found: FoundCard[]; onAdd: (pick
       </ul>
       {/* Always in view at the bottom, however long the list. */}
       <div className="sticky bottom-0 -mx-6 bg-background px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Press>
-          <button
-            type="button"
-            disabled={busy || picked.size === 0}
-            onClick={async () => {
-              setBusy(true)
-              await onAdd(found.filter((c) => picked.has(c.key)).map((c) => c.key))
-              setBusy(false)
-            }}
-            className={cn(saveButton, "w-full justify-center")}
-          >
-            <Outline strong />
-            Add {plural(picked.size)}
-          </button>
-        </Press>
+        <PenButton
+          main
+          wide
+          disabled={busy || picked.size === 0}
+          onClick={async () => {
+            setBusy(true)
+            await onAdd(found.filter((c) => picked.has(c.key)).map((c) => c.key))
+            setBusy(false)
+          }}
+        >
+          Add {plural(picked.size)}
+        </PenButton>
         {onWrite && (
-          <button type="button" onClick={onWrite} className={cn(quiet, "mx-auto mt-2 flex")}>
+          <QuietButton onClick={onWrite} className="mx-auto mt-2 flex">
             Add one yourself
-          </button>
+          </QuietButton>
         )}
       </div>
     </>
@@ -247,106 +228,104 @@ export function CardsView({
   }
 
   return (
-    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[680px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-12 items-center">
-        {picking && cards.length > 0 ? (
-          <button type="button" onClick={() => setPicking(false)} aria-label="Back to the cards" className={`${iconButton} -ml-2.5`}>
-            <X className="size-5" />
-          </button>
+    <FocusScreen
+      header={
+        picking && cards.length > 0 ? (
+          <IconButton label="Back to the cards" edge="start" onClick={() => setPicking(false)}>
+            <X />
+          </IconButton>
         ) : (
-          <Link href={`/p/${page.id}`} aria-label="Back to the page" className={`${iconButton} -ml-2.5`}>
-            <X className="size-5" />
-          </Link>
-        )}
-      </header>
+          <IconButton label="Back to the page" edge="start" href={`/p/${page.id}`}>
+            <X />
+          </IconButton>
+        )
+      }
+    >
+      <div className="grid gap-2">
+        <PageTitle>{picking ? "Pick your cards" : "Cards"}</PageTitle>
+        <p className="truncate text-muted-foreground">{page.title}</p>
+      </div>
 
-      <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10">
-        <div className="grid gap-2">
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight">{picking ? "Pick your cards" : "Cards"}</h1>
-          <p className="truncate text-muted-foreground">{page.title}</p>
-        </div>
+      {picking ? (
+        <PickCards
+          found={found}
+          onAdd={make}
+          onWrite={
+            cards.length === 0
+              ? () => {
+                  setPicking(false)
+                  setAdding(true)
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <>
+          {cards.length > 0 && (
+            <ul className="grid divide-y">
+              {cards.map((card) => (
+                <li key={card.id} className="py-3 first:pt-0">
+                  {editing === card.id ? (
+                    <CardForm
+                      initial={card}
+                      submitLabel="Save"
+                      autoFocus
+                      onCancel={() => setEditing(null)}
+                      onSubmit={async (input) => {
+                        const res = await updateCardAction(card.id, input)
+                        if (!res.ok) return res.error
+                        setCards((c) => c.map((x) => (x.id === card.id ? res.card : x)))
+                        setEditing(null)
+                      }}
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2">
+                      <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
+                        <span className="font-medium break-words whitespace-pre-wrap"><MathText>{card.front}</MathText></span>
+                        <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{card.back}</MathText></span>
+                      </button>
+                      <IconButton label={`Delete this card: ${card.front}`} edge="end" onClick={() => remove(card)} className="-mt-1.5">
+                        <X className="size-4" />
+                      </IconButton>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {picking ? (
-          <PickCards
-            found={found}
-            onAdd={make}
-            onWrite={
-              cards.length === 0
-                ? () => {
-                    setPicking(false)
-                    setAdding(true)
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <>
-            {cards.length > 0 && (
-              <ul className="grid divide-y">
-                {cards.map((card) => (
-                  <li key={card.id} className="py-3 first:pt-0">
-                    {editing === card.id ? (
-                      <CardForm
-                        initial={card}
-                        submitLabel="Save"
-                        autoFocus
-                        onCancel={() => setEditing(null)}
-                        onSubmit={async (input) => {
-                          const res = await updateCardAction(card.id, input)
-                          if (!res.ok) return res.error
-                          setCards((c) => c.map((x) => (x.id === card.id ? res.card : x)))
-                          setEditing(null)
-                        }}
-                      />
-                    ) : (
-                      <div className="flex items-start gap-2">
-                        <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
-                          <span className="font-medium break-words whitespace-pre-wrap"><MathText>{card.front}</MathText></span>
-                          <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{card.back}</MathText></span>
-                        </button>
-                        <button type="button" onClick={() => remove(card)} aria-label={`Delete this card: ${card.front}`} className={`${iconButton} -mr-2.5 -mt-1.5`}>
-                          <X className="size-4" />
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {adding ? (
-              <div className="grid gap-6">
-                {cards.length === 0 && found.length === 0 && <p className="text-muted-foreground">Tip: lines like &ldquo;Word: meaning&rdquo; on the page can become cards.</p>}
-                <CardForm
-                  submitLabel="Add card"
-                  autoFocus
-                  onSubmit={add}
-                  onCancel={
-                    cards.length || found.length
-                      ? () => {
-                          setAdding(false)
-                          // No cards yet: back to the pick list it came from.
-                          if (!cards.length) setPicking(true)
-                        }
-                      : undefined
-                  }
-                />
-              </div>
-            ) : (
-              <div className="grid">
-                <button type="button" onClick={() => setAdding(true)} className={quiet}>
-                  <Plus className="size-4" /> Add a card
-                </button>
-                {found.length > 0 && (
-                  <button type="button" onClick={() => setPicking(true)} className={quiet}>
-                    <Plus className="size-4" /> Make cards from this page
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </main>
-    </div>
+          {adding ? (
+            <div className="grid gap-6">
+              {cards.length === 0 && found.length === 0 && <p className="text-muted-foreground">Tip: lines like &ldquo;Word: meaning&rdquo; on the page can become cards.</p>}
+              <CardForm
+                submitLabel="Add card"
+                autoFocus
+                onSubmit={add}
+                onCancel={
+                  cards.length || found.length
+                    ? () => {
+                        setAdding(false)
+                        // No cards yet: back to the pick list it came from.
+                        if (!cards.length) setPicking(true)
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          ) : (
+            <div className="grid">
+              <QuietButton onClick={() => setAdding(true)}>
+                <Plus className="size-4" /> Add a card
+              </QuietButton>
+              {found.length > 0 && (
+                <QuietButton onClick={() => setPicking(true)}>
+                  <Plus className="size-4" /> Make cards from this page
+                </QuietButton>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </FocusScreen>
   )
 }

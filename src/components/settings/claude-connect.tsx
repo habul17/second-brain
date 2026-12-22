@@ -2,15 +2,11 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronRight, Loader2 } from "lucide-react"
 import { createApiKeyAction, revokeApiKeyAction } from "@/actions/settings"
 import { CopyButton } from "@/components/copy-button"
 import { ConfirmDelete } from "@/components/section-actions"
-import { penButton, penPanel } from "@/components/pen"
-import { Outline, PenBox } from "@/components/scribbles"
-import { Button } from "@/components/ui/button"
+import { Chevron, GroupLabel, PenButton, QuietButton, Row, Rows, Value } from "@/components/kit"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Row, Value } from "./row"
 
 interface Key {
   id: string
@@ -23,8 +19,8 @@ interface Key {
 function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
   return (
     <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3.5 gap-y-2.5">
-      <span className="grid size-6 place-items-center rounded-full border text-xs font-bold text-muted-foreground">{n}</span>
-      <span className="self-center font-semibold">{title}</span>
+      <span className="grid size-6 place-items-center rounded-full border text-xs text-muted-foreground">{n}</span>
+      <span className="self-center font-medium">{title}</span>
       {children && <div className="col-start-2 grid min-w-0 justify-items-start gap-2.5">{children}</div>}
     </li>
   )
@@ -38,7 +34,7 @@ export function ConnectClaudeRow({ keys, mcpUrl, startOpen, pages = false }: { k
     <>
       <Row label="Connect Claude" onClick={() => setOpen(true)}>
         <Value>{keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "Not set up"}</Value>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+        <Chevron />
       </Row>
       <Dialog
         open={open}
@@ -48,10 +44,9 @@ export function ConnectClaudeRow({ keys, mcpUrl, startOpen, pages = false }: { k
         }}
       >
         {/* The box stays still; only what's inside it scrolls. */}
-        <DialogContent className={`${penPanel} flex max-h-[calc(100svh-2rem)] flex-col gap-6 sm:max-w-lg`}>
-          <PenBox />
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-lg font-medium">Connect Claude</DialogTitle>
+        <DialogContent className="flex max-h-[calc(100svh-2rem)] max-w-lg flex-col">
+          <DialogHeader className="pr-10">
+            <DialogTitle>Connect Claude</DialogTitle>
             <DialogDescription>{pages ? "Claude saves pages into your Library while you learn." : "Claude saves notes straight into your brain while you learn."} Set it up once, in Claude Code.</DialogDescription>
           </DialogHeader>
           <div className="-mx-2 min-h-0 overflow-y-auto px-2 pb-1">
@@ -89,23 +84,22 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
           {newKey ? (
             <>
               <span className="text-sm text-muted-foreground">Your new key. It is shown only once.</span>
-              <code className="w-full rounded-[10px] border bg-card px-3 py-2.5 font-mono text-xs break-all">{newKey}</code>
-              <CopyButton text={newKey} label="Copy key" pen="plain" />
+              <code className="w-full rounded-lg border bg-card px-3 py-2.5 font-mono text-xs break-all">{newKey}</code>
+              <CopyButton text={newKey} label="Copy key" />
             </>
           ) : (
-            <button type="button" onClick={create} disabled={creating} className={`${penButton} h-11 px-5 text-sm`}>
-              <Outline strong />
-              {creating && <Loader2 className="size-4 animate-spin" />} Make a key
-            </button>
+            <PenButton main onClick={create} busy={creating}>
+              Make a key
+            </PenButton>
           )}
         </Step>
         <Step n={2} title="Run this once in your terminal">
-          <pre className="w-full overflow-x-auto rounded-[10px] border bg-card px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{command}</pre>
-          <CopyButton text={command} label="Copy command" pen={newKey ? "main" : "plain"} />
+          <pre className="w-full overflow-x-auto rounded-lg border bg-card px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{command}</pre>
+          <CopyButton text={command} label="Copy command" main={!!newKey} />
         </Step>
         <Step n={3} title="Learn with Claude as usual">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            When you fully understand something, say <span className="font-semibold text-foreground">&quot;save this to my second brain&quot;</span>.{" "}
+          <p className="leading-relaxed text-muted-foreground">
+            When you fully understand something, say <span className="text-foreground">&quot;save this to my second brain&quot;</span>.{" "}
             {pages ? "Claude writes a page and puts it in the right folder." : "Claude writes every step and puts the note in the right section."}
           </p>
         </Step>
@@ -113,20 +107,22 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
 
       {keys.length > 0 && (
         <div className="grid grid-cols-[minmax(0,1fr)]">
-          <h3 className="mb-0.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">Your keys</h3>
-          {keys.map((k) => (
-            <div key={k.id} className="flex items-center gap-3 py-2.5 [&+&]:border-t">
-              <span className="grid min-w-0 flex-1">
-                <span className="truncate text-sm font-semibold">{k.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {k.prefix}… · {k.lastUsedAt ? `last used ${k.lastUsedAt}` : "never used"}
+          <GroupLabel>Your keys</GroupLabel>
+          <Rows>
+            {keys.map((k) => (
+              <div key={k.id} className="flex items-center gap-3 py-2">
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className="truncate">{k.name}</span>
+                  <span className="truncate text-sm text-muted-foreground">
+                    {k.prefix}… · {k.lastUsedAt ? `last used ${k.lastUsedAt}` : "never used"}
+                  </span>
                 </span>
-              </span>
-              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setRevoking(k)}>
-                Remove
-              </Button>
-            </div>
-          ))}
+                <QuietButton className="mr-0" onClick={() => setRevoking(k)}>
+                  Remove
+                </QuietButton>
+              </div>
+            ))}
+          </Rows>
         </div>
       )}
 

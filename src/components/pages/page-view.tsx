@@ -1,19 +1,23 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { rememberPage } from "@/lib/recent-pages"
-import { useUserId } from "@/components/user-id"
-import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { Pencil, X } from "lucide-react"
-import { cn } from "cn"
+import { toast } from "sonner"
 import { createPageAction, savePageAction } from "@/actions/pages"
-import { RichEditor } from "@/components/editor/rich-editor"
+import { ErrorText, FocusScreen, IconButton, PageTitle, QuietButton, Spinner, TitleInput } from "@/components/kit"
 import { Markdown } from "@/components/markdown"
 import { PageMenu } from "@/components/pages/page-menu"
+import { useUserId } from "@/components/user-id"
+import { rememberPage } from "@/lib/recent-pages"
+import { useWarm } from "@/lib/use-warm"
 import type { LibraryFolder } from "@/server/pages"
 
-const iconButton = "grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+// The writer is heavy, and most visits only read: it loads after the page is on screen, or when you reach for Edit (a new page brings it along).
+// The import is written out twice on purpose: Next only finds it inside dynamic().
+const loadEditor = () => import("@/components/editor/rich-editor")
+const RichEditor = dynamic(() => import("@/components/editor/rich-editor").then((m) => m.RichEditor), { loading: () => <div className="min-h-[50svh]" /> })
 
 /** A to-do line: "- [ ] …" or "- [x] …" (also numbered, or inside a quote). Group 2 is the box's letter. */
 const TASK_LINE = /^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)([ xX])(?=\])/
@@ -57,6 +61,9 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
   const [title, setTitle] = useState(page?.title ?? "")
   const [body, setBody] = useState(page?.body ?? "")
   const [error, setError] = useState<string | null>(null)
+  // Edit was tapped and the writer is still on its way (only the first time on this device).
+  const [opening, setOpening] = useState(false)
+  useWarm(loadEditor, !editing)
   // The saved page's id, for its cards link (a new page gets one when you tap Done).
   const [readId, setReadId] = useState(page?.id ?? null)
 
@@ -158,6 +165,19 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
     void save()
   }
 
+  /** The page stays readable until the writer is here, so a slow connection never shows an empty screen. */
+  async function edit() {
+    setOpening(true)
+    try {
+      await loadEditor()
+      setEditing(true)
+    } catch {
+      toast("Couldn't open the writer. Check your connection.")
+    } finally {
+      setOpening(false)
+    }
+  }
+
   async function close() {
     if (!(await save())) return
     router.push("/library")
@@ -179,42 +199,34 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
   const shownTitle = titleOf(title, body) || "Untitled"
 
   return (
-    <div data-focus className="mx-auto flex min-h-svh w-full max-w-[680px] flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-12 items-center justify-between gap-3">
-        <button type="button" aria-label="Close" onClick={close} className={cn(iconButton, "-ml-2.5")}>
-          <X className="size-5" />
-        </button>
-        {error && (
-          <p role="alert" className="min-w-0 flex-1 truncate text-center text-sm">
-            {error}
-          </p>
-        )}
-        {editing ? (
-          <button type="button" onClick={done} className="-mr-2 h-11 rounded-full px-3 font-medium">
-            Done
-          </button>
-        ) : (
-          <button type="button" aria-label="Edit" onClick={() => setEditing(true)} className={cn(iconButton, "-mr-2.5")}>
-            <Pencil className="size-5" />
-          </button>
-        )}
-      </header>
-
+    <FocusScreen
+      className={editing ? "gap-6" : undefined}
+      header={
+        <>
+          <IconButton label="Close" edge="start" onClick={close}>
+            <X />
+          </IconButton>
+          <ErrorText className="min-w-0 flex-1 truncate text-center">{error}</ErrorText>
+          {editing ? (
+            <QuietButton strong onClick={done}>
+              Done
+            </QuietButton>
+          ) : (
+            <IconButton label="Edit" edge="end" onClick={edit} onPointerEnter={() => void loadEditor().catch(() => {})} onPointerDown={() => void loadEditor().catch(() => {})} aria-busy={opening}>
+              {opening ? <Spinner className="size-5" /> : <Pencil />}
+            </IconButton>
+          )}
+        </>
+      }
+    >
       {editing ? (
-        <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 pt-10">
-          <input
+        <>
+          <TitleInput
             autoFocus={!page}
             value={title}
-            onChange={(e) => change({ title: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return
-              e.preventDefault()
-              document.querySelector<HTMLElement>(".page-writer .tiptap")?.focus()
-            }}
-            placeholder="Title"
-            aria-label="Title"
+            onChange={(title) => change({ title })}
+            onEnter={() => document.querySelector<HTMLElement>(".page-writer .tiptap")?.focus()}
             maxLength={200}
-            className="w-full bg-transparent text-[28px] leading-tight font-medium tracking-tight outline-none placeholder:text-muted-foreground/60"
           />
           <RichEditor
             bare
@@ -240,16 +252,14 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
               }}
             />
           )}
-        </main>
+        </>
       ) : (
-        <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10">
+        <>
           <div className="grid gap-1">
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight text-balance">{shownTitle}</h1>
+            <PageTitle>{shownTitle}</PageTitle>
             {/* Cards live under the title: one quiet line, the cards open on their own screen. */}
             {readId && (
-              <Link href={cards ? `/p/${readId}/cards` : `/p/${readId}/cards?add`} className="inline-flex h-11 w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
-                {cards ? `Cards · ${cards}` : "Add a card"}
-              </Link>
+              <QuietButton href={cards ? `/p/${readId}/cards` : `/p/${readId}/cards?add`}>{cards ? `Cards · ${cards}` : "Add a card"}</QuietButton>
             )}
           </div>
           {body.trim() ? (
@@ -258,12 +268,10 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
               {body}
             </Markdown>
           ) : (
-            <button type="button" onClick={() => setEditing(true)} className="h-11 w-fit text-muted-foreground transition-colors hover:text-foreground">
-              Start writing
-            </button>
+            <QuietButton onClick={edit}>Start writing</QuietButton>
           )}
-        </main>
+        </>
       )}
-    </div>
+    </FocusScreen>
   )
 }

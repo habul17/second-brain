@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { saveSharedAction } from "@/actions/pages"
-import { penButton } from "@/components/review/parts"
-import { Outline } from "@/components/scribbles"
+import { PageTitle, PenButton, QuietButton } from "@/components/kit"
 
 type Shared = { title: string; text: string; url: string }
 const PENDING = "pending-share"
@@ -49,33 +47,32 @@ export function ShareSaver({ shared }: { shared: Shared }) {
 
   const preview = [shared.title, shared.text, shared.url].filter(Boolean).join("\n").slice(0, 300)
   return (
-    <main className="mx-auto grid min-h-svh w-full max-w-[420px] content-center gap-6 px-6">
+    <main className="mx-auto grid min-h-svh w-full max-w-md content-center gap-6 px-6">
       {error ? (
         <>
           <p className="text-lg">{error}</p>
-          <Link href="/" className="text-muted-foreground underline underline-offset-4">
+          <PenButton main wide href="/">
             Home
-          </Link>
+          </PenButton>
         </>
       ) : installed === false && !saving ? (
         <>
-          <h1 className="text-[28px] leading-tight font-medium tracking-tight">Save to your Library?</h1>
+          <PageTitle>Save to your Library?</PageTitle>
           {preview && <p className="line-clamp-4 break-words whitespace-pre-line text-muted-foreground">{preview}</p>}
           <div className="mt-6 grid gap-2">
-            <button
-              type="button"
+            <PenButton
+              main
+              wide
               onClick={() => {
                 setSaving(true)
                 save()
               }}
-              className={penButton}
             >
-              <Outline strong />
               Save
-            </button>
-            <Link href="/" className="py-3 text-center text-muted-foreground">
+            </PenButton>
+            <QuietButton href="/" className="mx-auto">
               Not now
-            </Link>
+            </QuietButton>
           </div>
         </>
       ) : (

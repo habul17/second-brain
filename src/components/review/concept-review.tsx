@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Markdown } from "@/components/markdown"
-import { cn } from "cn"
-import { Outline } from "@/components/scribbles"
+import { PenButton, QuietButton } from "@/components/kit"
 import { boldWords, matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, Heading, MicButton, penButton, RatingButtons, Stage, Ticks } from "./parts"
+import { Dock, Heading, MicButton, RatingButtons, Stage, Ticks } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 interface Prompt {
@@ -39,11 +38,6 @@ export function pickPrompt(item: ReviewItem): Prompt {
   }
   return all[item.reps % all.length]
 }
-
-const ANSWER = "text-[1.05rem] leading-[1.8] sm:text-[1.1rem]"
-
-/** A quiet text button: the second choice on a screen. */
-const quiet = "flex h-12 items-center px-2 text-muted-foreground transition-colors hover:text-foreground"
 
 export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (outcome: ReviewOutcome) => void }) {
   const prompt = useMemo(() => pickPrompt(item), [item])
@@ -108,19 +102,17 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
           <Heading sub={phase === "followup" && "Answer out loud first."}>
             <Markdown inline>{followUp!.q}</Markdown>
           </Heading>
-          {phase === "followup-answer" && <Markdown className={ANSWER}>{followUp!.a}</Markdown>}
+          {phase === "followup-answer" && <Markdown>{followUp!.a}</Markdown>}
         </Stage>
         <Dock>
           {phase === "followup" ? (
-            <button type="button" className={penButton} onClick={() => setPhase("followup-answer")}>
-              <Outline strong />
+            <PenButton main wide="phone" onClick={() => setPhase("followup-answer")}>
               Show answer
-            </button>
+            </PenButton>
           ) : (
-            <button type="button" className={penButton} onClick={() => finish(rating!)}>
-              <Outline strong />
+            <PenButton main wide="phone" onClick={() => finish(rating!)}>
               Next <ArrowRight className="size-4" />
-            </button>
+            </PenButton>
           )}
         </Dock>
       </>
@@ -138,12 +130,12 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
           </Heading>
           {points && <Ticks items={prompt.checks} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />}
           {points && !full ? (
-            <button type="button" onClick={() => setFull(true)} className={cn(quiet, "-mt-3 -ml-2 w-fit")}>
+            <QuietButton onClick={() => setFull(true)} className="-mt-3">
               Full answer
-            </button>
+            </QuietButton>
           ) : (
             <>
-              <Markdown className={ANSWER}>{prompt.answer}</Markdown>
+              <Markdown>{prompt.answer}</Markdown>
               {item.kind === "pattern" && item.signals.length > 0 && <p className="-mt-3 text-muted-foreground">Signals: {item.signals.join(" · ")}</p>}
             </>
           )}
@@ -167,23 +159,21 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
       </Stage>
       <Dock>
         {spoken || !voice.supported ? (
-          <button type="button" className={penButton} onClick={reveal}>
-            <Outline strong />
+          <PenButton main wide="phone" onClick={reveal}>
             Show answer
-          </button>
+          </PenButton>
         ) : (
           <div className="flex min-h-14 items-center justify-between">
             {!stuck && prompt.checks.length > 0 ? (
-              <button type="button" onClick={() => setStuck(true)} className="group relative flex h-12 items-center px-6 text-base font-medium transition-transform active:scale-[0.97]">
-                <Outline />
+              <PenButton onClick={() => setStuck(true)}>
                 Stuck?
-              </button>
+              </PenButton>
             ) : (
               <span />
             )}
-            <button type="button" onClick={reveal} className={quiet}>
+            <QuietButton onClick={reveal}>
               In my head
-            </button>
+            </QuietButton>
           </div>
         )}
       </Dock>

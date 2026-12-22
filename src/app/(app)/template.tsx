@@ -1,4 +1,4 @@
 /** Each page fades in when it arrives. */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="animate-in fade-in duration-200 motion-reduce:animate-none">{children}</div>
+  return <div className="enter">{children}</div>
 }

@@ -92,7 +92,7 @@ export function RichEditor({ value, onChange, placeholder, compact = false, bare
   return (
     <div
       className={cn(
-        !bare && "rounded-2xl border bg-card px-4 py-3 transition-colors focus-within:border-foreground/40 sm:px-5 sm:py-4",
+        !bare && "rounded-lg border bg-card px-4 py-3 transition-colors focus-within:border-foreground/40 sm:px-5 sm:py-4",
         className,
       )}
       onClick={(e) => {

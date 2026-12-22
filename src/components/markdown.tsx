@@ -5,7 +5,6 @@ import Link from "next/link"
 import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
-import { motion } from "motion/react"
 import { highlight } from "sugar-high"
 import { cn } from "cn"
 import type { Link as MdLink, Parent, PhrasingContent, Root } from "mdast"
@@ -68,7 +67,7 @@ function Blank({ children }: { children: ReactNode }) {
       onClick={() => setShown(true)}
       aria-label={shown ? undefined : "Hidden key word. Tap to reveal."}
       className={cn(
-        "mx-0.5 inline rounded-md px-1.5 font-semibold transition-colors",
+        "mx-0.5 inline rounded-md px-1.5 font-medium transition-colors",
         shown ? "marker" : "border border-dashed border-foreground/50 bg-muted text-transparent hover:bg-foreground/10",
       )}
     >
@@ -137,6 +136,7 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
         )
       }
       if (href.startsWith("/")) return <Link href={href}>{children}</Link>
+      // An email address opens the mail app; a new tab would only leave an empty page behind.
       return (
         <a href={href} target="_blank" rel="noreferrer noopener">
           {children}
@@ -146,16 +146,10 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
     strong({ children }) {
       if (hideKeywords) return <Blank>{children}</Blank>
       if (mode === "marker") {
-        const delay = 0.15 + order++ * 0.15
         return (
-          <motion.strong
-            className="marker"
-            initial={{ backgroundSize: "0% 100%" }}
-            animate={{ backgroundSize: "100% 100%" }}
-            transition={{ duration: 0.45, delay, ease: "easeOut" }}
-          >
+          <strong className="marker marker-draw" style={{ animationDelay: `${150 + order++ * 150}ms` }}>
             {children}
-          </motion.strong>
+          </strong>
         )
       }
       return <strong>{children}</strong>

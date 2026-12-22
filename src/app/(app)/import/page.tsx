@@ -9,10 +9,5 @@ export const metadata = { title: "Import" }
 export default async function ImportPage() {
   const user = await requireUser()
   if (isOwner(user.id)) redirect("/library")
-  return (
-    // data-full: the layout drops its padding; the page sets its own.
-    <div data-full>
-      <ImportView />
-    </div>
-  )
+  return <ImportView />
 }

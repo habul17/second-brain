@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation"
-import { ReducedMotion } from "@/components/motion-config"
 import { StartFlow } from "@/components/start/start-flow"
 import { socialProviders } from "@/lib/auth"
 import { getUser } from "@/server/session"
@@ -15,9 +14,5 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const resume = step === "remind"
   if (user && !resume) redirect("/")
   if (!user && resume) redirect("/start")
-  return (
-    <ReducedMotion>
-      <StartFlow providers={socialProviders} resume={resume} />
-    </ReducedMotion>
-  )
+  return <StartFlow providers={socialProviders} resume={resume} />
 }

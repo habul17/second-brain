@@ -19,7 +19,7 @@ Everything I learn, saved in one place, searchable, and brought back by spaced r
 | Part | Choice | Why |
 |---|---|---|
 | App | Next.js 16 (App Router, server actions), React 19, TypeScript | One full-stack codebase on Vercel |
-| UI | Tailwind v4, shadcn/ui, Motion | Accessible components, black-and-white design |
+| UI | Tailwind v4, shadcn/ui | Accessible components, black-and-white design |
 | Database | Postgres (Neon) with pgvector + pg_trgm, Drizzle ORM | One database does relational data, full-text, fuzzy and vector search |
 | Local DB | PGlite (Postgres in WebAssembly) over a socket | Real Postgres locally with no Docker |
 | Auth | Better Auth: email + password, Google, GitHub | Sessions in my own database |

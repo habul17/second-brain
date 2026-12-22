@@ -6,6 +6,7 @@ import { PluginKey } from "@tiptap/pm/state"
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from "@tiptap/suggestion"
 import { FileText } from "lucide-react"
 import { cn } from "cn"
+import { menu, menuItem } from "@/components/pen"
 
 interface MenuHandle {
   onKeyDown: (props: SuggestionKeyDownProps) => boolean
@@ -27,11 +28,11 @@ const Menu = forwardRef<MenuHandle, SuggestionProps<string, string>>(function Me
   }))
 
   if (!items.length) {
-    return <div className="w-64 rounded-xl border bg-popover p-3 text-sm text-muted-foreground shadow-lg">No page with that name</div>
+    return <div className={cn(menu, "w-72 p-4 text-muted-foreground")}>No page with that name</div>
   }
 
   return (
-    <div role="listbox" aria-label="Link to a page" className="z-50 grid w-64 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg">
+    <div role="listbox" aria-label="Link to a page" className={cn(menu, "grid w-72 grid-cols-[minmax(0,1fr)]")}>
       {items.map((title, i) => (
         <button
           key={title}
@@ -43,9 +44,9 @@ const Menu = forwardRef<MenuHandle, SuggestionProps<string, string>>(function Me
             e.preventDefault()
             command(title)
           }}
-          className={cn("flex min-h-11 items-center gap-3 rounded-lg px-2 text-left text-sm", i === active && "bg-accent")}
+          className={cn(menuItem, "text-left", i === active && "bg-accent")}
         >
-          <FileText className="size-4 shrink-0 text-muted-foreground" />
+          <FileText className="text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate">{title}</span>
         </button>
       ))}

@@ -1,9 +1,7 @@
-import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
-import { Press } from "@/components/press"
-import { Rays } from "@/components/rays"
-import { Outline, Underline } from "@/components/scribbles"
+import { DoneTitle, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
+import { Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
 import { minutesFor, todayCards } from "@/server/cards"
 import { isOwner } from "@/server/owner"
@@ -14,10 +12,6 @@ import { pageSettings } from "@/server/settings"
 import { activity, dueSummary, today } from "@/server/stats"
 
 export const metadata = { title: "Home" }
-
-/** The one main button on a screen: full width, white pen outline. */
-const mainButton =
-  "relative flex h-14 w-full items-center justify-center gap-1.5 rounded-lg text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-4"
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -54,46 +48,37 @@ export default async function HomePage() {
   const doneToday = plan.count === 0 || (now.reviews > 0 && now.minutes >= settings.dailyMinutes)
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col sm:min-h-[calc(100svh-12rem)]">
-      <div className="flex flex-1 flex-col justify-center gap-12">
-        {!doneToday ? (
-          <>
-            {welcomeBack && <Title>Welcome back!</Title>}
-            <Press>
-              <Link href="/review" className={mainButton}>
-                <Outline strong />
-                Start today&apos;s review <span className="text-muted-foreground">· {plan.minutes} min</span>
-              </Link>
-            </Press>
-          </>
-        ) : totalNotes < 5 ? (
-          // A new brain: until there are 5 notes, the one thing to do is add one, so Home is never empty.
-          <>
-            {welcomeBack && <Title>Welcome back!</Title>}
-            <Press>
-              <Link href="/new" className={mainButton}>
-                <Outline strong />
-                Add a note
-              </Link>
-            </Press>
-          </>
-        ) : (
-          <div className="grid gap-3">
-            <div className="flex items-center gap-2">
-              <h1 className="text-[28px] leading-tight font-medium tracking-tight">All done!</h1>
-              <Rays className="mb-7 h-6 w-12" />
-            </div>
-            {due.tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
-            {/* Only when notes are left over from missed days. Never pulls future days in. */}
-            {plan.count > 0 && (
-              <Link href="/review" className="flex h-11 w-fit items-center gap-2 text-foreground hover:underline hover:underline-offset-4">
-                Keep going · 5 more min <ArrowRight className="size-4" />
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    <OneThing className={doneToday && totalNotes >= 5 ? undefined : "gap-12"}>
+      {!doneToday ? (
+        <>
+          {welcomeBack && <Title>Welcome back!</Title>}
+          <PenButton main wide href="/review">
+            <span>
+              Start today&apos;s review <span className="text-muted-foreground">· {plan.minutes} min</span>
+            </span>
+          </PenButton>
+        </>
+      ) : totalNotes < 5 ? (
+        // A new brain: until there are 5 notes, the one thing to do is add one, so Home is never empty.
+        <>
+          {welcomeBack && <Title>Welcome back!</Title>}
+          <PenButton main wide href="/new">
+            Add a note
+          </PenButton>
+        </>
+      ) : (
+        <>
+          <DoneTitle>All done!</DoneTitle>
+          {due.tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
+          {/* Only when notes are left over from missed days. Never pulls future days in. */}
+          {plan.count > 0 && (
+            <QuietButton strong href="/review">
+              Keep going · 5 more min <ArrowRight className="size-4" />
+            </QuietButton>
+          )}
+        </>
+      )}
+    </OneThing>
   )
 }
 
@@ -103,50 +88,40 @@ export default async function HomePage() {
  */
 function CardsHome({ hasCards, more, round, tomorrow }: Awaited<ReturnType<typeof todayCards>>) {
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col justify-center sm:min-h-[calc(100svh-12rem)]">
+    <OneThing>
       {round > 0 ? (
-        <Press>
-          <Link href="/review" className={mainButton}>
-            <Outline strong />
+        <PenButton main wide href="/review">
+          <span>
             Review {round} {round === 1 ? "card" : "cards"} <span className="text-muted-foreground">· {minutesFor(round)} min</span>
-          </Link>
-        </Press>
+          </span>
+        </PenButton>
       ) : hasCards ? (
-        <div className="grid gap-3">
-          <div className="flex items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-medium tracking-tight">All done!</h1>
-            <Rays className="mb-7 h-6 w-12" />
-          </div>
+        <>
+          <DoneTitle>All done!</DoneTitle>
           {tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
           {more > 0 && (
-            <Link href="/review?more" className="flex h-11 w-fit items-center gap-2 text-foreground hover:underline hover:underline-offset-4">
+            <QuietButton strong href="/review?more">
               Keep going · {more} more <ArrowRight className="size-4" />
-            </Link>
+            </QuietButton>
           )}
           {/* The next thing to do: write something new. */}
-          <Press className="mt-10">
-            <Link href="/new" className={mainButton}>
-              <Outline strong />
-              New page
-            </Link>
-          </Press>
-        </div>
-      ) : (
-        <Press>
-          <Link href="/new" className={mainButton}>
-            <Outline strong />
+          <PenButton main wide href="/new" className="mt-10">
             New page
-          </Link>
-        </Press>
+          </PenButton>
+        </>
+      ) : (
+        <PenButton main wide href="/new">
+          New page
+        </PenButton>
       )}
-    </div>
+    </OneThing>
   )
 }
 
 function Title({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid justify-items-start gap-1">
-      <h1 className="text-[28px] leading-tight font-medium tracking-tight">{children}</h1>
+      <PageTitle>{children}</PageTitle>
       <Underline className="w-40 text-muted-foreground" />
     </div>
   )
@@ -157,26 +132,21 @@ const prompt = "Teach me Two Pointers. When I understand it, save it to Second B
 /** For a new account with no notes: connect Claude, then a first prompt to paste. Gone after the first note. */
 function GetStarted({ connected }: { connected: boolean }) {
   return (
-    <section aria-labelledby="start" className="mx-auto flex min-h-[calc(100svh-13rem)] w-full max-w-md flex-col justify-center gap-6">
-      <Title>
-        <span id="start">{connected ? "Paste this into Claude" : "Connect Claude"}</span>
-      </Title>
+    <OneThing className="gap-6">
+      <Title>{connected ? "Paste this into Claude" : "Connect Claude"}</Title>
       {connected ? (
         <>
-          <code className="rounded-xl bg-secondary px-4 py-3 font-mono text-sm leading-relaxed">{prompt}</code>
-          <CopyButton text={prompt} />
+          <code className="rounded-lg border bg-card px-4 py-3 font-mono text-sm leading-relaxed">{prompt}</code>
+          <CopyButton text={prompt} main wide />
         </>
       ) : (
         <>
           <p className="text-muted-foreground">Claude teaches you, and saves each idea here once you understand it.</p>
-          <Press>
-            <Link href="/settings?open=claude" className={mainButton}>
-              <Outline strong />
-              Connect Claude
-            </Link>
-          </Press>
+          <PenButton main wide href="/settings?open=claude">
+            Connect Claude
+          </PenButton>
         </>
       )}
-    </section>
+    </OneThing>
   )
 }

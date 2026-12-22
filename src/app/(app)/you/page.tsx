@@ -1,7 +1,6 @@
-import Link from "next/link"
-import { ChevronRight, Import, Settings } from "lucide-react"
+import { Import, Settings } from "lucide-react"
 import { cn } from "cn"
-import { Outline } from "@/components/scribbles"
+import { Chevron, PageTitle, PenButton, Row, Rows } from "@/components/kit"
 import { cardStats } from "@/server/cards"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
@@ -42,22 +41,21 @@ export default async function YouPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-md gap-12 pb-6">
-      <h1 className="text-[28px] leading-tight font-medium tracking-tight">You</h1>
+      <PageTitle>You</PageTitle>
 
       {/* A guest from the first 2 minutes: signing in keeps their notes (keepGuestNotes). */}
       {user.isAnonymous && user.name === "Guest" && (
-        <Link href="/signup" className="group relative -my-4 flex h-14 items-center justify-between px-5 font-medium">
-          <Outline />
+        <PenButton wide href="/signup" className="-my-4 justify-between">
           Sign in to keep your {isOwner(user.id) ? "notes" : "pages"}
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </Link>
+          <Chevron />
+        </PenButton>
       )}
 
       <section aria-labelledby="today" className="grid gap-2">
         <h2 id="today" className="text-muted-foreground">
           Learned today
         </h2>
-        <p className="text-5xl leading-none font-medium tracking-[-0.04em]">{duration(now.minutes)}</p>
+        <p className="text-5xl leading-none font-medium tracking-tighter">{duration(now.minutes)}</p>
         <p className="mt-2 text-muted-foreground">
           {now.minutes >= settings.dailyMinutes ? "Today's goal is done." : `Goal: ${settings.dailyMinutes} min a day.`}
         </p>
@@ -67,7 +65,7 @@ export default async function YouPage() {
         <section aria-label="Progress" className="flex gap-14">
           {stats.streak > 0 && (
             <div>
-              <b className="block text-[28px] font-medium">{plural(stats.streak, "day")}</b>
+              <b className="type-title block">{plural(stats.streak, "day")}</b>
               <span className="text-muted-foreground">in a row</span>
               {/* Savers: one for every 15 days in a row; a missed day uses one on its own. */}
               {"savers" in stats && stats.savers > 0 && <span className="block text-sm text-muted-foreground">{plural(stats.savers, "saver")}</span>}
@@ -75,7 +73,7 @@ export default async function YouPage() {
           )}
           {remembered !== null && (
             <div>
-              <b className="block text-[28px] font-medium">{remembered}%</b>
+              <b className="type-title block">{remembered}%</b>
               <span className="text-muted-foreground">remembered</span>
             </div>
           )}
@@ -99,22 +97,18 @@ export default async function YouPage() {
         </section>
       )}
 
-      <nav aria-label="More" className="grid divide-y border-y">
-        {/* Import is for the simple app only. */}
-        {!isOwner(user.id) && (
-          <Link href="/import" className="flex h-14 items-center justify-between">
-            <span className="flex items-center gap-3">
-              <Import className="size-4 text-muted-foreground" /> Import
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </Link>
-        )}
-        <Link href="/settings" className="flex h-14 items-center justify-between">
-          <span className="flex items-center gap-3">
-            <Settings className="size-4 text-muted-foreground" /> Settings
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </Link>
+      <nav aria-label="More">
+        <Rows framed>
+          {/* Import is for the simple app only. */}
+          {!isOwner(user.id) && (
+            <Row icon={Import} label="Import" href="/import">
+              <Chevron />
+            </Row>
+          )}
+          <Row icon={Settings} label="Settings" href="/settings">
+            <Chevron />
+          </Row>
+        </Rows>
       </nav>
     </div>
   )

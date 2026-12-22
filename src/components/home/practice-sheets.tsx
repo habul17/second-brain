@@ -1,11 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Dumbbell, Flame, Swords } from "lucide-react"
+import { ArrowRight, MessagesSquare } from "lucide-react"
+import { Chevron, PenButton, Row } from "@/components/kit"
 import { PickGroup, PickRow, PickSheet } from "@/components/pick-sheet"
-import { Button } from "@/components/ui/button"
 
 /** Opens on its own when Home is reached as /?open=…; closing drops that from the address. */
 function useSheet(startOpen: boolean) {
@@ -18,21 +17,20 @@ function useSheet(startOpen: boolean) {
   return { open, onOpenChange }
 }
 
-export function MockSheet({ startOpen, tooFew, trigger }: { startOpen: boolean; tooFew: boolean; trigger?: React.ReactNode }) {
+/** The "Mock interview" row in Library, and the rounds it offers. */
+export function MockSheet({ startOpen, tooFew }: { startOpen: boolean; tooFew: boolean }) {
   return (
     <PickSheet
       {...useSheet(startOpen)}
       title="Mock interview"
       description="Pick a quick round or a full interview."
       trigger={
-        trigger ?? (
-          <Button variant="outline" size="sm" className="font-medium">
-            <Swords /> Mock interview
-          </Button>
-        )
+        <Row icon={MessagesSquare} label="Mock interview">
+          <Chevron />
+        </Row>
       }
     >
-      {tooFew && <p className="px-5 pb-2 text-sm text-muted-foreground">Not enough notes for that yet. Add a few more first.</p>}
+      {tooFew && <p className="px-4 pb-2 text-muted-foreground">Not enough notes for that yet. Add a few more first.</p>}
       <PickRow href="/mock?go=quick" name="Quick round" detail="5 questions" value="10 min" />
       <PickRow href="/mock?go=full" name="Full interview" detail="1 problem, then 4 questions" value="40 min" />
     </PickSheet>
@@ -46,7 +44,8 @@ interface WeakNote {
   reason: string
 }
 
-export function WeakSheet({ notes, startOpen, trigger }: { notes: WeakNote[]; startOpen: boolean; trigger?: React.ReactNode }) {
+/** "Practice weak spots" in Library: the notes you keep forgetting, and one button to practice them. */
+export function WeakSheet({ notes, startOpen }: { notes: WeakNote[]; startOpen: boolean }) {
   const sections = [...new Set(notes.map((n) => n.sectionName))]
   const practice = notes.slice(0, 10)
   return (
@@ -54,19 +53,17 @@ export function WeakSheet({ notes, startOpen, trigger }: { notes: WeakNote[]; st
       {...useSheet(startOpen)}
       title={
         <>
-          Weak spots<span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{notes.length}</span>
+          Weak spots<span className="ml-2 text-muted-foreground tabular-nums">{notes.length}</span>
         </>
       }
       description="Notes you keep forgetting, by section."
       trigger={
-        trigger ?? (
-          <Button variant="outline" size="sm" className="font-medium">
-            <Flame /> Weak spots <span className="text-muted-foreground tabular-nums">{notes.length}</span>
-          </Button>
-        )
+        <PenButton>
+          Practice weak spots <ArrowRight className="size-4" />
+        </PenButton>
       }
     >
-      <div className="grid max-h-[min(440px,55svh)] grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      <div className="grid max-h-[55svh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
         {sections.map((section) => (
           <div key={section} className="grid grid-cols-[minmax(0,1fr)]">
             <PickGroup>{section}</PickGroup>
@@ -78,11 +75,11 @@ export function WeakSheet({ notes, startOpen, trigger }: { notes: WeakNote[]; st
           </div>
         ))}
       </div>
-      <Button asChild size="lg" className="mx-3.5 mt-2 mb-1.5 h-12 rounded-xl text-base">
-        <Link href={`/practice?notes=${practice.map((n) => n.id).join(",")}`}>
-          <Dumbbell /> {practice.length === notes.length ? `Practice all ${notes.length}` : `Practice ${practice.length}`}
-        </Link>
-      </Button>
+      <div className="px-4 pt-4 pb-2">
+        <PenButton main wide href={`/practice?notes=${practice.map((n) => n.id).join(",")}`}>
+          {practice.length === notes.length ? `Practice all ${notes.length}` : `Practice ${practice.length}`}
+        </PenButton>
+      </div>
     </PickSheet>
   )
 }

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation"
 import { createSectionAction } from "@/actions/library"
+import { Plus } from "lucide-react"
+import { QuietButton } from "@/components/kit"
 import { NameDialog } from "@/components/name-dialog"
 
 export function NewSectionButton() {
@@ -17,9 +19,9 @@ export function NewSectionButton() {
         router.push(`/s/${id}`)
       }}
       trigger={
-        <button type="button" className="rounded-md text-muted-foreground transition-colors hover:text-foreground">
-          + New section
-        </button>
+        <QuietButton>
+          <Plus className="size-4" /> New section
+        </QuietButton>
       }
     />
   )

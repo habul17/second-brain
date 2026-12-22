@@ -1,14 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, Loader2, Trash2, X } from "lucide-react"
+import { Check, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { deleteNoteAction, moveNoteAction, saveNoteAction } from "@/actions/library"
 import { ConfirmDelete } from "@/components/section-actions"
-import { Button } from "@/components/ui/button"
+import { ErrorText, FocusScreen, IconButton, QuietButton, Spinner, Tabs, TitleInput } from "@/components/kit"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { backfill } from "@/lib/embedder"
 import type { NoteInput } from "@/lib/note-input"
@@ -86,9 +85,7 @@ function clean(input: NoteInput): NoteInput {
 
 type Saved = { id: string; missingPatterns: string[] }
 
-// A quiet picker: grey text and a chevron, no box.
-const quiet = "h-auto! w-auto max-w-full gap-1.5 border-0 bg-transparent! px-2 py-1.5 text-[0.92rem] text-muted-foreground shadow-none hover:text-foreground focus-visible:ring-0 dark:bg-transparent!"
-const bareInput = "h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60"
+const bareInput = "h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60"
 
 /**
  * The focus writer: title, the 4 step tabs and the text, nothing else.
@@ -281,16 +278,18 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
   const cancelHref = topic ? `/s/${topic.sectionId}` : "/"
 
   return (
-    // data-focus hides the app's top bar; data-full lets the writer set its own spacing.
-    <div data-focus data-full className="mx-auto grid w-full max-w-[740px] grid-cols-[minmax(0,1fr)] content-start gap-4 px-4 pt-3 pb-24 sm:gap-[18px] sm:px-7 sm:pt-[18px]">
-      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-        {noteId ? (
-          <Button variant="ghost" size="icon" aria-label="Close" onClick={done}>
-            <X />
-          </Button>
-        ) : (
-          <Button asChild variant="ghost" size="icon" aria-label="Cancel">
-            <Link
+    <FocusScreen
+      className="gap-5"
+      header={
+        <>
+          {noteId ? (
+            <IconButton label="Close" edge="start" onClick={done}>
+              <X />
+            </IconButton>
+          ) : (
+            <IconButton
+              label="Cancel"
+              edge="start"
               href={cancelHref}
               onClick={() => {
                 dirty.current = false
@@ -298,70 +297,57 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
               }}
             >
               <X />
-            </Link>
-          </Button>
-        )}
-        <Select value={topicId} onValueChange={pickTopic}>
-          <SelectTrigger aria-label="Topic" className={cn(quiet, "min-w-0")}>
-            <span className="truncate">{topic ? `${topic.sectionName} › ${topic.path}` : "Pick a topic"}</span>
-          </SelectTrigger>
-          <SelectContent>
-            {groups.map((g) => (
-              <SelectGroup key={g.name}>
-                <SelectLabel>{g.name}</SelectLabel>
-                {g.topics.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.path}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
-        <span className="flex-1" />
-        {noteId && (
-          <span aria-live="polite" className={cn("flex shrink-0 items-center gap-1.5 text-[0.88rem] whitespace-nowrap text-muted-foreground", error && "text-bad")}>
-            {error ? (
-              "Not saved"
-            ) : saving || pending ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" /> <span className="max-sm:sr-only">Saving…</span>
-              </>
-            ) : (
-              <>
-                <Check className="size-3.5 text-good" /> <span className="max-sm:sr-only">Saved</span>
-              </>
-            )}
-          </span>
-        )}
-        {noteId && (
-          <Button variant="ghost" size="icon" aria-label="Delete note" className="text-muted-foreground" onClick={() => setDeleting(true)}>
-            <Trash2 />
-          </Button>
-        )}
-        <Button onClick={done} className="shrink-0">
-          {noteId ? "Done" : "Add note"}
-        </Button>
-      </div>
+            </IconButton>
+          )}
+          <Select value={topicId} onValueChange={pickTopic}>
+            <SelectTrigger aria-label="Topic">
+              <span className="truncate">{topic ? `${topic.sectionName} › ${topic.path}` : "Pick a topic"}</span>
+            </SelectTrigger>
+            <SelectContent>
+              {groups.map((g) => (
+                <SelectGroup key={g.name}>
+                  <SelectLabel>{g.name}</SelectLabel>
+                  {g.topics.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.path}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="flex-1" />
+          {noteId && (
+            <span aria-live="polite" className={cn("flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground", error && "text-bad")}>
+              {error ? (
+                "Not saved"
+              ) : saving || pending ? (
+                <>
+                  <Spinner className="size-3.5" /> <span className="max-sm:sr-only">Saving…</span>
+                </>
+              ) : (
+                <>
+                  <Check className="size-3.5 text-good" /> <span className="max-sm:sr-only">Saved</span>
+                </>
+              )}
+            </span>
+          )}
+          {noteId && (
+            <IconButton label="Delete note" onClick={() => setDeleting(true)}>
+              <Trash2 />
+            </IconButton>
+          )}
+          <QuietButton strong onClick={done} className="shrink-0">
+            {noteId ? "Done" : "Add note"}
+          </QuietButton>
+        </>
+      }
+    >
+      <ErrorText>{error}</ErrorText>
 
-      {error && (
-        <p role="alert" className="-mt-1 text-sm text-bad">
-          {error}
-        </p>
-      )}
-
-      <input
-        id="note-title"
-        value={input.title}
-        onChange={(e) => set("title", e.target.value)}
-        placeholder="Title"
-        aria-label="Title"
-        maxLength={160}
-        autoFocus={!noteId}
-        className="w-full bg-transparent text-2xl leading-[1.15] font-bold tracking-tight outline-none placeholder:text-muted-foreground/50 sm:text-[2rem]"
-      />
+      <TitleInput id="note-title" value={input.title} onChange={(title) => set("title", title)} maxLength={160} autoFocus={!noteId} />
       <Select value={input.kind} onValueChange={(v) => set("kind", v as NoteInput["kind"])}>
-        <SelectTrigger aria-label="Kind of note" className={cn(quiet, "-mt-2.5 -ml-2 justify-self-start")}>
+        <SelectTrigger aria-label="Kind of note" className="-mt-4">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -373,22 +359,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
         </SelectContent>
       </Select>
 
-      <nav aria-label="Parts of the note" className="flex gap-4 border-b sm:gap-6">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            aria-current={t.key === tab ? "page" : undefined}
-            className={cn(
-              "py-2.5 text-[0.92rem] font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground sm:text-base",
-              t.key === tab && "text-foreground shadow-[inset_0_-2px_0_var(--foreground)]",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <Tabs label="Parts of the note" options={TABS} value={tab} onChange={setTab} />
 
       <div key={version} className="grid grid-cols-[minmax(0,1fr)] gap-8 pt-1">
         {/* Understand */}
@@ -425,7 +396,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
               <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">Difficulty</span>
                 <Select value={input.difficulty ?? "none"} onValueChange={(v) => set("difficulty", v === "none" ? null : (v as NoteInput["difficulty"]))}>
-                  <SelectTrigger aria-label="Difficulty" className={cn(quiet, "-ml-2 justify-self-start text-base text-foreground")}>
+                  <SelectTrigger aria-label="Difficulty" className="text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -467,9 +438,9 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
                       aria-label={`Frame ${i + 1} caption`}
                       className={bareInput}
                     />
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove frame" className="text-muted-foreground" onClick={() => set("animate", input.animate.filter((_, j) => j !== i))}>
-                      <X />
-                    </Button>
+                    <IconButton label="Remove frame" edge="end" onClick={() => set("animate", input.animate.filter((_, j) => j !== i))}>
+                      <X className="size-4" />
+                    </IconButton>
                   </div>
                   <CodeInput
                     value={frame.diagram}
@@ -503,9 +474,9 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
                       aria-label="File name"
                       className={cn(bareInput, "font-mono text-sm")}
                     />
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove snippet" className="text-muted-foreground" onClick={() => set("code", input.code.filter((_, j) => j !== i))}>
-                      <X />
-                    </Button>
+                    <IconButton label="Remove snippet" edge="end" onClick={() => set("code", input.code.filter((_, j) => j !== i))}>
+                      <X className="size-4" />
+                    </IconButton>
                   </div>
                   <CodeInput value={snippet.code} onChange={(v) => set("code", input.code.map((c, j) => (j === i ? { ...c, code: v } : c)))} aria-label="Code" />
                   <ListInput
@@ -564,7 +535,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
           }}
         />
       )}
-    </div>
+    </FocusScreen>
   )
 }
 
@@ -592,8 +563,8 @@ function PatternPicker({ value, options, onChange }: { value: string[]; options:
                 aria-pressed={on}
                 onClick={() => onChange(on ? value.filter((v) => v.toLowerCase() !== t.toLowerCase()) : [...value, t])}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 text-[0.92rem] transition-colors",
-                  on ? "border-foreground bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                  "h-11 rounded-lg border px-3.5 transition-colors",
+                  on ? "border-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t}
@@ -617,9 +588,9 @@ function PatternPicker({ value, options, onChange }: { value: string[]; options:
           className={bareInput}
         />
         {draft.trim() && (
-          <Button type="button" variant="ghost" size="sm" onClick={add}>
+          <QuietButton strong onClick={add} className="mr-0">
             Add
-          </Button>
+          </QuietButton>
         )}
       </div>
     </div>
@@ -627,7 +598,7 @@ function PatternPicker({ value, options, onChange }: { value: string[]; options:
 }
 
 function RunSetup({ input, set }: { input: NoteInput; set: <K extends keyof NoteInput>(key: K, value: NoteInput[K]) => void }) {
-  const sub = "text-sm font-semibold"
+  const sub = "text-sm text-muted-foreground"
   return (
     <Field label="Practice setup" hint="Lets review run your C++ against tests. Claude fills this in; you rarely need to touch it.">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -657,9 +628,9 @@ function RunSetup({ input, set }: { input: NoteInput; set: <K extends keyof Note
                 className="min-h-16"
                 aria-label={`Test ${i + 1} expected output`}
               />
-              <Button type="button" variant="ghost" size="icon" aria-label="Remove test" className="text-muted-foreground" onClick={() => set("testCases", input.testCases.filter((_, j) => j !== i))}>
-                <X />
-              </Button>
+              <IconButton label="Remove test" edge="end" onClick={() => set("testCases", input.testCases.filter((_, j) => j !== i))}>
+                <X className="size-4" />
+              </IconButton>
             </div>
           ))}
           <AddButton onClick={() => set("testCases", [...input.testCases, { input: "", expected: "" }])}>Add test</AddButton>
@@ -674,7 +645,7 @@ function RunSetup({ input, set }: { input: NoteInput; set: <K extends keyof Note
             onChange={(e) => set("timeLimitMin", e.target.value ? Math.min(120, Math.max(1, Number(e.target.value))) : null)}
             placeholder="20"
             aria-label="Time limit in minutes"
-            className="h-9 w-16 border-b bg-transparent text-center outline-none"
+            className="h-11 w-16 border-b bg-transparent text-center outline-none"
           />
           <span className="text-muted-foreground">minutes</span>
         </div>

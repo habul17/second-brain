@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { setDailyMinutesAction } from "@/actions/settings"
+import { Row } from "@/components/kit"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Row, quietTrigger } from "./row"
 
 const OPTIONS = [5, 10, 15, 20, 30]
 
@@ -25,7 +25,7 @@ export function DailyMinutes({ value }: { value: number }) {
           })
         }}
       >
-        <SelectTrigger aria-label="Minutes of review per day" className={quietTrigger}>
+        <SelectTrigger aria-label="Minutes of review per day">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper" align="end">

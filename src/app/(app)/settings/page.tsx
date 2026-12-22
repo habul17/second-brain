@@ -1,11 +1,10 @@
-import Link from "next/link"
-import { ChevronRight, Download } from "lucide-react"
+import { Download } from "lucide-react"
+import { Chevron, PageTitle, Row, Rows, SectionHeading, Value } from "@/components/kit"
 import { LogOutRow, ThemeRow } from "@/components/settings/account-rows"
 import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
 import { DeleteAccountRow } from "@/components/settings/delete-account"
 import { Reminders } from "@/components/settings/reminders"
-import { Group, Row, Value, rowClass } from "@/components/settings/row"
 import { accountSize } from "@/server/account"
 import { listApiKeys } from "@/server/api-keys"
 import { isOwner } from "@/server/owner"
@@ -15,6 +14,16 @@ import { pageSettings } from "@/server/settings"
 export const metadata = { title: "Settings" }
 
 const shortDate = (d: Date, timeZone: string) => d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone })
+
+/** No box: the heading and the space between groups keep them apart, and the rows line up with the page title. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <SectionHeading>{title}</SectionHeading>
+      <Rows>{children}</Rows>
+    </section>
+  )
+}
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser()
@@ -32,8 +41,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const guest = user.isAnonymous && user.name === "Guest"
 
   return (
-    <div className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-11 pb-10">
-      <h1 className="text-[28px] leading-tight font-medium tracking-tight">Settings</h1>
+    <div className="mx-auto grid w-full max-w-read grid-cols-[minmax(0,1fr)] gap-11 pb-10">
+      <PageTitle>Settings</PageTitle>
 
       <Group title="Review">
         <DailyMinutes value={settings.dailyMinutes} />
@@ -54,11 +63,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           }))}
         />
         {/* Owner: one Markdown file per note plus a full copy with review history. Others: their pages in folders, plus cards.csv. */}
-        <a href="/api/export" download className={rowClass}>
-          <span className="flex-1 font-semibold">{owner ? "Download all notes" : "Download all pages"}</span>
+        <Row label={owner ? "Download all notes" : "Download all pages"} href="/api/export" download>
           <Value>.zip</Value>
           <Download className="size-4 shrink-0 text-muted-foreground" />
-        </a>
+        </Row>
       </Group>
 
       <Group title="Account">
@@ -82,10 +90,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <ThemeRow />
         {/* A guest gets the way to keep their pages instead of Log out. */}
         {guest ? (
-          <Link href="/signup" className={rowClass}>
-            <span className="flex-1 font-semibold">Sign in to keep your {owner ? "notes" : "pages"}</span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          </Link>
+          <Row label={`Sign in to keep your ${owner ? "notes" : "pages"}`} href="/signup">
+            <Chevron />
+          </Row>
         ) : (
           <LogOutRow />
         )}

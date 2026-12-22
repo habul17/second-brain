@@ -7,12 +7,10 @@ import { toast } from "sonner"
 import { deletePageAction, movePageAction } from "@/actions/pages"
 import { forgetPage } from "@/lib/recent-pages"
 import { useUserId } from "@/components/user-id"
+import { MenuRow, QuietButton } from "@/components/kit"
 import { PickSheet } from "@/components/pick-sheet"
 import { ConfirmDelete } from "@/components/section-actions"
 import type { LibraryFolder } from "@/server/pages"
-
-const quiet = "inline-flex h-11 w-fit items-center text-muted-foreground transition-colors hover:text-foreground"
-const menuRow = "mx-1.5 flex items-center gap-3 rounded-lg p-3.5 text-left transition-colors hover:bg-accent disabled:opacity-50"
 
 const byName = (a: LibraryFolder, b: LibraryFolder) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
 
@@ -62,25 +60,19 @@ export function PageMenu({
   return (
     <>
       <div className="flex gap-8">
-        <button type="button" onClick={() => setMoving(true)} className={quiet}>
-          Move
-        </button>
-        <button type="button" onClick={() => setDeleting(true)} className={quiet}>
-          Delete
-        </button>
+        <QuietButton onClick={() => setMoving(true)}>Move</QuietButton>
+        <QuietButton onClick={() => setDeleting(true)}>Delete</QuietButton>
       </div>
 
       <PickSheet open={moving} onOpenChange={setMoving} title="Move to" description={`Pick where ${title} goes`}>
         <div className="grid max-h-[60svh] overflow-y-auto">
           {[{ folder: null, depth: 0 }, ...tree(null, 1)].map(({ folder, depth }) => {
             const id = folder?.id ?? null
-            const Icon = folder ? Folder : Library
             return (
-              <button key={id ?? "library"} type="button" disabled={id === here} onClick={() => moveTo(id)} className={menuRow} style={{ paddingLeft: 14 + depth * 20 }}>
-                <Icon className="size-[18px] shrink-0 text-muted-foreground" />
+              <MenuRow key={id ?? "library"} icon={folder ? Folder : Library} disabled={id === here} onClick={() => moveTo(id)} style={{ paddingLeft: 16 + depth * 20 }}>
                 <span className="min-w-0 flex-1 truncate">{folder?.name ?? "Library"}</span>
                 {id === here && <Check className="size-4 shrink-0 text-muted-foreground" aria-label="It's here now" />}
-              </button>
+              </MenuRow>
             )
           })}
         </div>

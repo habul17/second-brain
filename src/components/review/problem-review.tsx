@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { ArrowRight, Loader2, Play } from "lucide-react"
+import { ArrowRight, Play } from "lucide-react"
+import { highlight } from "sugar-high"
 import { cn } from "cn"
 import { runCodeAction } from "@/actions/review"
 import { CppInput } from "@/components/editor/fields"
 import { Markdown } from "@/components/markdown"
-import { Outline } from "@/components/scribbles"
+import { ErrorText, GroupLabel, PenButton, SectionHeading, Spinner, Tabs } from "@/components/kit"
 import { matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
 import type { RunResult } from "@/server/runner"
-import { Dock, Heading, Mark, MicButton, PlainCode, penButton, RatingButtons, Seg, Stage, Ticks } from "./parts"
+import { Dock, Heading, Mark, MicButton, RatingButtons, Stage, Ticks } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 type Step = "approach" | "code" | "compare" | "followup"
@@ -174,24 +175,22 @@ export function ProblemReview({
         {top}
         {/* Wide like the steps before it, so the words line up with the step bar. */}
         <Stage wide>
-          <div className="grid max-w-[660px] gap-7">
+          <div className="grid max-w-read gap-7">
             <Heading sub={!showFollowAnswer && "Answer out loud first."}>
               <Markdown inline>{followUp.q}</Markdown>
             </Heading>
-            {showFollowAnswer && <Markdown className="text-[1.05rem] leading-[1.8] sm:text-[1.1rem]">{followUp.a}</Markdown>}
+            {showFollowAnswer && <Markdown>{followUp.a}</Markdown>}
           </div>
         </Stage>
         <Dock>
           {showFollowAnswer ? (
-            <button type="button" className={penButton} onClick={() => finish(rating!)}>
-              <Outline strong />
+            <PenButton main wide="phone" onClick={() => finish(rating!)}>
               Next <ArrowRight className="size-4" />
-            </button>
+            </PenButton>
           ) : (
-            <button type="button" className={penButton} onClick={() => setShowFollowAnswer(true)}>
-              <Outline strong />
+            <PenButton main wide="phone" onClick={() => setShowFollowAnswer(true)}>
               Show answer
-            </button>
+            </PenButton>
           )}
         </Dock>
       </>
@@ -208,27 +207,28 @@ export function ProblemReview({
       <>
         {top}
         <Stage wide>
-          <Seg
+          <Tabs
+            label="Your code or the solution"
             className="lg:hidden"
             options={[
-              { value: "mine", label: "Your code" },
-              { value: "solution", label: "Solution" },
+              { key: "mine", label: "Your code" },
+              { key: "solution", label: "Solution" },
             ]}
             value={codeTab}
             onChange={setCodeTab}
           />
           <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
-            <section className={cn("grid content-start gap-3 lg:pr-9", codeTab !== "mine" && "max-lg:hidden")}>
-              <h2 className={colLabel}>Your code</h2>
+            <section className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-3 lg:pr-9", codeTab !== "mine" && "max-lg:hidden")}>
+              <GroupLabel className="max-lg:hidden">Your code</GroupLabel>
               <PlainCode code={code || "// (empty)"} />
             </section>
-            <section className={cn("grid content-start gap-3 lg:border-l lg:pl-9", codeTab !== "solution" && "max-lg:hidden")}>
-              <h2 className={colLabel}>Solution</h2>
+            <section className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-3 lg:border-l lg:pl-9", codeTab !== "solution" && "max-lg:hidden")}>
+              <GroupLabel className="max-lg:hidden">Solution</GroupLabel>
               <PlainCode code={item.solution || "// No solution saved."} />
             </section>
           </div>
           {item.keyPoints.length > 0 && <Ticks items={item.keyPoints} ticked={ticked} onToggle={(i) => setOverrides((o) => ({ ...o, [i]: !ticked[i] }))} />}
-          <p className="-mt-3 text-[0.92rem] text-muted-foreground">{facts.join(" · ")}</p>
+          <p className="-mt-3 text-muted-foreground">{facts.join(" · ")}</p>
         </Stage>
         <Dock>
           <RatingButtons preview={item.preview} suggested={score !== null ? suggestRating(score) : null} onRate={rate} disabled={rating !== null} />
@@ -241,14 +241,14 @@ export function ProblemReview({
     step === "approach" ? (
       choosing ? (
         <>
-          <h2 className="text-[1.35rem] leading-snug font-medium">Which pattern solves it?</h2>
-          <div className="grid">
+          <SectionHeading>Which pattern solves it?</SectionHeading>
+          <div className="grid divide-y">
             {[...options, "Not sure"].map((o) => (
               <button
                 key={o}
                 type="button"
                 onClick={() => setPicked(o)}
-                className={cn("px-0.5 py-3.5 text-left text-[1.02rem] font-medium transition-colors hover:bg-accent [&+&]:border-t", o === "Not sure" && "font-normal text-muted-foreground")}
+                className={cn("min-h-14 text-left transition-colors hover:bg-accent", o === "Not sure" && "text-muted-foreground")}
               >
                 {o}
               </button>
@@ -262,11 +262,11 @@ export function ProblemReview({
               <Mark ok={!!patternCorrect} />
               {patternCorrect ? (
                 <span>
-                  <b className="font-semibold text-foreground">{picked}</b> · right
+                  <b className="font-medium text-foreground">{picked}</b> · right
                 </span>
               ) : (
                 <span>
-                  It&apos;s <b className="font-semibold text-foreground">{item.patterns.join(" + ")}</b>
+                  It&apos;s <b className="font-medium text-foreground">{item.patterns.join(" + ")}</b>
                 </span>
               )}
             </p>
@@ -279,11 +279,11 @@ export function ProblemReview({
       <>
         <CppInput value={code} onChange={setCode} aria-label="Your code" minHeight="22rem" bare />
         {running && (
-          <p className="flex items-center gap-2.5 text-[0.92rem] text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Running tests…
+          <p className="flex items-center gap-2.5 text-muted-foreground">
+            <Spinner /> Running tests…
           </p>
         )}
-        {!running && runError && <p className="text-[0.92rem]">{runError}</p>}
+        {!running && runError && <ErrorText>{runError}</ErrorText>}
         {!running && run && <TestResults run={run} />}
       </>
     )
@@ -294,38 +294,35 @@ export function ProblemReview({
     step === "code" ? (
       <div className="flex gap-2">
         {item.canRun && (
-          <button type="button" className={cn(penButton, "w-auto font-medium")} onClick={runTests} disabled={running}>
-            <Outline />
+          <PenButton onClick={runTests} disabled={running} className="h-14">
             <Play className="size-4" /> Run tests
-          </button>
+          </PenButton>
         )}
-        <button type="button" className={cn(penButton, "flex-1 sm:flex-none")} onClick={next}>
-          <Outline strong />
+        <PenButton main wide="phone" className="flex-1 sm:flex-none" onClick={next}>
           Done: compare <ArrowRight className="size-4" />
-        </button>
+        </PenButton>
       </div>
     ) : (
-      <button type="button" className={penButton} onClick={next}>
-        <Outline strong />
+      <PenButton main wide="phone" onClick={next}>
         Next: write the code <ArrowRight className="size-4" />
-      </button>
+      </PenButton>
     )
   const toWork = (
-    <button type="button" className={penButton} onClick={() => setTab("work")}>
-      <Outline strong />
+    <PenButton main wide="phone" onClick={() => setTab("work")}>
       {hasPatternStep && choosing ? "Next: pick the pattern" : "Next: your approach"} <ArrowRight className="size-4" />
-    </button>
+    </PenButton>
   )
 
   return (
     <>
       {top}
       <Stage wide>
-        <Seg
+        <Tabs
+          label="The problem or your work"
           className="lg:hidden"
           options={[
-            { value: "problem", label: "Problem" },
-            { value: "work", label: step === "code" ? "Code" : "Approach" },
+            { key: "problem", label: "Problem" },
+            { key: "work", label: step === "code" ? "Code" : "Approach" },
           ]}
           value={tab}
           onChange={setTab}
@@ -337,7 +334,7 @@ export function ProblemReview({
           >
             <Markdown>{item.statement || "No statement saved for this problem."}</Markdown>
           </section>
-          <section className={cn("grid content-start gap-5 lg:min-h-[22rem] lg:border-l lg:pl-9", tab !== "work" && "max-lg:hidden")}>{work}</section>
+          <section className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-5 lg:min-h-[22rem] lg:border-l lg:pl-9", tab !== "work" && "max-lg:hidden")}>{work}</section>
         </div>
       </Stage>
       {step === "approach" && tab === "problem" && <Dock wide className="lg:hidden">{toWork}</Dock>}
@@ -346,13 +343,20 @@ export function ProblemReview({
   )
 }
 
-const colLabel = "text-xs font-medium tracking-wider text-muted-foreground uppercase max-lg:hidden"
+/** Read-only code with line numbers and no box around it. */
+function PlainCode({ code }: { code: string }) {
+  return (
+    <pre className="code-block code-lines overflow-x-auto font-mono text-sm leading-[1.75]">
+      <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
+    </pre>
+  )
+}
 
 function TestResults({ run }: { run: RunResult }) {
   if (run.compileError) {
     return (
       <div className="grid gap-2">
-        <p className="flex items-center gap-2.5 text-[0.92rem]">
+        <p className="flex items-center gap-2.5">
           <Mark ok={false} /> Didn&apos;t compile
         </p>
         <pre className="max-h-60 overflow-auto font-mono text-xs whitespace-pre-wrap text-muted-foreground">{run.compileError}</pre>
@@ -362,7 +366,7 @@ function TestResults({ run }: { run: RunResult }) {
   const passed = run.results.filter((r) => r.passed).length
   return (
     <div className="grid gap-3">
-      <p className="flex items-center gap-2.5 text-[0.92rem] text-muted-foreground">
+      <p className="flex items-center gap-2.5 text-muted-foreground">
         <Mark ok={passed === run.results.length} /> {passed} of {run.results.length} tests passed
       </p>
       {run.results.map((r, i) =>

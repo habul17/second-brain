@@ -45,6 +45,80 @@
 }
 
 /*
+ * Design system (rules and examples: DESIGN.md; the parts: src/components/kit.tsx).
+ * Text: type-display, type-title, type-heading, type-reading, plus text-lg, text-base and text-sm. Nothing in between.
+ * Each one sets size, line height, spacing and weight together, so a heading can't drift from page to page.
+ */
+@theme {
+  /* Anything you read or fill in. The other widths: max-w-md (one thing to do), max-w-5xl (the app), max-w-6xl (code side by side). */
+  --container-read: 42.5rem;
+}
+@utility type-display {
+  font-size: 2.6rem;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 500;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 3.5rem;
+  }
+}
+@utility type-title {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  text-wrap: balance;
+}
+@utility type-heading {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+@utility type-reading {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+/*
+ * Motion: 150ms for a colour or a press, 200ms for something that arrives. Only opacity and transform move,
+ * so the phone's graphics chip does the work and nothing stutters.
+ */
+@utility press {
+  transition: transform 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+@utility enter {
+  animation: enter 200ms ease-out;
+}
+@utility enter-up {
+  animation: enter-up 200ms ease-out;
+}
+/* The next card or step comes in from the right. */
+@utility enter-side {
+  animation: enter-side 200ms ease-out;
+}
+/* A pen stroke that draws itself once (give the path pathLength="1"). */
+@utility draw {
+  stroke-dasharray: 1;
+  animation: draw 250ms ease-out backwards;
+}
+@keyframes enter {
+  from { opacity: 0; }
+}
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes enter-side {
+  from { opacity: 0; transform: translateX(24px); }
+}
+@keyframes draw {
+  from { opacity: 0; stroke-dashoffset: 1; }
+}
+
+/*
  * Palette: black and white. Greys do the layering; the grey marker is the only "highlight".
  * Three signal colours, used only for results: good (Nailed it, test passed), okay (Shaky), bad (Forgot, failed, delete).
  */
@@ -69,7 +143,7 @@
   --ring: #525252;
   --radius: 0.75rem;
   --highlight: #d4d4d4;
-  --scrim: rgb(0 0 0 / 0.18);
+  --scrim: rgb(0 0 0 / 0.35);
   /* Accent for hand-drawn marks (underlines, circles, arrows). Settings will let the user pick it. */
   --mark: #0a0a0a;
   --good: #2f8a57;
@@ -97,7 +171,7 @@
   --input: #383838;
   --ring: #a3a3a3;
   --highlight: rgb(255 255 255 / 0.24);
-  --scrim: rgb(0 0 0 / 0.45);
+  --scrim: rgb(0 0 0 / 0.7);
   --mark: #ececea;
   --good: #4cc38a;
   --okay: #f0b44c;
@@ -111,6 +185,11 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    /* Scroll bars stay quiet: thin and grey, never a thick bar under a line of code. */
+    scrollbar-color: var(--border) transparent;
+  }
+  pre, .cm-scroller, textarea {
+    scrollbar-width: thin;
   }
   html.dark {
     color-scheme: dark;
@@ -127,6 +206,23 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* One focus ring for everything you can reach with the keyboard. Text fields show it with their pen line instead. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* The device asks for less motion: things just appear. Spinners still turn, so waiting never looks frozen. */
+  @media (prefers-reduced-motion: reduce) {
+    *:not(.animate-spin),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* Highlighter-pen effect for key words. */
@@ -135,12 +231,18 @@
   background-repeat: no-repeat;
   border-radius: 2px;
   padding: 0 0.12em;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Flashcard 3D flip */
 .flip-scene { perspective: 1400px; }
 .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+/* The pen goes over each key word, one after another. */
+.marker-draw { animation: marker 450ms ease-out backwards; }
+@keyframes marker {
+  from { background-size: 0% 100%; }
+}
 
 /* sugar-high code colours in greys; keywords bold so structure still pops */
 .code-block {
@@ -186,10 +288,10 @@
 .prose-note :is(code, pre) { font-family: var(--font-mono); }
 .prose-note > * + * { margin-top: 1rem; }
 .prose-note > :first-child { margin-top: 0; }
-.prose-note h1 { font-size: 1.5rem; font-weight: 700; margin-top: 2rem; letter-spacing: -0.01em; }
-.prose-note h2 { font-size: 1.375rem; font-weight: 600; margin-top: 2.75rem; letter-spacing: -0.015em; }
+.prose-note h1 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; letter-spacing: -0.01em; }
+.prose-note h2 { font-size: 1.375rem; font-weight: 500; margin-top: 2.75rem; letter-spacing: -0.015em; }
 .prose-note h2 + * { margin-top: 0.75rem; }
-.prose-note h3 { font-size: 1.05rem; font-weight: 700; margin-top: 1.5rem; }
+.prose-note h3 { font-size: 1.0625rem; font-weight: 600; margin-top: 1.5rem; }
 /* A pattern note's opening "What it is": a quiet label over one line in the body size. */
 .prose-note.note-lead > * + * { margin-top: 0.75rem; }
 .prose-note.note-lead h2,
@@ -246,10 +348,8 @@
 .prose-note ul[data-type="taskList"] > li > div { flex: 1; min-width: 0; }
 .prose-note ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted-foreground); }
 .prose-note li > ul, .prose-note li > ol { margin-top: 0.35rem; }
-.prose-note strong { font-weight: 700; }
-/* Pages: bold and headings one step lighter, so they stand out without shouting (Lexend's bold is heavy). */
-.prose-note.note-page :is(strong, h1, h3) { font-weight: 600; }
-.prose-note.note-page h2 { font-weight: 500; }
+/* Bold and headings one step lighter than usual, so they stand out without shouting (Lexend's bold is heavy). */
+.prose-note strong { font-weight: 600; }
 .prose-note a { text-decoration: underline; text-underline-offset: 3px; }
 .prose-note blockquote {
   border-left: 3px solid var(--foreground);

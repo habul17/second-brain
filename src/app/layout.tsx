@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next"
 import { Lexend } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import { Toaster } from "@/components/ui/sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import "./globals.css"
 
 // Lexend, loaded before the page shows (no jump from the phone's font to Lexend).
@@ -26,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <body className="min-h-svh">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider>{children}</TooltipProvider>
+          {children}
           <Toaster position="bottom-center" />
         </ThemeProvider>
       </body>
