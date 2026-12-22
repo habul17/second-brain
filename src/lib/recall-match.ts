@@ -11,13 +11,14 @@ export const PARTS: PartKey[] = ["pattern", "time", "space"]
 
 // Checked in this order, and each match is blanked out, so "n log n" is never also read as "log n".
 const BIG_O: [RegExp, string][] = [
+  [/\b(?:o (?:of )?)?(?:the )?max(?:imum)? (?:of )?(?:n (?:and |or )?m|m (?:and |or )?n)\b/g, "max"],
   [/\b(?:o (?:of )?)?n ?\*? ?log ?n\b|\blinearithmic\b/g, "nlogn"],
   [/\b(?:o (?:of )?)?log ?n\b|\blogarithmic\b/g, "logn"],
   [/\b(?:o (?:of )?)?n ?(?:\^ ?2|squared)|\bn ?\* ?n\b|\bn times n\b|\bquadratic\b/g, "n^2"],
   [/\b(?:o (?:of )?)?n ?(?:\^ ?3|cubed)|\bcubic\b/g, "n^3"],
   [/\b(?:o (?:of )?)?2 ?\^ ?n\b|\bexponential\b/g, "2^n"],
   [/\b(?:o (?:of )?)?(?:n ?\+ ?m|n plus m|m ?\+ ?n|m plus n)\b/g, "n+m"],
-  [/\b(?:o (?:of )?)?(?:n ?\* ?m|m ?\* ?n|n times m|m times n)\b/g, "nm"],
+  [/\b(?:o (?:of )?)?(?:n ?\* ?m|m ?\* ?n|n times m|m times n|n into m|m into n)\b/g, "nm"],
   [/\bo (?:of )?n\b|\blinear\b|\border n\b/g, "n"],
   [/\bo (?:of )?1\b|\bconstant\b/g, "1"],
 ]
@@ -27,6 +28,7 @@ function normalise(text: string) {
     .toLowerCase()
     .replace(/²/g, "^2")
     .replace(/³/g, "^3")
+    .replace(/×/g, "*")
     .replace(/\*\*/g, "")
     .replace(/[()[\],.;:!?`]/g, " ")
     .replace(/\bbig\s*-?\s*o\b/g, " o ")
@@ -72,7 +74,7 @@ export function bigO(value: string) {
 // Words people say for a pattern, beyond its name. A pattern whose name contains the first word gets all of them.
 const SAID_AS: [RegExp, string[]][] = [
   [/hash/, ["hash", "hashmap", "hash map", "hash set", "hashset", "hash table", "dictionary", "unordered map", "unordered set", "frequency map"]],
-  [/two pointer/, ["two pointer", "2 pointer", "pointers", "left and right"]],
+  [/two pointer|read and write|write pointer/, ["two pointer", "2 pointer", "pointers", "left and right"]],
   [/nested|brute|every pair/, ["nested loop", "two loops", "2 loops", "double loop", "every pair", "all pairs", "each pair", "nested for"]],
   [/sliding window/, ["sliding window", "window"]],
   [/binary search/, ["binary search", "halve", "halving"]],
@@ -87,7 +89,12 @@ const SAID_AS: [RegExp, string[]][] = [
   [/bit/, ["bit", "xor", "bitwise"]],
 ]
 
+/** "Counting groups + read and write pointers" is two names for one way: saying either one counts. */
 function saysPattern(segment: string, pattern: string) {
+  return pattern.split(/\s\+\s/).some((name) => saysName(segment, name))
+}
+
+function saysName(segment: string, pattern: string) {
   if (matchKeyPoints(segment, [pattern])[0]) return true
   const p = pattern.toLowerCase()
   const said = ` ${segment.toLowerCase().replace(/-/g, " ").replace(/\s+/g, " ")} `
@@ -110,14 +117,16 @@ function rows(transcript: string): Record<RowKey, string> {
   marks.forEach((m, i) => {
     out[m.row] += " " + text.slice(m.at, marks[i + 1]?.at ?? text.length)
   })
-  // Before the first word: if "better" came first, what came before it was the brute way.
-  if (marks[0].row === "better") out.brute += " " + text.slice(0, marks[0].at)
+  // Before the first word ("Nested loops is the brute force", or an answer that only names "better"): the brute way.
+  out.brute += " " + text.slice(0, marks[0].at)
   return out
 }
 
 /** For each way and part: was it said? */
 export function matchRecall(transcript: string, ways: Partial<Record<RowKey, Way | null>>) {
-  const said = rows(transcript)
+  // Only one way: everything said is about it, whatever it was called.
+  const whole = transcript.toLowerCase()
+  const said = ways.brute && ways.better ? rows(transcript) : { brute: whole, better: whole }
   const result: Record<RowKey, Record<PartKey, boolean>> = {
     brute: { pattern: false, time: false, space: false },
     better: { pattern: false, time: false, space: false },

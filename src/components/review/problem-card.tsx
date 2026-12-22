@@ -204,7 +204,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
             })}
           </div>
         ) : (
-          <MicButton voice={voice} info="Start each row with “brute” or “better”. Then say its pattern, time and space." className="mt-auto" />
+          <MicButton voice={voice} info={rows.length === 1 ? "Say the pattern, time and space." : "Start each row with “brute” or “better”. Then say its pattern, time and space."} className="mt-auto" />
         )}
       </Stage>
       <Dock>
