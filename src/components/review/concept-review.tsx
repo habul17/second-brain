@@ -24,8 +24,8 @@ interface Prompt {
 export function pickPrompt(item: ReviewItem): Prompt {
   const explain: Prompt | null = item.sayIt.trim()
     ? {
-        question: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : `Explain "${item.title}" like you would in an interview.`,
-        heading: item.kind === "pattern" ? `What is ${item.title}, and when do you reach for it?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : item.title,
+        question: item.kind === "pattern" ? `What is ${item.title}?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : `Explain "${item.title}" like you would in an interview.`,
+        heading: item.kind === "pattern" ? `What is ${item.title}?` : item.kind === "problem" ? `${item.title}: the brute force and the better way?` : item.title,
         answer: item.sayIt,
         checks: item.keyPoints.length ? item.keyPoints : boldWords(item.sayIt),
       }
