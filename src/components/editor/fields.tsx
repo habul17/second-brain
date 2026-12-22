@@ -4,19 +4,20 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNod
 import dynamic from "next/dynamic"
 import { Plus, X } from "lucide-react"
 import { cn } from "cn"
-import { GroupLabel, IconButton, QuietButton } from "@/components/kit"
+import { Info } from "@/components/info"
+import { IconButton, QuietButton } from "@/components/kit"
 import { Textarea } from "@/components/ui/textarea"
 import { RichEditor } from "./rich-editor"
 
 const CppEditor = dynamic(() => import("./cpp-editor"), { ssr: false })
 
 /** A part of the editor: a hairline, a small label, then the input. */
-export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+export function Field({ label, info, children, className }: { label: string; info?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("grid gap-3 border-t pt-5", className)}>
-      <div className="grid gap-1">
+      <div className="flex items-center">
         <h3>{label}</h3>
-        {hint && <GroupLabel>{hint}</GroupLabel>}
+        {info && <Info about={label}>{info}</Info>}
       </div>
       {children}
     </section>

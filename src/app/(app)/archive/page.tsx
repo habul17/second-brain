@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { WithInfo } from "@/components/info"
 import { PageTitle } from "@/components/kit"
 import { BringBackButton } from "@/components/note/archive"
 import { listArchived } from "@/server/notes"
@@ -22,10 +23,18 @@ export default async function ArchivePage() {
   return (
     <div className="mx-auto grid w-full max-w-read grid-cols-[minmax(0,1fr)] gap-9">
       <div className="grid gap-3">
-        <PageTitle>Archive</PageTitle>
-        <p className="text-muted-foreground">
-          {notes.length ? `${plural(notes.length, "note")}. They stay out of your lists and reviews. Bringing one back starts its reviews fresh.` : "Nothing archived. Archive a note from its page or from the ⋯ menu in a list."}
-        </p>
+        <WithInfo
+          about="Archive"
+          info={
+            <>
+              <p>To archive a note, tap ⋯ on it. It stays out of your lists and reviews.</p>
+              <p>Bringing it back starts its reviews fresh.</p>
+            </>
+          }
+        >
+          <PageTitle>Archive</PageTitle>
+        </WithInfo>
+        <p className="text-muted-foreground">{notes.length ? plural(notes.length, "note") : "Nothing archived."}</p>
       </div>
 
       {notes.length > 0 && (

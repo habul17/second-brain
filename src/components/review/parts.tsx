@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
+import { Info } from "@/components/info"
 import { IconButton, PageTitle } from "@/components/kit"
 import { Circle } from "@/components/scribbles"
 import type { useSpeechRecognition } from "@/lib/speech-recognition"
@@ -118,8 +119,8 @@ export function RatingButtons({
   )
 }
 
-/** The big mic in a pen circle, with what a tap does under it. It steps back to a grey pen once you've spoken. */
-export function MicButton({ voice, className }: { voice: Voice; className?: string }) {
+/** The big mic in a pen circle, with what a tap does under it (`info`: what to say, behind an "i"). It steps back to a grey pen once you've spoken. */
+export function MicButton({ voice, info, className }: { voice: Voice; info?: string; className?: string }) {
   if (!voice.supported) return null
   const spoken = !voice.listening && voice.transcript.length > 0
   return (
@@ -134,9 +135,12 @@ export function MicButton({ voice, className }: { voice: Voice; className?: stri
         {voice.listening && <span className="absolute inset-3 animate-ping rounded-full bg-foreground/10" />}
         {voice.listening ? <Square className="size-6" /> : <Mic className="size-8" strokeWidth={1.6} />}
       </button>
-      <span aria-live="polite" className="text-sm text-muted-foreground">
-        {voice.listening ? "Listening… tap to stop" : spoken ? "Tap to say more" : "Answer out loud"}
-      </span>
+      <div className="flex items-center">
+        <span aria-live="polite" className="text-sm text-muted-foreground">
+          {voice.listening ? "Listening… tap to stop" : spoken ? "Tap to say more" : "Answer out loud"}
+        </span>
+        {info && <Info about="what to say">{info}</Info>}
+      </div>
       {voice.error && (
         <p className="flex items-center gap-2 text-sm">
           <MicOff className="size-4" /> {voice.error}

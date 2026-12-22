@@ -9,6 +9,7 @@ import { CardForm } from "@/components/pages/cards-view"
 import { askToInstall, takeAddToHome } from "@/components/pwa"
 import { MathText } from "@/components/formula"
 import { useUserId } from "@/components/user-id"
+import { WithInfo } from "@/components/info"
 import { DoneTitle, InkLine, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { celebrate } from "@/lib/celebrate"
 import type { DueCard } from "@/server/cards"
@@ -162,15 +163,17 @@ export function CardReview({
     return (
       <OneThing>
         <DoneTitle>{total ? "Done!" : "All done!"}</DoneTitle>
-        <p className="text-muted-foreground">
-          {total
-            ? `${total} ${total === 1 ? "card" : "cards"} in ${took} min.${forgot ? ` ${forgot === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.` : ""}`
-            : emptyNote
-              ? emptyNote
-              : tomorrow > 0
-              ? "Next review: tomorrow."
-              : "New cards come back the day after you make them."}
-        </p>
+        {!total && !emptyNote && tomorrow === 0 ? (
+          <WithInfo about="reviews" info="New cards come back the day after you make them.">
+            <p className="text-muted-foreground">Nothing to review today.</p>
+          </WithInfo>
+        ) : (
+          <p className="text-muted-foreground">
+            {total
+              ? `${total} ${total === 1 ? "card" : "cards"} in ${took} min.${forgot ? ` ${forgot === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.` : ""}`
+              : (emptyNote ?? "Next review: tomorrow.")}
+          </p>
+        )}
         {line && <p className="text-muted-foreground">{line}</p>}
         <div className="mt-10 grid gap-2">
           <PenButton main wide href="/">

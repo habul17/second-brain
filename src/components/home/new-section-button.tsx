@@ -11,7 +11,7 @@ export function NewSectionButton() {
   return (
     <NameDialog
       title="New section"
-      description="A big area you learn about, like System Design or Java."
+      info="A big area you learn about, like System Design or Java."
       placeholder="System Design"
       submitLabel="Create section"
       onSubmit={async (name) => {

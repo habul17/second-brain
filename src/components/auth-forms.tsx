@@ -272,7 +272,7 @@ export function ResetPasswordForm() {
 
   if (!token || params.get("error")) {
     return (
-      <Screen title="This link has expired" subtitle="Reset links work for 1 hour. Ask for a new one.">
+      <Screen title="This link has expired">
         <PenButton main wide href="/forgot-password">
           Get a new link <ArrowRight className="size-4" />
         </PenButton>

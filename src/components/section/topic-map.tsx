@@ -157,7 +157,6 @@ export function TopicMap({ sectionId, sectionName, topics }: { sectionId: string
           </Link>
         ))}
       </div>
-      <p className="hidden text-center text-sm text-muted-foreground sm:block">Drag to move. Click a topic to open it.</p>
 
       <ul className="grid divide-y border-y sm:hidden">
         {topics.map((t) => (

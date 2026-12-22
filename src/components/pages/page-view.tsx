@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Pencil, X } from "lucide-react"
 import { toast } from "sonner"
 import { createPageAction, savePageAction } from "@/actions/pages"
+import { Info } from "@/components/info"
 import { ErrorText, FocusScreen, IconButton, PageTitle, QuietButton, Spinner, TitleInput } from "@/components/kit"
 import { Markdown } from "@/components/markdown"
 import { PageMenu } from "@/components/pages/page-menu"
@@ -208,9 +209,15 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
           </IconButton>
           <ErrorText className="min-w-0 flex-1 truncate text-center">{error}</ErrorText>
           {editing ? (
-            <QuietButton strong onClick={done}>
-              Done
-            </QuietButton>
+            <div className="flex items-center gap-2">
+              <Info about="writing" className="my-0">
+                <p>Type / for a heading, list or table.</p>
+                <p>Type [[ to link a page.</p>
+              </Info>
+              <QuietButton strong onClick={done}>
+                Done
+              </QuietButton>
+            </div>
           ) : (
             <IconButton label="Edit" edge="end" onClick={edit} onPointerEnter={() => void loadEditor().catch(() => {})} onPointerDown={() => void loadEditor().catch(() => {})} aria-busy={opening}>
               {opening ? <Spinner className="size-5" /> : <Pencil />}
@@ -232,7 +239,7 @@ export function PageView({ page, folderId, linkMap, titles = [], cards = 0, fold
             bare
             value={body}
             onChange={(md) => change({ body: md })}
-            placeholder="Start writing… Type [[ to link a page."
+            placeholder="Start writing…"
             aria-label="Page"
             pageTitles={titles}
             className="page-writer min-h-[50svh]"

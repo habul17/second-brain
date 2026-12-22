@@ -13,7 +13,8 @@ One look for every screen, in the owner's app and in everyone else's. Built for 
 2. Space keeps things apart, not boxes. Rows get a thin line between them.
 3. No filled buttons or blur, and no shadow on a page. Menus and short messages are the only filled boxes, because they float over words.
 4. Every icon you can tap has a spoken name (`label`).
-5. If a part is missing, add it to the kit. Don't draw it inside a page.
+5. The app never explains itself on the page. How something works goes behind the "i" in a circle (`Info`): tap it, or rest the mouse on it.
+6. If a part is missing, add it to the kit. Don't draw it inside a page.
 
 ## Which part to use
 
@@ -31,6 +32,7 @@ One look for every screen, in the owner's app and in everyone else's. Built for 
 | A list or settings | `Rows` with `Row` (`framed` when no heading is above) |
 | A choice in a pop-up | `PickSheet` with `PickRow` or `MenuRow` |
 | Switching between parts | `Tabs` |
+| Explaining something | `WithInfo` around a heading, or `Info` alone (`components/info.tsx`) |
 | A text box | `Field`, or `PenInput` with no name above it |
 | The title while writing | `TitleInput` |
 | Reading, writing, cards, import | `FocusScreen` |
@@ -39,6 +41,13 @@ One look for every screen, in the owner's app and in everyone else's. Built for 
 | How far along | `InkLine` |
 
 All of these take `href` when they go to a page, so links and buttons look the same.
+
+## What goes behind the "i"
+
+- Behind it: what something is, how it works, tips and shortcuts. Three short lines at most.
+- Never behind it: errors, what a delete will remove, a password's rules, and facts ("Next review: tomorrow"). People need those before they tap.
+- A text box's grey words are an example or a name, not a lesson.
+- Leave the "i" out when the screen is clear without it.
 
 ## Text
 

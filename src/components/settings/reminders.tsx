@@ -3,7 +3,8 @@
 import { useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import { disableRemindersAction, enableRemindersAction, sendTestPushAction, setReminderTimeAction } from "@/actions/settings"
-import { Row, Spinner } from "@/components/kit"
+import { Info } from "@/components/info"
+import { Row, Spinner, Value } from "@/components/kit"
 import { Switch } from "@/components/ui/switch"
 
 type Support = "yes" | "ios-install" | "no" | "unknown"
@@ -68,15 +69,23 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
   }
 
   if (support === "ios-install") {
-    return <Row label="Reminder" sub="On iPhone, first tap Share › Add to Home Screen. Open the app from there and turn this on." />
+    return (
+      <Row label="Reminder" info={<Info about="reminders on iPhone">Tap Share, then Add to Home Screen. Open the app from there and turn this on.</Info>}>
+        <Value>Add to Home Screen first</Value>
+      </Row>
+    )
   }
   if (support === "no") {
-    return <Row label="Reminder" sub="This browser can't show reminders. Try Chrome, Edge or Safari." />
+    return (
+      <Row label="Reminder" info={<Info about="reminders">Reminders work in Chrome, Edge and Safari.</Info>}>
+        <Value>Not in this browser</Value>
+      </Row>
+    )
   }
 
   return (
     <>
-      <Row label="Reminder" sub={!enabled && `Only on days you have ${cards ? "cards" : "notes"} due.`}>
+      <Row label="Reminder" info={<Info about="the reminder">It comes once a day, only when you have {cards ? "cards" : "notes"} due.</Info>}>
         {enabled && (
           <input
             type="time"

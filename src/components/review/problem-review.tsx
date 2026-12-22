@@ -271,8 +271,8 @@ export function ProblemReview({
               )}
             </p>
           )}
-          <Heading sub="Clarify, brute force, the better idea, then time and space.">Say your approach out loud</Heading>
-          <MicButton voice={voice} />
+          <Heading>Say your approach out loud</Heading>
+          <MicButton voice={voice} info="Clarify, brute force, the better idea, then time and space." />
         </>
       )
     ) : (

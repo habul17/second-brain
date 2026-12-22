@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { ChevronLeft, Plus } from "lucide-react"
 import { z } from "zod"
 import { cn } from "cn"
+import { Info } from "@/components/info"
 import { PageTitle, QuietButton } from "@/components/kit"
 import { NoteRowMenu } from "@/components/note/archive"
 import { NewTopicButton, SectionMenu } from "@/components/section-actions"
@@ -49,6 +50,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
       <Head
         back={{ href: "/library", label: "Library" }}
         title={section.name}
+        info={topics.length > 0 && "Drag a topic to move it. Click it to open it."}
         // On a phone the count shows only when it says something new: reviews are paused.
         sub={<p className={cn("text-muted-foreground", !section.paused && "max-sm:hidden")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>}
       >
@@ -57,10 +59,8 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
       </Head>
 
       {topics.length === 0 ? (
-        <div className="grid justify-items-start gap-4">
-          <p className="max-w-sm leading-relaxed text-muted-foreground">
-            Start with a topic, like React or Two pointers. Then add notes inside it, by hand or from Claude.
-          </p>
+        // What a topic is: behind the "i" in the pop-up this opens.
+        <div className="justify-self-start">
           <NewTopicButton sectionId={section.id} main />
         </div>
       ) : (
@@ -78,14 +78,22 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
 }
 
 /** The top of a section or topic: the way back, its name, and what you can do here. */
-function Head({ back, title, sub, children }: { back: { href: string; label: string }; title: string; sub: React.ReactNode; children: React.ReactNode }) {
+function Head({ back, title, info, sub, children }: { back: { href: string; label: string }; title: string; info?: React.ReactNode; sub: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="grid gap-1">
       <QuietButton href={back.href}>
         <ChevronLeft className="size-4" /> {back.label}
       </QuietButton>
       <div className="flex items-center justify-between gap-4">
-        <PageTitle className="min-w-0 truncate">{title}</PageTitle>
+        <div className="flex min-w-0 items-center">
+          <PageTitle className="min-w-0 truncate">{title}</PageTitle>
+          {/* The map is for laptops; on a phone it's a plain list, which explains itself. */}
+          {info && (
+            <Info about="this map" className="max-sm:hidden">
+              {info}
+            </Info>
+          )}
+        </div>
         <div className="flex shrink-0 items-center gap-4">{children}</div>
       </div>
       {sub}

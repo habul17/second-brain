@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { toast } from "sonner"
 import { submitReviewAction } from "@/actions/review"
+import { WithInfo } from "@/components/info"
 import { DoneTitle, InkLine, OneThing, PenButton, QuietButton } from "@/components/kit"
 import { celebrate } from "@/lib/celebrate"
 import type { ReviewMode } from "@/db/schema"
@@ -95,7 +96,13 @@ export function ReviewSession({
     return (
       <OneThing>
         <DoneTitle>All done!</DoneTitle>
-        <p className="text-muted-foreground">{tomorrow > 0 ? "Next review: tomorrow." : "New notes come back the day after you save them."}</p>
+        {tomorrow > 0 ? (
+          <p className="text-muted-foreground">Next review: tomorrow.</p>
+        ) : (
+          <WithInfo about="reviews" info="New notes come back the day after you save them.">
+            <p className="text-muted-foreground">Nothing to review today.</p>
+          </WithInfo>
+        )}
         <PenButton main wide href="/" className="mt-10">
           Back to Home
         </PenButton>

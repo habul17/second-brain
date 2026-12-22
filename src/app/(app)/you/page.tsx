@@ -1,5 +1,6 @@
 import { Import, Settings } from "lucide-react"
 import { cn } from "cn"
+import { WithInfo } from "@/components/info"
 import { Chevron, PageTitle, PenButton, Row, Rows } from "@/components/kit"
 import { cardStats } from "@/server/cards"
 import { isOwner } from "@/server/owner"
@@ -68,7 +69,11 @@ export default async function YouPage() {
               <b className="type-title block">{plural(stats.streak, "day")}</b>
               <span className="text-muted-foreground">in a row</span>
               {/* Savers: one for every 15 days in a row; a missed day uses one on its own. */}
-              {"savers" in stats && stats.savers > 0 && <span className="block text-sm text-muted-foreground">{plural(stats.savers, "saver")}</span>}
+              {"savers" in stats && stats.savers > 0 && (
+                <WithInfo about="savers" info="You get one for every 15 days in a row. If you miss a day, it keeps your days going." className="mt-1">
+                  <span className="text-sm text-muted-foreground">{plural(stats.savers, "saver")}</span>
+                </WithInfo>
+              )}
             </div>
           )}
           {remembered !== null && (

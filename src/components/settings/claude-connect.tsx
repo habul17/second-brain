@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation"
 import { createApiKeyAction, revokeApiKeyAction } from "@/actions/settings"
 import { CopyButton } from "@/components/copy-button"
 import { ConfirmDelete } from "@/components/section-actions"
+import { Info, WithInfo } from "@/components/info"
 import { Chevron, GroupLabel, PenButton, QuietButton, Row, Rows, Value } from "@/components/kit"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 interface Key {
   id: string
@@ -16,11 +17,14 @@ interface Key {
   lastUsedAt: string | null
 }
 
-function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+function Step({ n, title, info, children }: { n: number; title: string; info?: string; children?: React.ReactNode }) {
   return (
     <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3.5 gap-y-2.5">
       <span className="grid size-6 place-items-center rounded-full border text-xs text-muted-foreground">{n}</span>
-      <span className="self-center font-medium">{title}</span>
+      <span className="flex items-center self-center font-medium">
+        {title}
+        {info && <Info about="this step">{info}</Info>}
+      </span>
       {children && <div className="col-start-2 grid min-w-0 justify-items-start gap-2.5">{children}</div>}
     </li>
   )
@@ -44,10 +48,19 @@ export function ConnectClaudeRow({ keys, mcpUrl, startOpen, pages = false }: { k
         }}
       >
         {/* The box stays still; only what's inside it scrolls. */}
-        <DialogContent className="flex max-h-[calc(100svh-2rem)] max-w-lg flex-col">
+        <DialogContent
+          aria-describedby={undefined}
+          // The box itself takes the focus, not the "i" (the first thing in it).
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement).focus()
+          }}
+          className="flex max-h-[calc(100svh-2rem)] max-w-lg flex-col"
+        >
           <DialogHeader className="pr-10">
-            <DialogTitle>Connect Claude</DialogTitle>
-            <DialogDescription>{pages ? "Claude saves pages into your Library while you learn." : "Claude saves notes straight into your brain while you learn."} Set it up once, in Claude Code.</DialogDescription>
+            <WithInfo about="Connect Claude" info={`Claude saves ${pages ? "pages" : "notes"} here while you learn. You set it up once, in Claude Code.`}>
+              <DialogTitle>Connect Claude</DialogTitle>
+            </WithInfo>
           </DialogHeader>
           <div className="-mx-2 min-h-0 overflow-y-auto px-2 pb-1">
             <ClaudeConnect keys={keys} mcpUrl={mcpUrl} pages={pages} />
@@ -83,7 +96,7 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
         <Step n={1} title="Make a key">
           {newKey ? (
             <>
-              <span className="text-sm text-muted-foreground">Your new key. It is shown only once.</span>
+              <span className="text-sm text-muted-foreground">You see this key only once.</span>
               <code className="w-full rounded-lg border bg-card px-3 py-2.5 font-mono text-xs break-all">{newKey}</code>
               <CopyButton text={newKey} label="Copy key" />
             </>
@@ -97,12 +110,11 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
           <pre className="w-full overflow-x-auto rounded-lg border bg-card px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">{command}</pre>
           <CopyButton text={command} label="Copy command" main={!!newKey} />
         </Step>
-        <Step n={3} title="Learn with Claude as usual">
-          <p className="leading-relaxed text-muted-foreground">
-            When you fully understand something, say <span className="text-foreground">&quot;save this to my second brain&quot;</span>.{" "}
-            {pages ? "Claude writes a page and puts it in the right folder." : "Claude writes every step and puts the note in the right section."}
-          </p>
-        </Step>
+        <Step
+          n={3}
+          title="Say “save this to my second brain”"
+          info={`Say it to Claude once you fully understand something. Claude ${pages ? "writes a page and puts it in the right folder" : "writes every step and puts the note in the right section"}.`}
+        />
       </ol>
 
       {keys.length > 0 && (

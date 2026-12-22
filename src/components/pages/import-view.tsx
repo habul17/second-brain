@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { X } from "lucide-react"
 import { finishImportAction, importPagesAction, startImportAction } from "@/actions/import"
 import { setOpen } from "@/components/pages/library-tree"
+import { WithInfo } from "@/components/info"
 import { FocusScreen, IconButton, InkLine, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import type { ImportItem } from "@/lib/import/notes"
 
@@ -48,7 +49,6 @@ export function ImportView() {
   const [state, setState] = useState<Step>({ step: "pick" })
   const [info, setInfo] = useState<Info | null>(null)
   const [progress, setProgress] = useState(0)
-  const [help, setHelp] = useState(false)
 
   // Leaving stops after the batch on its way; everything brought in so far stays.
   useEffect(() => {
@@ -118,8 +118,19 @@ export function ImportView() {
       <div className="grid gap-8" aria-live="polite">
         {state.step === "pick" && (
           <>
-            <PageTitle>Import</PageTitle>
-            <p className={state.error ? "-mt-4" : "-mt-4 text-muted-foreground"}>{state.error ?? "From Notion or Obsidian: a .zip, or .md files."}</p>
+            <WithInfo
+              about="Import"
+              info={
+                <>
+                  <p>Bring in a .zip from Notion or Obsidian, or .md files.</p>
+                  <p>Notion: ••• on a page → Export → Markdown & CSV. Turn on sub-pages.</p>
+                  <p>Obsidian: zip your vault folder. On iPhone: hold it in Files → Compress.</p>
+                </>
+              }
+            >
+              <PageTitle>Import</PageTitle>
+            </WithInfo>
+            {state.error && <p className="-mt-4">{state.error}</p>}
             <input
               ref={input}
               type="file"
@@ -135,17 +146,6 @@ export function ImportView() {
             <PenButton main className="w-fit" onClick={() => input.current?.click()}>
               Pick a file
             </PenButton>
-            <div className="-mt-4 grid gap-3">
-              <QuietButton aria-expanded={help} onClick={() => setHelp(!help)}>
-                How do I get the .zip?
-              </QuietButton>
-              {help && (
-                <ul className="grid gap-3 text-muted-foreground">
-                  <li>Notion: ••• on a page → Export → Markdown & CSV. Turn on sub-pages.</li>
-                  <li>Obsidian: zip your vault folder. On iPhone: hold it in Files → Compress.</li>
-                </ul>
-              )}
-            </div>
           </>
         )}
 

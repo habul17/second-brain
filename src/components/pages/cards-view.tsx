@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { Check, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { addCardAction, deleteCardAction, makeCardsAction, restoreCardAction, unmakeCardsAction, updateCardAction } from "@/actions/cards"
+import { WithInfo } from "@/components/info"
 import { ErrorText, FocusScreen, IconButton, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { PenLine } from "@/components/scribbles"
 import { cn } from "cn"
@@ -242,7 +243,13 @@ export function CardsView({
       }
     >
       <div className="grid gap-2">
-        <PageTitle>{picking ? "Pick your cards" : "Cards"}</PageTitle>
+        {picking ? (
+          <PageTitle>Pick your cards</PageTitle>
+        ) : (
+          <WithInfo about="cards" info="Write a line like “Word: meaning” on the page, and it can become a card.">
+            <PageTitle>Cards</PageTitle>
+          </WithInfo>
+        )}
         <p className="truncate text-muted-foreground">{page.title}</p>
       </div>
 
@@ -296,7 +303,6 @@ export function CardsView({
 
           {adding ? (
             <div className="grid gap-6">
-              {cards.length === 0 && found.length === 0 && <p className="text-muted-foreground">Tip: lines like &ldquo;Word: meaning&rdquo; on the page can become cards.</p>}
               <CardForm
                 submitLabel="Add card"
                 autoFocus

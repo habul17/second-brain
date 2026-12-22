@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { BrainMap, ComingUp } from "@/components/home/maps"
 import { NewSectionButton } from "@/components/home/new-section-button"
 import { MockSheet, WeakSheet } from "@/components/home/practice-sheets"
+import { WithInfo } from "@/components/info"
 import { Chevron, PageTitle, Row, Rows, SectionHeading } from "@/components/kit"
 import { LibraryTree } from "@/components/pages/library-tree"
 import { Circle } from "@/components/scribbles"
@@ -42,7 +43,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
 
       {weak.length > 0 && (
         <section aria-labelledby="weak">
-          <SectionHeading id="weak">Weak spots</SectionHeading>
+          <WithInfo about="weak spots" info="Bigger words slip more. A circle means you forgot it twice or more.">
+            <SectionHeading id="weak">Weak spots</SectionHeading>
+          </WithInfo>
           <ul className="mt-8 flex flex-wrap items-baseline gap-x-10 gap-y-5">
             {weak.slice(0, 6).map((n, i) => (
               <li key={n.id}>
@@ -57,8 +60,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-sm text-muted-foreground">Bigger slips more. Circled: forgot twice or more.</p>
-          <div className="mt-6">
+          <div className="mt-8">
             <WeakSheet notes={weak} startOpen={params.open === "weak"} />
           </div>
         </section>
@@ -66,7 +68,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
 
       {totalNotes > 0 && (
         <section aria-labelledby="coming">
-          <SectionHeading id="coming">Coming up</SectionHeading>
+          <WithInfo about="what's coming up" info="Your reviews for the next 7 days. A bigger dot means more reviews.">
+            <SectionHeading id="coming">Coming up</SectionHeading>
+          </WithInfo>
           <ComingUp days={week} />
         </section>
       )}

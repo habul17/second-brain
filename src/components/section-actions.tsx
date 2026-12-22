@@ -177,7 +177,7 @@ export function NewTopicButton({ sectionId, main }: { sectionId: string; main?: 
   return (
     <NameDialog
       title="New topic"
-      description="A topic groups related notes, like React or Two pointers. It can hold subtopics too."
+      info="A topic groups related notes, like React or Two pointers. It can hold subtopics too."
       placeholder="React"
       submitLabel="Create topic"
       onSubmit={async (name) => {

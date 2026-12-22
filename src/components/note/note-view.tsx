@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { Markdown, speakable } from "@/components/markdown"
 import { archiveWithUndo } from "@/components/note/archive"
+import { WithInfo } from "@/components/info"
 import { Chevron, FocusScreen, GroupLabel, IconButton, PageTitle, QuietButton, Row, Rows, SectionHeading } from "@/components/kit"
 import { PenBox } from "@/components/scribbles"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -100,7 +101,11 @@ export function NoteView({ full }: { full: FullNote }) {
     >
       <div className="grid min-w-0 gap-5">
         <PageTitle>{note.title}</PageTitle>
-        {note.archivedAt && <p className="-mt-3 text-sm text-muted-foreground">Archived · not in reviews.</p>}
+        {note.archivedAt && (
+          <WithInfo about="archived notes" info="It stays out of your lists and reviews. To bring it back, tap ⋯." className="-mt-3">
+            <p className="text-sm text-muted-foreground">Archived</p>
+          </WithInfo>
+        )}
         <Lines text={gistOf(note)} />
         {ways && <Ways recall={ways} />}
         {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}

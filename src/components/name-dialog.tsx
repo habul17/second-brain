@@ -1,12 +1,12 @@
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
+import { Info } from "@/components/info"
 import { ErrorText, PenButton, PenInput, QuietButton } from "@/components/kit"
 import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -15,7 +15,8 @@ import {
 
 interface Props {
   title: string
-  description?: string
+  /** What this is, behind an "i" next to the title. */
+  info?: string
   initial?: string
   placeholder?: string
   submitLabel: string
@@ -28,7 +29,7 @@ interface Props {
 }
 
 /** A small dialog that asks for one name: new section, rename topic, and so on. */
-export function NameDialog({ title, description, initial = "", placeholder, submitLabel, onSubmit, trigger, ...control }: Props) {
+export function NameDialog({ title, info, initial = "", placeholder, submitLabel, onSubmit, trigger, ...control }: Props) {
   const [ownOpen, setOwnOpen] = useState(false)
   const open = control.open ?? ownOpen
   const [value, setValue] = useState(initial)
@@ -64,11 +65,13 @@ export function NameDialog({ title, description, initial = "", placeholder, subm
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} aria-describedby={undefined}>
         <form onSubmit={submit} className="relative grid gap-6">
           <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            {description && <DialogDescription>{description}</DialogDescription>}
+            <div className="flex items-center">
+              <DialogTitle>{title}</DialogTitle>
+              {info && <Info about={title}>{info}</Info>}
+            </div>
           </DialogHeader>
           <div className="grid gap-2">
             <PenInput autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} aria-label={title} />

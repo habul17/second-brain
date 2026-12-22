@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { cn } from "cn"
 import { deleteNoteAction, moveNoteAction, saveNoteAction } from "@/actions/library"
 import { ConfirmDelete } from "@/components/section-actions"
+import { Info } from "@/components/info"
 import { ErrorText, FocusScreen, IconButton, QuietButton, Spinner, Tabs, TitleInput } from "@/components/kit"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { backfill } from "@/lib/embedder"
@@ -16,6 +17,12 @@ import { AddButton, CodeInput, CppInput, Field, ListInput, QAList } from "./fiel
 import { RichEditor } from "./rich-editor"
 
 type Tab = "understand" | "animate" | "code" | "say" | "test"
+
+// Behind the "i" next to the kind of note.
+const HELP: Partial<Record<string, string>> = {
+  understand: "Type / for a heading, list, code or diagram.",
+  say: "Bold (Ctrl B) the words interviewers listen for.",
+}
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "understand", label: "Understand" },
@@ -346,18 +353,27 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
       <ErrorText>{error}</ErrorText>
 
       <TitleInput id="note-title" value={input.title} onChange={(title) => set("title", title)} maxLength={160} autoFocus={!noteId} />
-      <Select value={input.kind} onValueChange={(v) => set("kind", v as NoteInput["kind"])}>
-        <SelectTrigger aria-label="Kind of note" className="-mt-4">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {KINDS.map((k) => (
-            <SelectItem key={k.key} value={k.key}>
-              {k.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="-mt-4 flex items-center gap-2">
+        <Select value={input.kind} onValueChange={(v) => set("kind", v as NoteInput["kind"])}>
+          <SelectTrigger aria-label="Kind of note">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {KINDS.map((k) => (
+              <SelectItem key={k.key} value={k.key}>
+                {k.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {HELP[tab] && (
+          <Info about="this part" className="my-0">
+            {tab === "understand" && isProblem && <p>In review you only see the problem.</p>}
+            {tab === "say" && isProblem && <p>Clarify, brute force, optimal, complexity, edge cases.</p>}
+            <p>{HELP[tab]}</p>
+          </Info>
+        )}
+      </div>
 
       <Tabs label="Parts of the note" options={TABS} value={tab} onChange={setTab} />
 
@@ -379,7 +395,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
               bare
               value={input.statement}
               onChange={(v) => set("statement", v)}
-              placeholder="The problem: the question, examples and constraints. In review you only see this."
+              placeholder="The problem"
               aria-label="Problem statement"
             />
           )}
@@ -387,7 +403,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
             bare
             value={input.understand}
             onChange={(v) => set("understand", v)}
-            placeholder={isProblem ? "How to think about it. Type / for a heading, list, code or diagram" : "Type / for a heading, list, code or diagram"}
+            placeholder={isProblem ? "How to think about it" : "Explain it simply"}
             aria-label="Explanation"
             className={cn(isProblem && "border-t pt-5")}
           />
@@ -417,8 +433,8 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
             </Field>
           )}
           {input.kind === "pattern" && (
-            <Field label="Signals">
-              <ListInput value={input.signals} onChange={(v) => set("signals", v)} placeholder='Words in a problem that point here, e.g. "longest substring"' addLabel="Add signal" />
+            <Field label="Signals" info="Words in a problem that tell you to use this pattern.">
+              <ListInput value={input.signals} onChange={(v) => set("signals", v)} placeholder='e.g. "longest substring"' addLabel="Add signal" />
             </Field>
           )}
         </div>
@@ -499,11 +515,7 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
             bare
             value={input.sayIt}
             onChange={(v) => set("sayIt", v)}
-            placeholder={
-              isProblem
-                ? "What you say out loud: clarify, brute force, optimal, complexity, edge cases. Bold (Ctrl B) the words interviewers listen for."
-                : "What you say out loud in the interview. Bold (Ctrl B) the words interviewers listen for."
-            }
+            placeholder="What you say out loud"
             aria-label="Interview answer"
           />
           <Field label="Key points">
@@ -600,7 +612,7 @@ function PatternPicker({ value, options, onChange }: { value: string[]; options:
 function RunSetup({ input, set }: { input: NoteInput; set: <K extends keyof NoteInput>(key: K, value: NoteInput[K]) => void }) {
   const sub = "text-sm text-muted-foreground"
   return (
-    <Field label="Practice setup" hint="Lets review run your C++ against tests. Claude fills this in; you rarely need to touch it.">
+    <Field label="Practice setup" info="This lets review run your C++ against tests. Claude fills it in; you rarely need to touch it.">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <div className="grid gap-2">
           <span className={sub}>Starter code</span>

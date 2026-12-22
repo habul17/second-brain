@@ -13,9 +13,6 @@ import type { ReviewItem } from "@/server/review"
 import { Dock, MicButton, RatingButtons, Stage } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
-// Shown on the first 3 problem cards only, then you know.
-const HINT_KEY = "sb:row-hint"
-
 // Patterns to pick from when Stuck?, besides the user's own pattern notes.
 const COMMON = ["Nested loops", "Hashing", "Two Pointers", "Sliding Window", "Binary Search", "Sorting", "Prefix Sum", "Stack"]
 
@@ -55,18 +52,11 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
   // Wrong Stuck? picks, per row: "brute:Hashing".
   const [wrong, setWrong] = useState<string[]>([])
   const [more, setMore] = useState(false)
-  const [hint, setHint] = useState(false)
   const [rating, setRating] = useState<1 | 2 | 3 | null>(null)
   const started = useRef(0)
 
   useEffect(() => {
     started.current = Date.now()
-    const seen = Number(localStorage.getItem(HINT_KEY) ?? 0)
-    if (seen < 3) {
-      localStorage.setItem(HINT_KEY, String(seen + 1))
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device after mount
-      setHint(true)
-    }
   }, [])
 
   const heard = useMemo(() => matchRecall(voice.transcript, ways), [voice.transcript, ways])
@@ -195,7 +185,6 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
       <Stage fill>
         {summary}
         {table}
-        {hint && !touched && !stuck && <p className="text-sm text-muted-foreground">Start each row with “brute” or “better”.</p>}
         {choosing ? (
           <div className="mt-auto grid gap-2">
             <p className="text-sm text-muted-foreground">{choosing === "brute" ? "Brute" : "Better"} pattern?</p>
@@ -209,7 +198,7 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
             })}
           </div>
         ) : (
-          <MicButton voice={voice} className="mt-auto" />
+          <MicButton voice={voice} info="Start each row with “brute” or “better”. Then say its pattern, time and space." className="mt-auto" />
         )}
       </Stage>
       <Dock>

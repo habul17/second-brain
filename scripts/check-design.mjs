@@ -12,6 +12,7 @@ const RULES = [
   { find: /from "motion/, say: "Animation library. Use the enter, enter-up, enter-side or press classes." },
   { find: /\bshadow-(sm|md|lg|xl)\b/, say: "Shadow on a hand-made box. Pop-ups and menus get their look from components/pen.ts." },
   { find: /text-muted-foreground(?! transition-colors hover:text-foreground aria).*[^-]hover:text-foreground/, say: "Hand-made quiet link. Use QuietButton or TextLink.", except: ["components/tab-bar.tsx", "components/kit.tsx", "components/tree/topic-tree.tsx", "components/editor/note-editor.tsx", "components/review/card-review.tsx"] },
+  { find: /<DialogDescription>|\bhint="[^"]{20}|<p className="[^"]*text-muted-foreground[^"]*">(Tip|Tap|Click|Drag|You can|This lets)\b/, say: "An explanation on the page. Put it behind the i: Info or WithInfo.", except: ["components/review/card-review.tsx"] },
   { find: /<h1\b/, say: "Hand-made page title. Use PageTitle.", except: ["components/kit.tsx", "components/auth-forms.tsx"] },
   { find: /<Loader2\b/, say: "Hand-made spinner. Use Spinner, or busy on a PenButton.", except: ["components/kit.tsx"] },
   { find: /components\/ui\/(button|input|card|badge|separator|checkbox|progress|tabs|tooltip|label)"/, say: "A second set of buttons and boxes. Use components/kit." },

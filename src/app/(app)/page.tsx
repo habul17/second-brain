@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
+import { WithInfo } from "@/components/info"
 import { DoneTitle, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
@@ -133,19 +134,22 @@ const prompt = "Teach me Two Pointers. When I understand it, save it to Second B
 function GetStarted({ connected }: { connected: boolean }) {
   return (
     <OneThing className="gap-6">
-      <Title>{connected ? "Paste this into Claude" : "Connect Claude"}</Title>
+      {connected ? (
+        <Title>Paste this into Claude</Title>
+      ) : (
+        <WithInfo about="connecting Claude" info="Claude teaches you, and saves each idea here once you understand it.">
+          <Title>Connect Claude</Title>
+        </WithInfo>
+      )}
       {connected ? (
         <>
           <code className="rounded-lg border bg-card px-4 py-3 font-mono text-sm leading-relaxed">{prompt}</code>
           <CopyButton text={prompt} main wide />
         </>
       ) : (
-        <>
-          <p className="text-muted-foreground">Claude teaches you, and saves each idea here once you understand it.</p>
-          <PenButton main wide href="/settings?open=claude">
-            Connect Claude
-          </PenButton>
-        </>
+        <PenButton main wide href="/settings?open=claude">
+          Connect Claude
+        </PenButton>
       )}
     </OneThing>
   )
