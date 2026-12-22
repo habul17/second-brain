@@ -1,13 +1,10 @@
-import Link from "next/link"
-import { Archive } from "lucide-react"
-import { cn } from "cn"
+import { Archive, ArrowRight } from "lucide-react"
 import { BrainMap, ComingUp } from "@/components/home/maps"
 import { NewSectionButton } from "@/components/home/new-section-button"
 import { MockSheet, WeakSheet } from "@/components/home/practice-sheets"
 import { WithInfo } from "@/components/info"
-import { Chevron, PageTitle, Row, Rows, SectionHeading } from "@/components/kit"
+import { Chevron, PageTitle, PenButton, Row, Rows, SectionHeading } from "@/components/kit"
 import { LibraryTree } from "@/components/pages/library-tree"
-import { Circle } from "@/components/scribbles"
 import { isOwner } from "@/server/owner"
 import { listLibrary } from "@/server/pages"
 import { listSectionsWithCounts } from "@/server/sections"
@@ -17,8 +14,8 @@ import { comingUp, weakSpots } from "@/server/stats"
 
 export const metadata = { title: "Library" }
 
-// The weak-spot cloud: the more a note slips, the bigger it is written.
-const cloudSizes = ["text-3xl sm:text-4xl", "text-2xl sm:text-3xl", "text-2xl", "text-xl sm:text-2xl", "text-lg sm:text-xl", "text-base sm:text-lg"]
+// The most forgotten ones only: a short list is easier to start.
+const WEAK_SHOWN = 3
 
 /** Library: everything you've saved. Sections, weak spots, what's coming up, practice, and the archive. Moved off Home (16 Dec plan). */
 export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
@@ -27,6 +24,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
   if (!isOwner(user.id)) return <LibraryTree {...await listLibrary(user.id)} />
   const settings = await pageSettings(user.id)
   const [sections, weak, week, params] = await Promise.all([listSectionsWithCounts(user.id), weakSpots(user.id, 30), comingUp(user.id, settings.timezone), searchParams])
+  const weakest = weak.slice(0, WEAK_SHOWN)
   const totalNotes = sections.reduce((sum, s) => sum + s.noteCount, 0)
 
   return (
@@ -43,26 +41,20 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
 
       {weak.length > 0 && (
         <section aria-labelledby="weak">
-          <WithInfo about="weak spots" info="Bigger words slip more. A circle means you forgot it twice or more.">
+          <div className="flex items-center justify-between gap-4">
             <SectionHeading id="weak">Weak spots</SectionHeading>
-          </WithInfo>
-          <ul className="mt-8 flex flex-wrap items-baseline gap-x-10 gap-y-5">
-            {weak.slice(0, 6).map((n, i) => (
-              <li key={n.id}>
-                <Link
-                  href={`/n/${n.id}`}
-                  title={n.reason}
-                  className={cn("relative block leading-tight font-medium tracking-tight hover:underline hover:underline-offset-4", cloudSizes[i], i < 2 ? "text-foreground" : "text-muted-foreground")}
-                >
-                  {n.lapses >= 2 && <Circle />}
-                  {n.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8">
-            <WeakSheet notes={weak} startOpen={params.open === "weak"} />
+            <WeakSheet notes={weak} trigger={weak.length > WEAK_SHOWN} startOpen={params.open === "weak"} />
           </div>
+          <Rows className="mt-4">
+            {weakest.map((n) => (
+              <Row key={n.id} wrap label={n.title} href={`/n/${n.id}`}>
+                <span className="shrink-0 text-muted-foreground">{n.lapses >= 2 ? `Forgot ${n.lapses}×` : "Hard"}</span>
+              </Row>
+            ))}
+          </Rows>
+          <PenButton className="mt-6" href={`/practice?notes=${weakest.map((n) => n.id).join(",")}`}>
+            {weakest.length === 1 ? "Practice this one" : `Practice these ${weakest.length}`} <ArrowRight className="size-4" />
+          </PenButton>
         </section>
       )}
 

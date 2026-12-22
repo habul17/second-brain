@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, eq, inArray, isNull, lte, ne } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull, lte, ne, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notePatterns, notes, reviews, sections, topics, type QA, type ReviewMode } from "@/db/schema"
 import { previewDays, schedule, type ReviewRating } from "@/server/fsrs"
@@ -46,6 +46,23 @@ export async function todayPlan(userId: string, dailyMinutes: number) {
   return { count: picked.length, minutes: Math.ceil(minutes), later: rows.length - picked.length }
 }
 
+/** Minutes of today's review already answered, counted the way the plan counts them (not by the clock). Practice and mocks don't count. */
+export async function plannedMinutesDone(userId: string, timeZone: string) {
+  const rows = await db
+    .select({ kind: notes.kind })
+    .from(reviews)
+    .innerJoin(notes, eq(notes.id, reviews.noteId))
+    .where(
+      and(
+        eq(reviews.userId, userId),
+        eq(reviews.mode, "daily"),
+        gt(reviews.reviewedAt, new Date(Date.now() - 36 * 60 * 60 * 1000)),
+        sql`to_char(${reviews.reviewedAt} at time zone ${timeZone}, 'YYYY-MM-DD') = to_char(now() at time zone ${timeZone}, 'YYYY-MM-DD')`,
+      ),
+    )
+  return rows.reduce((sum, r) => sum + minutesFor(r.kind), 0)
+}
+
 /** Round-robin across sections, so one subject never fills a whole session. */
 function interleave<T extends { sectionId: string }>(items: T[]) {
   const bySection = new Map<string, T[]>()
@@ -59,8 +76,9 @@ function interleave<T extends { sectionId: string }>(items: T[]) {
 /**
  * Today's review: due notes (oldest first), mixed across sections, cut to the daily time budget.
  * Paused sections are left out. Pass `noteIds` to review exactly those notes instead (mock interview, practice).
+ * `minutes` replaces the daily time. `easyFirst` (Home): the easiest short question that has an answer comes first; a problem only when there's none.
  */
-export async function buildSession(userId: string, { noteIds }: { noteIds?: string[] } = {}) {
+export async function buildSession(userId: string, { noteIds, minutes, easyFirst = false }: { noteIds?: string[]; minutes?: number; easyFirst?: boolean } = {}) {
   const settings = await getSettings(userId)
   const now = new Date()
   const rows = await db
@@ -73,8 +91,10 @@ export async function buildSession(userId: string, { noteIds }: { noteIds?: stri
     .orderBy(...dueOrder)
     .limit(200)
 
-  const picked = noteIds ? rows : fitBudget(rows, settings.dailyMinutes, (r) => minutesFor(r.note.kind)).picked
-  const ordered = noteIds ? noteIds.flatMap((id) => picked.filter((r) => r.note.id === id)) : interleave(picked)
+  const easiest = easyFirst ? rows.filter((r) => r.note.kind !== "problem" && (r.note.sayIt.trim() || r.note.questions.length > 0)).sort((a, b) => a.card.difficulty - b.card.difficulty)[0] : undefined
+  const toFront = (list: typeof rows) => (easiest ? [easiest, ...list.filter((r) => r !== easiest)] : list)
+  const picked = noteIds ? rows : fitBudget(toFront(rows), minutes ?? settings.dailyMinutes, (r) => minutesFor(r.note.kind)).picked
+  const ordered = noteIds ? noteIds.flatMap((id) => picked.filter((r) => r.note.id === id)) : toFront(interleave(picked))
 
   // Patterns for the "which pattern is it?" step of DSA problems.
   const problemIds = ordered.filter((r) => r.note.kind === "problem").map((r) => r.note.id)

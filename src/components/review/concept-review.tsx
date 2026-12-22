@@ -7,7 +7,7 @@ import { PenButton, QuietButton } from "@/components/kit"
 import { boldWords, matchKeyPoints, suggestRating } from "@/lib/keypoints"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, Heading, MicButton, RatingButtons, Stage, Ticks } from "./parts"
+import { Dock, Heading, MicButton, RatingButtons, Stage, Ticks, useOnce } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 interface Prompt {
@@ -39,7 +39,7 @@ export function pickPrompt(item: ReviewItem): Prompt {
   return all[item.reps % all.length]
 }
 
-export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (outcome: ReviewOutcome) => void }) {
+export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; onReveal?: () => void; onDone: (outcome: ReviewOutcome) => void }) {
   const prompt = useMemo(() => pickPrompt(item), [item])
   const followUp = item.followUps.length > 0 && item.reps % 2 === 1 ? item.followUps[Math.floor(item.reps / 2) % item.followUps.length] : null
   const voice = useSpeechRecognition()
@@ -62,6 +62,11 @@ export function ConceptReview({ item, onDone }: { item: ReviewItem; onDone: (out
   const raw = score !== null && usedVoice ? suggestRating(score) : null
   const suggested = raw && stuck ? (Math.min(raw, 2) as 1 | 2) : raw
   const spoken = !voice.listening && voice.transcript.length > 0
+  // On Home the question can sit there for hours: the clock starts when you do.
+  useOnce(voice.listening || stuck || phase !== "ask", () => {
+    if (onReveal) started.current = Date.now()
+  })
+  useOnce(phase !== "ask", onReveal)
 
   function reveal() {
     voice.stop()

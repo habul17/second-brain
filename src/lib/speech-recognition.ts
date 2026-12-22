@@ -33,7 +33,8 @@ const noop = () => () => {}
  * (Chrome, Edge and Safari; not Firefox).
  */
 export function useSpeechRecognition() {
-  const supported = useSyncExternalStore(noop, () => getCtor() !== null, () => false)
+  // Until the browser answers, draw the mic (nearly every browser has it), so the page doesn't jump as it loads.
+  const supported = useSyncExternalStore(noop, () => getCtor() !== null, () => true)
   const [listening, setListening] = useState(false)
   const [finalText, setFinalText] = useState("")
   const [interim, setInterim] = useState("")

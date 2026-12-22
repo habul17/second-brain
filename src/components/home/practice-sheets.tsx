@@ -2,17 +2,17 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, MessagesSquare } from "lucide-react"
-import { Chevron, PenButton, Row } from "@/components/kit"
+import { MessagesSquare } from "lucide-react"
+import { Chevron, PenButton, QuietButton, Row } from "@/components/kit"
 import { PickGroup, PickRow, PickSheet } from "@/components/pick-sheet"
 
-/** Opens on its own when Home is reached as /?open=…; closing drops that from the address. */
+/** Opens on its own when Library is reached as /library?open=…; closing drops that from the address. */
 function useSheet(startOpen: boolean) {
   const router = useRouter()
   const [open, setOpen] = useState(startOpen)
   function onOpenChange(next: boolean) {
     setOpen(next)
-    if (!next && startOpen) router.replace("/", { scroll: false })
+    if (!next && startOpen) router.replace("/library", { scroll: false })
   }
   return { open, onOpenChange }
 }
@@ -44,8 +44,8 @@ interface WeakNote {
   reason: string
 }
 
-/** "Practice weak spots" in Library: the notes you keep forgetting, and one button to practice them. */
-export function WeakSheet({ notes, startOpen }: { notes: WeakNote[]; startOpen: boolean }) {
+/** "All 8" next to Weak spots in Library: every note you keep forgetting, and one button to practice them. Without a `trigger` only search opens it. */
+export function WeakSheet({ notes, trigger, startOpen }: { notes: WeakNote[]; trigger: boolean; startOpen: boolean }) {
   const sections = [...new Set(notes.map((n) => n.sectionName))]
   const practice = notes.slice(0, 10)
   return (
@@ -57,11 +57,7 @@ export function WeakSheet({ notes, startOpen }: { notes: WeakNote[]; startOpen: 
         </>
       }
       description="Notes you keep forgetting, by section."
-      trigger={
-        <PenButton>
-          Practice weak spots <ArrowRight className="size-4" />
-        </PenButton>
-      }
+      trigger={trigger && <QuietButton aria-label={`All ${notes.length} weak spots`}>All {notes.length}</QuietButton>}
     >
       <div className="grid max-h-[55svh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
         {sections.map((section) => (

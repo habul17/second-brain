@@ -43,9 +43,11 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
     return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} tomorrow={today.tomorrow} round={round} progress={progress} />
   }
 
-  const session = await buildSession(user.id)
+  // ?go=5 is "Keep going · 5 more min": a short extra round instead of the whole daily time.
+  const short = params.go === "5"
+  const session = await buildSession(user.id, short ? { minutes: 5 } : {})
 
   // Nothing due: the session shows "All done!" itself, so the page never swaps out mid-round when saving refreshes it.
   const tomorrow = session.items.length === 0 ? (await dueSummary(user.id)).tomorrow : 0
-  return <ReviewSession key={round} round={round} session={session} mode="daily" tomorrow={tomorrow} />
+  return <ReviewSession key={round} round={round} session={session} mode="daily" tomorrow={tomorrow} moreHref={short ? `/review?go=5&round=${round + 1}` : undefined} />
 }

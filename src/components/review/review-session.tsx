@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
+import { ArrowRight } from "lucide-react"
+import { cn } from "cn"
 import { toast } from "sonner"
 import { submitReviewAction } from "@/actions/review"
 import { WithInfo } from "@/components/info"
@@ -45,6 +47,9 @@ export function ReviewSession({
   round = 1,
   timed = false,
   tomorrow = 0,
+  moreHref,
+  home = false,
+  welcomeBack = false,
 }: {
   session: Session
   mode: ReviewMode
@@ -53,6 +58,12 @@ export function ReviewSession({
   timed?: boolean
   /** When nothing is due: how many notes come back tomorrow. */
   tomorrow?: number
+  /** Daily: where "Keep going · 5 more min" leads. Without it, one more full round. */
+  moreHref?: string
+  /** The first question sits on Home, with the top bar and tabs. Opening the answer takes the whole screen. */
+  home?: boolean
+  /** Home, after two or more days away: a quiet "Welcome back!" over the question. */
+  welcomeBack?: boolean
 }) {
   // Saving an answer refreshes the page data (so the top bar count drops), which sends a new
   // session here. Keep the one we started with until the round ends.
@@ -64,12 +75,19 @@ export function ReviewSession({
   const done = index >= total
   const clock = useElapsed(timed && !done)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
-  const started = useRef(0)
+  const spent = useRef(0)
   const [took, setTook] = useState(0)
-
-  useEffect(() => {
-    started.current = Date.now()
-  }, [])
+  // On Home: resting until you open the answer. Stopping puts the question you're on back, unanswered.
+  const [resting, setResting] = useState(home)
+  const [attempt, setAttempt] = useState(0)
+  // This question is already on Home, so it doesn't slide in.
+  const [still, setStill] = useState(home ? 0 : -1)
+  function stop() {
+    setResting(true)
+    setAttempt((a) => a + 1)
+    setStill(index)
+    window.scrollTo({ top: 0 })
+  }
 
   // Fetched at the start of the round, so a problem later in it opens at once.
   const codes = mode !== "daily" && session.items.some((i) => i.kind === "problem")
@@ -85,7 +103,8 @@ export function ReviewSession({
     const current = session.items[index]
     setCounts((c) => ({ ...c, [outcome.rating]: c[outcome.rating] + 1 }))
     setIndex((i) => i + 1)
-    if (index + 1 === total) setTook(Math.max(1, Math.round((Date.now() - started.current) / 60000)))
+    spent.current += outcome.durationMs
+    if (index + 1 === total) setTook(Math.max(1, Math.round(spent.current / 60000)))
     window.scrollTo({ top: 0 })
     submitReviewAction({ noteId: current.noteId, mode, ...outcome }).catch(() =>
       toast(`Couldn't save your answer for "${current.title}". It will come up again.`),
@@ -120,17 +139,20 @@ export function ReviewSession({
           {mode !== "practice" && counts[1] > 0 && ` ${counts[1] === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.`}
         </p>
         <div className="mt-10 grid gap-2">
-          <PenButton main wide href="/">
-            Back to Home
-          </PenButton>
+          {!home && (
+            <PenButton main wide href="/">
+              Back to Home
+            </PenButton>
+          )}
           {mode === "mock" && (
             <QuietButton href={`/mock?go=${session.items.some((i) => i.kind === "problem") ? "full" : "quick"}&round=${round + 1}`} className="mx-auto">
               Another mock
             </QuietButton>
           )}
           {mode === "daily" && session.remaining > 0 && (
-            <QuietButton href={`/review?round=${round + 1}`} className="mx-auto">
-              Keep going · {session.remaining} more
+            <QuietButton href={moreHref ?? `/review?round=${round + 1}`} strong={home} className={home ? undefined : "mx-auto"}>
+              Keep going · {moreHref ? "5 more min" : `${session.remaining} more`}
+              {home && <ArrowRight className="size-4" />}
             </QuietButton>
           )}
         </div>
@@ -143,6 +165,8 @@ export function ReviewSession({
   return (
     <ReviewScreen
       wide={problem}
+      resting={resting}
+      onStop={home ? stop : undefined}
       top={
         <>
           <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -154,14 +178,15 @@ export function ReviewSession({
         </>
       }
     >
-      <div key={item.noteId} className="enter-side grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto]">
+      <div key={`${item.noteId}-${attempt}`} className={cn("grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto]", index !== still && "enter-side", resting && welcomeBack && index === 0 && "grid-rows-[auto_1fr_auto]")}>
+        {resting && welcomeBack && index === 0 && <p className="mx-auto w-full max-w-read px-6 pt-8 text-muted-foreground">Welcome back!</p>}
         {problem ? (
           <ProblemReview item={item} allPatterns={session.allPatterns} slot={slot} onDone={onDone} />
         ) : item.kind === "problem" && item.recall ? (
-          <ProblemCard item={item} recall={item.recall} allPatterns={session.allPatterns} onDone={onDone} />
+          <ProblemCard item={item} recall={item.recall} allPatterns={session.allPatterns} onReveal={home ? () => setResting(false) : undefined} onDone={onDone} />
         ) : (
           // A problem Claude hasn't filled the recall for yet: say its interview answer, ticked against its key points.
-          <ConceptReview item={item} onDone={onDone} />
+          <ConceptReview item={item} onReveal={home ? () => setResting(false) : undefined} onDone={onDone} />
         )}
       </div>
     </ReviewScreen>

@@ -10,7 +10,7 @@ import { suggestRating } from "@/lib/keypoints"
 import { bigO, matchRecall, PARTS, type PartKey, type RowKey } from "@/lib/recall-match"
 import { useSpeechRecognition } from "@/lib/speech-recognition"
 import type { ReviewItem } from "@/server/review"
-import { Dock, MicButton, RatingButtons, Stage } from "./parts"
+import { Dock, MicButton, RatingButtons, Stage, useOnce } from "./parts"
 import type { ReviewOutcome } from "./review-session"
 
 // Patterns to pick from when Stuck?, besides the user's own pattern notes.
@@ -40,7 +40,7 @@ function choicesFor(right: string, pool: string[], key: string) {
  * A DSA problem in the daily review: the problem in one line, then say both ways out loud in short words:
  * pattern, time and space for the brute force and the better way. No coding here (that's Practice).
  */
-export function ProblemCard({ item, recall, allPatterns, onDone }: { item: ReviewItem; recall: Recall; allPatterns: string[]; onDone: (outcome: ReviewOutcome) => void }) {
+export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { item: ReviewItem; recall: Recall; allPatterns: string[]; onReveal?: () => void; onDone: (outcome: ReviewOutcome) => void }) {
   const ways = useMemo(() => (recall.brute ? { brute: recall.brute, better: recall.better } : { better: recall.better }) as Partial<Record<RowKey, Way>>, [recall])
   const rows = (Object.keys(ways) as RowKey[]).filter((k) => ways[k])
   const voice = useSpeechRecognition()
@@ -69,6 +69,11 @@ export function ProblemCard({ item, recall, allPatterns, onDone }: { item: Revie
   // Stuck? lowers the suggestion: at best Shaky.
   const suggested = raw && stuck ? (Math.min(raw, 2) as 1 | 2) : raw
   const spoken = !voice.listening && voice.transcript.length > 0
+  // On Home the question can sit there for hours: the clock starts when you do.
+  useOnce(voice.listening || stuck || touched || phase !== "ask", () => {
+    if (onReveal) started.current = Date.now()
+  })
+  useOnce(phase !== "ask", onReveal)
 
   // Stuck? helps with the row you're on: the first one whose pattern isn't ticked yet.
   const stuckRow = rows.find((r) => !ticked(r, "pattern"))

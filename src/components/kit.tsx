@@ -149,25 +149,26 @@ export function Rows({ framed, className, ...props }: ComponentProps<"div"> & { 
   return <div className={cn("grid grid-cols-[minmax(0,1fr)] divide-y", framed && "border-y", className)} {...props} />
 }
 
-/** One line of a list: the name on the left, its value or control on the right. With `href` or `onClick` all of it can be tapped. `info` is an <Info>, only on a row that isn't tapped as a whole. */
+/** One line of a list: the name on the left, its value or control on the right. With `href` or `onClick` all of it can be tapped. `info` is an <Info>, only on a row that isn't tapped as a whole. `wrap` is for a note's name: a long one goes onto a second line. */
 export function Row({
   icon: Icon,
   label,
   info,
+  wrap,
   quiet,
   href,
   onClick,
   children,
   ...props
-}: Omit<TapProps, "children"> & { icon?: Icon; label: string; info?: ReactNode; quiet?: boolean; children?: ReactNode }) {
+}: Omit<TapProps, "children"> & { icon?: Icon; label: string; info?: ReactNode; wrap?: boolean; quiet?: boolean; children?: ReactNode }) {
   const className = "flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left"
   const body = (
     <>
       {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
       {/* min-w-min: the label never shrinks away; a long value (an email) is cut short instead.
           The label stays on one line and is never cut: a cut-off label (truncate) let a long email squeeze it to nothing. */}
-      <span className="flex min-w-min flex-1 items-center">
-        <span className={cn("whitespace-nowrap transition-colors", quiet && "text-muted-foreground group-hover:text-foreground")}>{label}</span>
+      <span className={cn("flex flex-1 items-center", wrap ? "min-w-0" : "min-w-min")}>
+        <span className={cn("transition-colors", wrap ? "min-w-0 wrap-anywhere" : "whitespace-nowrap", quiet && "text-muted-foreground group-hover:text-foreground")}>{label}</span>
         {info}
       </span>
       {children}

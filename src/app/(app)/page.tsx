@@ -2,11 +2,12 @@ import { ArrowRight } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
 import { WithInfo } from "@/components/info"
 import { DoneTitle, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
+import { HomeReview } from "@/components/review/lazy"
 import { Underline } from "@/components/scribbles"
 import { listApiKeys } from "@/server/api-keys"
 import { minutesFor, todayCards } from "@/server/cards"
 import { isOwner } from "@/server/owner"
-import { todayPlan } from "@/server/review"
+import { buildSession, plannedMinutesDone } from "@/server/review"
 import { listSectionsWithCounts } from "@/server/sections"
 import { requireUser } from "@/server/session"
 import { pageSettings } from "@/server/settings"
@@ -15,9 +16,13 @@ import { activity, dueSummary, today } from "@/server/stats"
 export const metadata = { title: "Home" }
 
 const DAY = 24 * 60 * 60 * 1000
+/** The first day back after a break. */
+const COMEBACK_MINUTES = 5
+/** Less time left than one short question takes. */
+const SHORTEST = 1.5
 
 /**
- * Home: one thing to do. The review button (or "Add a note", or "All done!"), and a note you left half-way.
+ * Home: one thing to do. Today's first question, ready to answer (or "Add a note", or "All done!").
  * Weak spots, sections and coming up live in Library; your progress in You.
  */
 export default async function HomePage() {
@@ -26,12 +31,12 @@ export default async function HomePage() {
   // Everyone but the owner: pages first; once pages have cards, today's review.
   if (!isOwner(user.id)) return <CardsHome {...await todayCards(user.id, settings.timezone, settings.dailyMinutes)} />
   const tz = settings.timezone
-  const [sections, plan, due, stats, now] = await Promise.all([
+  const [sections, due, stats, now, answered] = await Promise.all([
     listSectionsWithCounts(user.id),
-    todayPlan(user.id, settings.dailyMinutes),
     dueSummary(user.id),
     activity(user.id, tz),
     today(user.id, tz),
+    plannedMinutesDone(user.id, tz),
   ])
   const totalNotes = sections.reduce((sum, s) => sum + s.noteCount, 0)
 
@@ -41,25 +46,20 @@ export default async function HomePage() {
     return <GetStarted connected={connected} />
   }
 
-  // Back after a break (a whole day or more with no review): "Welcome back!", never "you missed 4 days".
+  // Back after a break (a whole day or more with no review): "Welcome back!", never "you missed 4 days", and about 5 minutes for that day.
   const lastActive = stats.cells.filter((c) => c.n > 0 && c.day < stats.today).at(-1)?.day
-  const welcomeBack = now.reviews === 0 && !!lastActive && Date.parse(`${stats.today}T00:00:00Z`) - Date.parse(`${lastActive}T00:00:00Z`) >= 2 * DAY
+  const comeback = !!lastActive && Date.parse(`${stats.today}T00:00:00Z`) - Date.parse(`${lastActive}T00:00:00Z`) >= 2 * DAY
+  const welcomeBack = comeback && now.reviews === 0
 
-  // Today's time is used up: done for today, even if more is due (the rest spreads over the next days).
-  const doneToday = plan.count === 0 || (now.reviews > 0 && now.minutes >= settings.dailyMinutes)
+  // Once today's time is answered, Home stops asking until tomorrow, even if more is due (the rest spreads over the next days).
+  const left = (comeback ? Math.min(COMEBACK_MINUTES, settings.dailyMinutes) : settings.dailyMinutes) - answered
+  const session = await buildSession(user.id, { minutes: Math.max(left, 1), easyFirst: true })
+  const more = session.items.length + session.remaining
+  const doneToday = more === 0 || (answered > 0 && left < SHORTEST) || (now.reviews > 0 && now.minutes >= settings.dailyMinutes)
 
-  return (
-    <OneThing className={doneToday && totalNotes >= 5 ? undefined : "gap-12"}>
-      {!doneToday ? (
-        <>
-          {welcomeBack && <Title>Welcome back!</Title>}
-          <PenButton main wide href="/review">
-            <span>
-              Start today&apos;s review <span className="text-muted-foreground">· {plan.minutes} min</span>
-            </span>
-          </PenButton>
-        </>
-      ) : totalNotes < 5 ? (
+  const rest = (
+    <OneThing className={totalNotes >= 5 ? undefined : "gap-12"}>
+      {totalNotes < 5 ? (
         // A new brain: until there are 5 notes, the one thing to do is add one, so Home is never empty.
         <>
           {welcomeBack && <Title>Welcome back!</Title>}
@@ -72,8 +72,8 @@ export default async function HomePage() {
           <DoneTitle>All done!</DoneTitle>
           {due.tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
           {/* Only when notes are left over from missed days. Never pulls future days in. */}
-          {plan.count > 0 && (
-            <QuietButton strong href="/review">
+          {more > 0 && (
+            <QuietButton strong href="/review?go=5">
               Keep going · 5 more min <ArrowRight className="size-4" />
             </QuietButton>
           )}
@@ -81,6 +81,7 @@ export default async function HomePage() {
       )}
     </OneThing>
   )
+  return <HomeReview session={doneToday ? { ...session, items: [] } : session} welcomeBack={welcomeBack} rest={rest} />
 }
 
 /**

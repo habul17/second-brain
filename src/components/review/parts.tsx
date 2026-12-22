@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
 import { Info } from "@/components/info"
@@ -20,21 +20,43 @@ function days(n: number) {
   return n <= 1 ? "tomorrow" : n < 30 ? `in ${n} days` : `in ${Math.round(n / 30)} months`
 }
 
+/** Runs `then` once, the first time `active` is true. */
+export function useOnce(active: boolean, then?: () => void) {
+  const ran = useRef(false)
+  useEffect(() => {
+    if (!active || ran.current) return
+    ran.current = true
+    then?.()
+  }, [active, then])
+}
+
 /**
  * A review takes the whole screen: the way out on the left (every answer so far is saved, so stopping loses nothing),
  * then how far along you are.
+ * `resting` (Home, until you open the answer): the top bar and tabs stay, so nothing moves while you talk.
+ * `onStop` replaces the way out when the review is already on Home.
  */
-export function ReviewScreen({ top, wide = false, children }: { top: ReactNode; wide?: boolean; children: ReactNode }) {
+export function ReviewScreen({ top, wide = false, resting = false, onStop, children }: { top: ReactNode; wide?: boolean; resting?: boolean; onStop?: () => void; children: ReactNode }) {
   return (
     // data-focus hides the top bar and tabs; data-full lets the page use the whole width.
     // overflow-x-clip: the next card comes in from the right, and the page must not get wider for it.
-    <div data-focus data-full className="grid min-h-svh overflow-x-clip grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
-      <div className={cn("mx-auto flex h-16 w-full items-center gap-3 px-6 pt-4", wide ? "max-w-6xl" : "max-w-read")}>
-        <IconButton href="/" label="Stop for now" title="Stop for now" edge="start">
-          <X />
-        </IconButton>
-        {top}
-      </div>
+    // Resting: the height left between the top bar (4rem) and, on a phone, the tabs (4rem).
+    <div
+      data-focus={resting ? undefined : true}
+      data-full
+      className={cn(
+        "grid overflow-x-clip grid-cols-[minmax(0,1fr)]",
+        resting ? "min-h-[calc(100svh-4rem)] max-sm:pb-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))]" : "min-h-svh grid-rows-[auto_1fr]",
+      )}
+    >
+      {!resting && (
+        <div className={cn("mx-auto flex h-16 w-full items-center gap-3 px-6 pt-4", wide ? "max-w-6xl" : "max-w-read")}>
+          <IconButton {...(onStop ? { onClick: onStop } : { href: "/" })} label="Stop for now" title="Stop for now" edge="start">
+            <X />
+          </IconButton>
+          {top}
+        </div>
+      )}
       {children}
     </div>
   )
@@ -53,7 +75,12 @@ export function Stage({ children, wide = false, fill = false }: { children: Reac
 /** The one thing to do next, pinned to the bottom of the screen. */
 export function Dock({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
   return (
-    <div className={cn("sticky bottom-0 z-10 bg-background pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))]", className)}>
+    <div className={cn(
+        "sticky bottom-0 z-10 bg-background pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))]",
+        // On Home, until you open the answer, it sits on top of the tabs.
+        "max-sm:[main:not(:has([data-focus]))_&]:bottom-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))] max-sm:[main:not(:has([data-focus]))_&]:pb-3",
+        className,
+      )}>
       <div className={cn("mx-auto grid w-full gap-2 px-6", wide ? "max-w-6xl sm:justify-items-end" : "max-w-read")}>{children}</div>
     </div>
   )
