@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation"
 import { ReviewSession } from "@/components/review/review-session"
 import { buildSession, mockPick } from "@/server/review"
-import { requireUser } from "@/server/session"
+import { requireOwner } from "@/server/session"
 
 export const metadata = { title: "Mock interview" }
 
 export default async function MockPage({ searchParams }: PageProps<"/mock">) {
-  const user = await requireUser()
+  const user = await requireOwner()
   const params = await searchParams
   const go = params.go === "quick" || params.go === "full" ? params.go : null
   const round = Number(params.round) || 1

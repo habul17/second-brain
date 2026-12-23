@@ -2,11 +2,11 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { NoteView } from "@/components/note/note-view"
 import { getNote } from "@/server/notes"
-import { requireUser } from "@/server/session"
+import { requireOwner } from "@/server/session"
 
 async function load(noteId: string) {
   if (!z.uuid().safeParse(noteId).success) notFound()
-  const user = await requireUser()
+  const user = await requireOwner()
   const full = await getNote(user.id, noteId)
   if (!full) notFound()
   return { user, full }

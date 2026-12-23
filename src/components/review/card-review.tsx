@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { cn } from "cn"
 import { answerCardAction, undoAnswerAction, updateCardAction } from "@/actions/cards"
@@ -12,6 +13,7 @@ import { useUserId } from "@/components/user-id"
 import { WithInfo } from "@/components/info"
 import { DoneTitle, InkLine, OneThing, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { celebrate } from "@/lib/celebrate"
+import { isScreenKey } from "@/lib/screen-key"
 import type { DueCard } from "@/server/cards"
 import { Dock, RatingButtons, ReviewScreen, Stage } from "./parts"
 
@@ -31,10 +33,13 @@ function progressLine(p: ReviewProgress | undefined, answered: boolean, saverNew
   return parts.length ? parts.join(" · ") : null
 }
 
+/** How far each round got, so the browser's Back button leads to the same card and not to the first one again. */
+const places = new WeakMap<DueCard[], { index: number; forgot: number; took: number }>()
+
 export function CardReview({
   items: initial,
   remaining,
-  tomorrow,
+  next = null,
   round,
   progress,
   moreHref,
@@ -42,7 +47,8 @@ export function CardReview({
 }: {
   items: DueCard[]
   remaining: number
-  tomorrow: number
+  /** The day of the next review ("tomorrow", "Friday"), if there is one. */
+  next?: string | null
   round: number
   progress?: ReviewProgress
   /** Where "Keep going" leads (a folder's next round); the daily one by default. */
@@ -52,10 +58,11 @@ export function CardReview({
 }) {
   // Keep the cards we started with, even if the page data refreshes mid-round. ("Fix" changes one in place.)
   const [items, setItems] = useState(initial)
-  const [index, setIndex] = useState(0)
+  const [place] = useState(() => places.get(initial))
+  const [index, setIndex] = useState(place?.index ?? 0)
   const [shown, setShown] = useState(false)
-  const [forgot, setForgot] = useState(0)
-  const [took, setTook] = useState(0)
+  const [forgot, setForgot] = useState(place?.forgot ?? 0)
+  const [took, setTook] = useState(place?.took ?? 0)
   const [fixing, setFixing] = useState(false)
   // The last answer, so Undo can take it back. Its save may still be on its way.
   const last = useRef<{ index: number; rating: 1 | 2 | 3; saved: Promise<Awaited<ReturnType<typeof answerCardAction>> | null> } | null>(null)
@@ -63,9 +70,38 @@ export function CardReview({
   const [undoing, setUndoing] = useState(false)
   const started = useRef(0)
   const cardStart = useRef(0)
+  // The page a card came from leads back to this same review.
+  const query = useSearchParams().toString()
+  const here = `/review${query && `?${query}`}`
   const total = items.length
   const card = items[index]
   const done = index >= total
+
+  useEffect(() => {
+    places.set(initial, { index, forgot, took })
+  }, [initial, index, forgot, took])
+
+  // A screen reader hears the answer (or the next question), and the keyboard goes on from there.
+  const words = useRef<HTMLElement>(null)
+  const shownAt = useRef(0)
+  const first = useRef(true)
+  useEffect(() => {
+    if (shown) shownAt.current = Date.now()
+    if (!first.current) words.current?.focus({ preventScroll: true })
+    first.current = false
+  }, [shown, index])
+
+  // Left before the last answer was saved: Home counts again once it is.
+  const router = useRouter()
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(
+    () => () => {
+      void saving.current.then(() => {
+        if (!document.querySelector(".page-writer, [data-focus]")) router.refresh()
+      })
+    },
+    [router],
+  )
 
   useEffect(() => {
     started.current = Date.now()
@@ -103,7 +139,7 @@ export function CardReview({
   useEffect(() => {
     if (done || shown) return
     function onKey(e: KeyboardEvent) {
-      if (e.key === " " || e.key === "Enter") {
+      if ((e.key === " " || e.key === "Enter") && isScreenKey(e)) {
         e.preventDefault()
         setShown(true)
       }
@@ -132,6 +168,7 @@ export function CardReview({
       return null
     })
     last.current = { index, rating, saved }
+    saving.current = saved
     setCanUndo(true)
   }
 
@@ -139,6 +176,8 @@ export function CardReview({
   async function undo() {
     const l = last.current
     if (!l || undoing) return
+    // Off the Undo button, so Enter rates the card again.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     setUndoing(true)
     const result = await l.saved
     // An answer that never saved has nothing to take back.
@@ -163,7 +202,7 @@ export function CardReview({
     return (
       <OneThing>
         <DoneTitle>{total ? "Done!" : "All done!"}</DoneTitle>
-        {!total && !emptyNote && tomorrow === 0 ? (
+        {!total && !emptyNote && !next ? (
           <WithInfo about="reviews" info="New cards come back the day after you make them.">
             <p className="text-muted-foreground">Nothing to review today.</p>
           </WithInfo>
@@ -171,7 +210,7 @@ export function CardReview({
           <p className="text-muted-foreground">
             {total
               ? `${total} ${total === 1 ? "card" : "cards"} in ${took} min.${forgot ? ` ${forgot === 1 ? "The one you forgot comes" : "The ones you forgot come"} back tomorrow.` : ""}`
-              : (emptyNote ?? "Next review: tomorrow.")}
+              : (emptyNote ?? `Next review: ${next}.`)}
           </p>
         )}
         {line && <p className="text-muted-foreground">{line}</p>}
@@ -219,13 +258,13 @@ export function CardReview({
       <div key={card.id} className="enter-side grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto]">
         <Stage>
           {/* The page's name, small, so a short question still makes sense. */}
-          <div className="grid gap-3 pt-6 sm:pt-10">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 pt-6 sm:pt-10">
             {/* Opens the page the card came from. Every answer so far is saved. */}
-            <Link href={`/p/${card.pageId}`} className="-my-3 justify-self-start truncate py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            <Link href={`/p/${card.pageId}?from=${encodeURIComponent(here)}`} className="-my-3 justify-self-start truncate py-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               {card.pageTitle}
             </Link>
             {!fixing && (
-              <PageTitle className="whitespace-pre-wrap">
+              <PageTitle ref={shown ? undefined : (words as React.Ref<HTMLHeadingElement>)} tabIndex={-1} className="break-words whitespace-pre-wrap outline-none">
                 <MathText>{card.front}</MathText>
               </PageTitle>
             )}
@@ -245,8 +284,8 @@ export function CardReview({
             />
           ) : (
             shown && (
-              <div className="enter-up grid gap-4 border-t pt-7">
-                <p className="text-lg leading-relaxed whitespace-pre-wrap"><MathText>{card.back}</MathText></p>
+              <div className="enter-up grid grid-cols-[minmax(0,1fr)] gap-4 border-t pt-7">
+                <p ref={words as React.Ref<HTMLParagraphElement>} tabIndex={-1} className="text-lg leading-relaxed break-words whitespace-pre-wrap outline-none"><MathText>{card.back}</MathText></p>
                 <QuietButton onClick={() => setFixing(true)}>
                   Fix this card
                 </QuietButton>
@@ -254,15 +293,23 @@ export function CardReview({
             )
           )}
         </Stage>
-        <Dock>
-          {shown ? (
-            <RatingButtons labels={LABELS} suggested={3} onRate={rate} disabled={fixing} />
-          ) : (
-            <PenButton main wide="phone" onClick={() => setShown(true)}>
-              Show answer
-            </PenButton>
-          )}
-        </Dock>
+        {/* Fixing the card: only its own Save and Cancel. */}
+        {!fixing && (
+          <Dock
+            onClickCapture={(e) => {
+              // The second tap of a double tap on "Show answer" isn't an answer. (Keys have no taps: detail is 0.)
+              if (shown && e.detail > 0 && Date.now() - shownAt.current < 350) e.stopPropagation()
+            }}
+          >
+            {shown ? (
+              <RatingButtons labels={LABELS} suggested={3} onRate={rate} />
+            ) : (
+              <PenButton main wide="phone" onClick={() => setShown(true)}>
+                Show answer
+              </PenButton>
+            )}
+          </Dock>
+        )}
       </div>
     </ReviewScreen>
   )

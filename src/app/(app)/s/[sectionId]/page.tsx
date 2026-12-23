@@ -11,12 +11,12 @@ import { Circle } from "@/components/scribbles"
 import { TopicMap } from "@/components/section/topic-map"
 import { FolderMenu } from "@/components/tree/topic-tree"
 import { getSection, listSections } from "@/server/sections"
-import { requireUser } from "@/server/session"
+import { requireOwner } from "@/server/session"
 import { sectionTree, type TreeTopic } from "@/server/topics"
 
 async function load(sectionId: string) {
   if (!z.uuid().safeParse(sectionId).success) notFound()
-  const user = await requireUser()
+  const user = await requireOwner()
   const section = await getSection(user.id, sectionId)
   if (!section) notFound()
   return { user, section }
@@ -55,7 +55,7 @@ export default async function SectionPage({ params, searchParams }: PageProps<"/
         sub={<p className={cn("text-muted-foreground", !section.paused && "max-sm:hidden")}>{section.paused ? `${plural(notes.length, "note")} · reviews paused` : count(notes)}</p>}
       >
         {topics.length > 0 && <NewTopicButton sectionId={section.id} />}
-        <SectionMenu section={section} order={all.map((s) => s.id)} topicCount={topics.length} noteCount={notes.length} />
+        <SectionMenu section={section} order={all.map((s) => s.id)} topicCount={topics.length} noteCount={notes.length} archivedCount={topics.reduce((n, t) => n + t.archived, 0)} />
       </Head>
 
       {topics.length === 0 ? (
@@ -110,7 +110,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
         <QuietButton href={`/new?topic=${topic.id}`}>
           <Plus className="size-4" /> New note
         </QuietButton>
-        <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} hasSubtopics={subtopics.length > 0} shown />
+        <FolderMenu sectionId={sectionId} topic={topic} depth={0} noteCount={notes.length} archivedCount={[topic, ...subtopics].reduce((n, t) => n + t.archived, 0)} hasSubtopics={subtopics.length > 0} shown />
       </Head>
 
       {groups.map(({ topic: g, title }) => (
@@ -118,7 +118,7 @@ function TopicPage({ sectionId, sectionName, topic, subtopics, notes }: { sectio
           {title && (
             <div className="group flex items-center gap-2">
               <h2 className="type-heading text-muted-foreground">{title}</h2>
-              {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} hasSubtopics={false} />}
+              {g.id !== topic.id && <FolderMenu sectionId={sectionId} topic={g} depth={1} noteCount={g.notes.length} archivedCount={g.archived} hasSubtopics={false} />}
             </div>
           )}
           {g.notes.length === 0 ? (

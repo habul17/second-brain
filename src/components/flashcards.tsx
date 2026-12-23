@@ -68,7 +68,7 @@ export function Flashcards({ cards, linkMap, onFinish, finished }: Props) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (result) return
+      if (result || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       const el = e.target as HTMLElement | null
       if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable) return
       if (e.key === " " && (e.target === document.body || e.target === cardRef.current)) {

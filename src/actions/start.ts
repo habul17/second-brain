@@ -24,7 +24,7 @@ export async function claimStartAction(raw: z.input<typeof claim>) {
   const user = await requireUser()
   const { rating } = claim.parse(raw)
 
-  // A guest who said "Not now" keeps their progress for 30 days; a demo account lasts a day (see the cron).
+  // A guest who said "Not now" keeps their progress until 30 days without opening the app; a demo account lasts a day (see the cron).
   if (user.isAnonymous && user.name !== "Guest") {
     await db.update(users).set({ name: "Guest" }).where(eq(users.id, user.id))
     // Rewrite the session cookie's saved copy, so pages see "Guest" now and not in 5 minutes.

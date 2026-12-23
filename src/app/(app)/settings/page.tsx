@@ -5,7 +5,7 @@ import { ConnectClaudeRow } from "@/components/settings/claude-connect"
 import { DailyMinutes } from "@/components/settings/daily-minutes"
 import { DeleteAccountRow } from "@/components/settings/delete-account"
 import { Reminders } from "@/components/settings/reminders"
-import { accountSize } from "@/server/account"
+import { accountSize, hasPassword } from "@/server/account"
 import { listApiKeys } from "@/server/api-keys"
 import { isOwner } from "@/server/owner"
 import { requireUser } from "@/server/session"
@@ -30,11 +30,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const owner = isOwner(user.id)
   // Delete account is only for people who signed up, in the simple app.
   const canDelete = !owner && !user.isAnonymous
-  const [settings, keys, params, size] = await Promise.all([
+  const [settings, keys, params, size, password] = await Promise.all([
     pageSettings(user.id),
     listApiKeys(user.id),
     searchParams,
     canDelete ? accountSize(user.id) : null,
+    canDelete ? hasPassword(user.id) : true,
   ])
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   // A guest from the start: logging out would lose their pages, so they get Sign in instead.
@@ -89,14 +90,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         )}
         <ThemeRow />
         {/* A guest gets the way to keep their pages instead of Log out. */}
-        {guest ? (
-          <Row label={`Sign in to keep your ${owner ? "notes" : "pages"}`} href="/signup">
+        {user.isAnonymous && (
+          <Row label={guest ? `Sign in to keep your ${owner ? "notes" : "pages"}` : "Create an account"} href="/signup">
             <Chevron />
           </Row>
-        ) : (
-          <LogOutRow />
         )}
-        {size && <DeleteAccountRow userId={user.id} pages={size.pages} cards={size.cards} />}
+        {!guest && <LogOutRow />}
+        {size && <DeleteAccountRow userId={user.id} pages={size.pages} cards={size.cards} password={password} />}
       </Group>
     </div>
   )

@@ -221,7 +221,7 @@ function NoteMore({ note }: { note: Note }) {
         {note.archivedAt ? (
           <DropdownMenuItem
             onSelect={async () => {
-              await unarchiveNotesAction([note.id], true)
+              if (!(await unarchiveNotesAction([note.id], true).then(() => true, () => false))) return void toast("That didn't work. Check your connection.")
               router.refresh()
               toast("Brought back. Its reviews start fresh, from tomorrow.")
             }}

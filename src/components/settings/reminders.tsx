@@ -17,6 +17,10 @@ function detect(): Support {
 }
 
 const noop = () => () => {}
+const isAllowed = () => "Notification" in window && Notification.permission === "granted"
+
+/** "8:00 PM" or "20:00", the way this device writes the time (as in the field next to it). */
+const shownTime = (time: string) => new Date(`2000-01-01T${time}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
 
 /** VAPID public key (base64url) → bytes, as the Push API wants it. */
 function keyBytes(base64url: string) {
@@ -27,6 +31,8 @@ function keyBytes(base64url: string) {
 /** `cards`: the simple app, where reviews are cards, not notes. */
 export function Reminders({ enabled: initialEnabled, time: initialTime, cards = false }: { enabled: boolean; time: string; cards?: boolean }) {
   const support = useSyncExternalStore(noop, detect, () => "unknown" as Support)
+  // On for the account, but this device never allowed it (a new phone) or blocks it: it gets nothing.
+  const allowed = useSyncExternalStore(noop, isAllowed, () => true)
   const [enabled, setEnabled] = useState(initialEnabled)
   const [time, setTime] = useState(initialTime)
   const [busy, setBusy] = useState(false)
@@ -34,7 +40,7 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
   async function turnOn() {
     const permission = await Notification.requestPermission()
     if (permission !== "granted") {
-      toast("Notifications are blocked. Allow them for this site in your browser settings.")
+      toast(permission === "denied" ? "Notifications are blocked. Allow them for this site in your browser settings." : "Not turned on. Tap it again, then Allow.")
       return
     }
     const reg = await navigator.serviceWorker.register("/sw.js")
@@ -50,7 +56,7 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
     ])
     await enableRemindersAction(sub.toJSON() as Parameters<typeof enableRemindersAction>[0], time)
     setEnabled(true)
-    toast(`Reminder set for ${time} every day`)
+    toast(`Reminder set for ${shownTime(time)} every day`)
   }
 
   async function toggle(on: boolean) {
@@ -62,7 +68,7 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
         setEnabled(false)
       }
     } catch {
-      toast("Couldn't turn on reminders on this device.")
+      toast(on ? "Couldn't turn on reminders on this device." : "Couldn't turn it off. Check your connection.")
     } finally {
       setBusy(false)
     }
@@ -94,14 +100,21 @@ export function Reminders({ enabled: initialEnabled, time: initialTime, cards = 
             aria-label="Remind me at"
             onChange={async (e) => {
               setTime(e.target.value)
-              if (/^\d\d:\d\d$/.test(e.target.value)) await setReminderTimeAction(e.target.value)
+              if (!/^\d\d:\d\d$/.test(e.target.value)) return
+              await setReminderTimeAction(e.target.value).catch(() => {
+                setTime(time)
+                toast("Couldn't change the time. Check your connection.")
+              })
             }}
+            // Cleared: the saved time is still the one that counts, so it comes back.
+            onBlur={() => !time && setTime(initialTime)}
             className="h-11 rounded-sm bg-transparent text-muted-foreground tabular-nums"
           />
         )}
         {busy ? <Spinner className="size-5 text-muted-foreground" /> : <Switch checked={enabled} onCheckedChange={toggle} aria-label="Daily reminder" />}
       </Row>
-      {enabled && (
+      {enabled && !allowed && <Row label="Turn on for this device too" quiet disabled={busy} onClick={() => void toggle(true)} />}
+      {enabled && allowed && (
         <Row
           label="Send a test reminder"
           quiet

@@ -12,7 +12,8 @@ import { ChevronDown } from "lucide-react"
 import { Formula } from "@/components/formula"
 import { Mermaid } from "@/components/mermaid"
 
-const WIKI_LINK = /\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g
+// The limits keep a line of nothing but "[" from taking minutes. A title is at most 200 characters.
+const WIKI_LINK = /\[\[([^\]|]{1,200})(?:\|([^\]]{0,200}))?\]\]/g
 const MISSING = "#missing-note"
 
 /**
@@ -30,7 +31,9 @@ function wikiLinks(linkMap: Record<string, string>, base = "/n/", noun = "note")
         let last = 0
         for (const m of child.value.matchAll(WIKI_LINK)) {
           if (m.index > last) out.push({ type: "text", value: child.value.slice(last, m.index) })
-          const id = linkMap[m[1].trim().toLowerCase()]
+          const title = m[1].trim().toLowerCase()
+          // hasOwn: "Constructor" is a page, not JavaScript's own `constructor`.
+          const id = Object.hasOwn(linkMap, title) ? linkMap[title] : undefined
           const link: MdLink = {
             type: "link",
             url: id ? `${base}${id}` : MISSING,

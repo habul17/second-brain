@@ -27,7 +27,6 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           key={`${folder}-${round}`}
           items={items}
           remaining={Math.min(left - items.length, perRound)}
-          tomorrow={0}
           round={round}
           progress={progress}
           moreHref={`/review?folder=${folder}&round=${round + 1}`}
@@ -40,7 +39,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
     const [items, stats, week] = await Promise.all([limit ? dueCards(user.id, tz, limit) : [], cardStats(user.id, tz), weekRemembered(user.id)])
     // For the one quiet line on "Done!": the streak (with savers) and, from week 2, how much you remembered.
     const progress = { streak: stats.streak, reviewedToday: stats.reviewedToday, lastSaved: stats.lastSaved, week }
-    return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} tomorrow={today.tomorrow} round={round} progress={progress} />
+    return <CardReview key={round} items={items} remaining={Math.min(today.due - items.length, today.perRound)} next={today.next} round={round} progress={progress} />
   }
 
   // ?go=5 is "Keep going · 5 more min": a short extra round instead of the whole daily time.

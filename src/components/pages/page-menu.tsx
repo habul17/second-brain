@@ -25,6 +25,8 @@ export function PageMenu({
   folders,
   cards,
   beforeDelete,
+  onKept,
+  onDeleted,
 }: {
   pageId: string
   title: string
@@ -33,6 +35,9 @@ export function PageMenu({
   cards: number
   /** Stops the page saving itself, so a save can't land after the delete. */
   beforeDelete: () => Promise<void>
+  /** The delete didn't go through: the page saves itself again. */
+  onKept: () => void
+  onDeleted: () => void
 }) {
   const router = useRouter()
   const userId = useUserId()
@@ -48,8 +53,8 @@ export function PageMenu({
       .flatMap((f) => [{ folder: f, depth }, ...tree(f.id, depth + 1)])
 
   async function moveTo(target: string | null) {
-    const res = await movePageAction(pageId, target)
-    if (!res.ok) return void toast(res.error)
+    const res = await movePageAction(pageId, target).catch(() => null)
+    if (!res?.ok) return void toast(res?.error ?? "Couldn't move it. Check your connection.")
     setHere(target)
     setMoving(false)
     toast(`Moved to ${target ? (folders.find((f) => f.id === target)?.name ?? "the folder") : "Library"}`)
@@ -65,7 +70,7 @@ export function PageMenu({
       </div>
 
       <PickSheet open={moving} onOpenChange={setMoving} title="Move to" description={`Pick where ${title} goes`}>
-        <div className="grid max-h-[60svh] overflow-y-auto">
+        <div className="grid max-h-[60svh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
           {[{ folder: null, depth: 0 }, ...tree(null, 1)].map(({ folder, depth }) => {
             const id = folder?.id ?? null
             return (
@@ -85,7 +90,13 @@ export function PageMenu({
         description={detail}
         onConfirm={async () => {
           await beforeDelete()
-          await deletePageAction(pageId)
+          try {
+            await deletePageAction(pageId)
+          } catch (e) {
+            onKept()
+            throw e
+          }
+          onDeleted()
           forgetPage(userId, pageId)
           router.replace("/library")
           router.refresh()

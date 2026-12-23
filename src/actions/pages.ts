@@ -5,24 +5,29 @@ import { z } from "zod"
 import {
   createFolder,
   createPage,
+  createWrittenPage,
   deleteFolder,
   deletePage,
   folderContents,
+  getPage,
   moveFolder,
   movePage,
   PageError,
   renameFolder,
-  updatePage,
+  savePage,
+  type Saved,
 } from "@/server/pages"
+import { noZeros } from "@/lib/clean-text"
 import { sharedPage } from "@/lib/shared"
-import { getUser, requireUser } from "@/server/session"
+import { withoutWords } from "@/server/safe-error"
+import { getUser, requireUser, requireWriter } from "@/server/session"
 
 const id = z.uuid()
 const folderId = id.nullable()
-const name = z.string().trim().min(1, "Give it a name.").max(80, "Keep it under 80 characters.")
+const name = z.string().overwrite(noZeros).trim().min(1, "Give it a name.").max(80, "Keep it under 80 characters.")
 const pageInput = z.object({
-  title: z.string().trim().min(1).max(200),
-  body: z.string().max(200_000, "This page is too long. Split it into two pages."),
+  title: z.string().overwrite(noZeros).trim().min(1).max(200),
+  body: z.string().overwrite(noZeros).max(200_000, "This page is too long. Split it into two pages."),
 })
 
 export type PageResult = { ok: true; id: string } | { ok: false; error: string }
@@ -36,19 +41,45 @@ async function run(fn: () => Promise<{ id: string }>, refresh = true): Promise<P
   } catch (e) {
     if (e instanceof PageError) return { ok: false, error: e.message }
     if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Check the page." }
-    throw e
+    throw withoutWords(e)
   }
 }
 
-/** A new page's first save. */
-export async function createPageAction(folder: string | null, input: { title: string; body: string }) {
-  const user = await requireUser()
-  return run(() => createPage(user.id, folderId.parse(folder), pageInput.parse(input)), false)
+const versions = z.array(z.string().max(20)).max(50)
+
+/** `why`: the page was deleted ("gone") or changed somewhere else ("changed"), so nothing was written over. */
+export type SavePageResult = PageResult | { ok: false; error: string; why: "gone" | "changed" }
+
+async function written(pageId: string, fn: () => Promise<Saved>): Promise<SavePageResult> {
+  let why: Saved = "saved"
+  const res = await run(async () => {
+    why = await fn()
+    return { id: pageId }
+  }, false)
+  if (!res.ok || why === "saved") return res
+  return { ok: false, error: "This page changed somewhere else.", why }
 }
 
-export async function savePageAction(pageId: string, input: { title: string; body: string }) {
-  const user = await requireUser()
-  return run(() => updatePage(user.id, id.parse(pageId), pageInput.parse(input)), false)
+/**
+ * A new page's first save. `newId` is made in the browser, so a retry never makes a second page.
+ * `writer`: whose screen it was written on. Someone else may have logged in from another tab: the page isn't theirs.
+ */
+export async function createPageAction(folder: string | null, input: { title: string; body: string }, newId: string, known: string[], writer: string): Promise<SavePageResult> {
+  const user = await requireWriter()
+  if (user.id !== writer) return { ok: false, error: "You're logged in as someone else now. Reload this page." }
+  return written(newId, () => createWrittenPage(user.id, folderId.parse(folder), pageInput.parse(input), id.parse(newId), versions.parse(known)))
+}
+
+export async function savePageAction(pageId: string, input: { title: string; body: string }, known: string[]): Promise<SavePageResult> {
+  const user = await requireWriter()
+  return written(pageId, () => savePage(user.id, id.parse(pageId), pageInput.parse(input), versions.parse(known)))
+}
+
+/** The page as it is now, for a copy that has been open for a while. Null: it was deleted. */
+export async function readPageAction(pageId: string) {
+  const user = await requireWriter()
+  const page = await getPage(user.id, id.parse(pageId))
+  return page && { title: page.title, body: page.body }
 }
 
 export async function movePageAction(pageId: string, folder: string | null) {

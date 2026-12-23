@@ -7,7 +7,7 @@ import { db } from "@/db"
 import { notes } from "@/db/schema"
 import { recordReview } from "@/server/review"
 import { runTests, type RunResult } from "@/server/runner"
-import { requireUser } from "@/server/session"
+import { requireOwner } from "@/server/session"
 
 const reviewResult = z.object({
   noteId: z.uuid(),
@@ -22,14 +22,14 @@ const reviewResult = z.object({
 })
 
 export async function submitReviewAction(raw: z.input<typeof reviewResult>) {
-  const user = await requireUser()
+  const user = await requireOwner()
   const { due } = await recordReview(user.id, reviewResult.parse(raw))
   revalidatePath("/", "layout")
   return { due: due.toISOString() }
 }
 
 export async function runCodeAction(noteId: string, code: string): Promise<RunResult | { error: string }> {
-  const user = await requireUser()
+  const user = await requireOwner()
   if (code.length > 50_000) return { error: "That code is too long." }
   const [note] = await db
     .select({ harness: notes.harness, testCases: notes.testCases })

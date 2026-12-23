@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { createApiKey, revokeApiKey } from "@/server/api-keys"
-import { saveSubscription, sendToUser } from "@/server/push"
+import { removeSubscription, saveSubscription, sendToUser } from "@/server/push"
 import { requireUser } from "@/server/session"
 import { isValidTimeZone, updateSettings } from "@/server/settings"
 
 /** The browser tells us its time zone, so "today", streaks and reminders follow the user's clock. */
 export async function syncTimezoneAction(timeZone: string) {
   const user = await requireUser()
-  if (!isValidTimeZone(timeZone)) return
+  if (!(await isValidTimeZone(timeZone))) return
   await updateSettings(user.id, { timezone: timeZone })
 }
 
@@ -34,9 +34,12 @@ export async function setDailyMinutesAction(minutes: number) {
   revalidatePath("/", "layout")
 }
 
+/** The browsers' own push services (Chrome, Edge, Firefox, Safari), so our server never calls an address someone made up. */
+const PUSH_HOST = /^(?:(?:android|fcm)\.googleapis\.com|jmt17\.google\.com|updates\.push\.services\.mozilla\.com|(?:[a-z0-9-]+\.)+(?:notify\.windows|push\.apple)\.com)$/
+
 const pushSubscription = z.object({
-  endpoint: z.url(),
-  keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
+  endpoint: z.url({ protocol: /^https$/, hostname: PUSH_HOST }).max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 })
 
 const reminderTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -46,6 +49,18 @@ export async function enableRemindersAction(sub: z.input<typeof pushSubscription
   await saveSubscription(user.id, pushSubscription.parse(sub))
   await updateSettings(user.id, { remindersEnabled: true, reminderTime: reminderTime.parse(time) })
   revalidatePath("/settings")
+}
+
+/** Reminders are on for the account and allowed in this browser: this device gets them too (see keepDevice). */
+export async function rememberDeviceAction(sub: z.input<typeof pushSubscription>) {
+  const user = await requireUser()
+  await saveSubscription(user.id, pushSubscription.parse(sub))
+}
+
+/** Logging out: this device stops getting the account's reminders. Its other devices keep theirs. */
+export async function forgetDeviceAction(endpoint: string) {
+  const user = await requireUser()
+  await removeSubscription(user.id, z.string().max(1000).parse(endpoint))
 }
 
 export async function disableRemindersAction() {

@@ -2,19 +2,21 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { noZeros } from "@/lib/clean-text"
 import { importPages, startImport } from "@/server/import"
 import { isOwner } from "@/server/owner"
 import { PageError } from "@/server/pages"
+import { withoutWords } from "@/server/safe-error"
 import { requireUser } from "@/server/session"
 
-const folderName = z.string().trim().min(1).max(80)
+const folderName = z.string().overwrite(noZeros).trim().min(1).max(80)
 const batch = z
   .array(
     z.object({
       id: z.uuid(),
       path: z.array(folderName).max(30),
-      title: z.string().trim().min(1).max(200),
-      body: z.string().max(100_000),
+      title: z.string().overwrite(noZeros).trim().min(1).max(200),
+      body: z.string().overwrite(noZeros).max(100_000),
     }),
   )
   .min(1)
@@ -35,7 +37,7 @@ async function run<T>(fn: () => Promise<T>): Promise<ImportResult<T>> {
   } catch (e) {
     if (e instanceof PageError) return { ok: false, error: e.message }
     if (e instanceof z.ZodError) return { ok: false, error: "Some pages couldn't be read." }
-    throw e
+    throw withoutWords(e)
   }
 }
 

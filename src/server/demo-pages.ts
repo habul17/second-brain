@@ -1,7 +1,8 @@
 import "server-only"
-import { and, eq } from "drizzle-orm"
+import { and, eq, notExists, notInArray } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { db } from "@/db"
-import { pageCards } from "@/db/schema"
+import { folders, pageCards, pages } from "@/db/schema"
 import { addCard } from "@/server/cards"
 import { createFolder, createPage } from "@/server/pages"
 
@@ -28,6 +29,27 @@ const SAMPLES = [
     ],
   },
 ]
+
+/** Signing in from the demo: its sample pages stay behind. One you changed (or made a card on) is yours, so it comes along. */
+export async function dropDemoPages(userId: string) {
+  for (const s of SAMPLES) {
+    const ownCard = db
+      .select({ id: pageCards.id })
+      .from(pageCards)
+      .where(and(eq(pageCards.pageId, pages.id), notInArray(pageCards.front, s.cards.map((c) => c.front))))
+    await db.delete(pages).where(and(eq(pages.userId, userId), eq(pages.title, s.title), eq(pages.body, s.body), notExists(ownCard)))
+  }
+  // Their folder too, unless something is still in it.
+  const inside = alias(folders, "inside")
+  await db.delete(folders).where(
+    and(
+      eq(folders.userId, userId),
+      eq(folders.name, "Sample"),
+      notExists(db.select({ id: pages.id }).from(pages).where(eq(pages.folderId, folders.id))),
+      notExists(db.select({ id: inside.id }).from(inside).where(eq(inside.parentId, folders.id))),
+    ),
+  )
+}
 
 /** "Try the demo" in the simple app: a folder of sample pages whose cards are due now, so the daily review shows at once. */
 export async function seedDemoPages(userId: string) {

@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-5xl px-6 pt-8 pb-28 sm:pt-12 sm:pb-24 has-[[data-full]]:max-w-none has-[[data-full]]:p-0">{children}</main>
         <TabBar place="bottom" />
         <TimezoneSync saved={settings.timezone} />
-        <RegisterServiceWorker />
+        <RegisterServiceWorker remind={settings.remindersEnabled ? user.id : null} />
         <PendingShare />
       </div>
     </UserIdProvider>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Check, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { addCardAction, deleteCardAction, makeCardsAction, restoreCardAction, unmakeCardsAction, updateCardAction } from "@/actions/cards"
@@ -45,23 +45,35 @@ function Box({ value, onChange, onEnter, label, autoFocus, hint }: { value: stri
   )
 }
 
+/** A card half typed when its screen was closed, by page: its boxes open again with the words in them. */
+const halfTyped = new Map<string, { front: string; back: string }>()
+
 /** Question and answer boxes. Used to add a card and to fix one. */
 export function CardForm({
   initial,
+  keep,
   submitLabel,
   autoFocus,
   onSubmit,
   onCancel,
 }: {
   initial?: PageCard
+  /** The page this new card is for: its words are kept if the screen closes. */
+  keep?: string
   submitLabel: string
   autoFocus?: boolean
   /** Return an error to keep the words; return nothing and the form clears (or closes). */
   onSubmit: (input: { front: string; back: string }) => Promise<string | void>
   onCancel?: () => void
 }) {
-  const [front, setFront] = useState(initial?.front ?? "")
-  const [back, setBack] = useState(initial?.back ?? "")
+  const start = initial ?? (keep ? halfTyped.get(keep) : undefined)
+  const [front, setFront] = useState(start?.front ?? "")
+  const [back, setBack] = useState(start?.back ?? "")
+  useEffect(() => {
+    if (!keep) return
+    if (front.trim() || back.trim()) halfTyped.set(keep, { front, back })
+    else halfTyped.delete(keep)
+  }, [keep, front, back])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -125,7 +137,7 @@ function PickCards({ found, onAdd, onWrite }: { found: FoundCard[]; onAdd: (pick
           return (
             <li key={c.key} className="py-1 first:pt-0">
               <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.key)} className="flex w-full items-start gap-4 py-3 text-left">
-                <span className={cn("grid min-w-0 flex-1 gap-1.5 transition-opacity", !on && "opacity-45")}>
+                <span className={cn("grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 transition-opacity", !on && "opacity-45")}>
                   <span className="font-medium break-words whitespace-pre-wrap"><MathText>{c.front}</MathText></span>
                   <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{c.back}</MathText></span>
                 </span>
@@ -177,13 +189,13 @@ export function CardsView({
   const [cards, setCards] = useState(initial)
   const [found, setFound] = useState(startFound)
   // No cards yet: lines to make cards from open straight on the pick list; with none, on the boxes.
-  const [adding, setAdding] = useState((startAdding || initial.length === 0) && startFound.length === 0)
-  const [picking, setPicking] = useState(initial.length === 0 && startFound.length > 0)
+  const [adding, setAdding] = useState(() => halfTyped.has(page.id) || ((startAdding || initial.length === 0) && startFound.length === 0))
+  const [picking, setPicking] = useState(() => !halfTyped.has(page.id) && initial.length === 0 && startFound.length > 0)
   const [editing, setEditing] = useState<string | null>(null)
 
   async function make(picked: string[]) {
-    const res = await makeCardsAction(page.id, { shown: found.map((c) => c.key), picked })
-    if (!res.ok) return void toast(res.error)
+    const res = await makeCardsAction(page.id, { shown: found.map((c) => c.key), picked }).catch(() => null)
+    if (!res?.ok) return void toast(res?.error ?? "Couldn't add them. Check your connection.")
     setCards((c) => [...c, ...res.made])
     setFound(res.found)
     setPicking(false)
@@ -191,12 +203,13 @@ export function CardsView({
     if (!res.made.length) return
     const ids = new Set(res.made.map((c) => c.id))
     toast(`${plural(res.made.length)} added`, {
+      duration: 10_000,
       action: {
         label: "Undo",
         // The cards go, and their lines can be picked again.
         onClick: async () => {
-          const undo = await unmakeCardsAction(page.id, { cardIds: [...ids], keys: res.keys })
-          if (!undo.ok) return void toast(undo.error)
+          const undo = await unmakeCardsAction(page.id, { cardIds: [...ids], keys: res.keys }).catch(() => null)
+          if (!undo?.ok) return void toast(undo?.error ?? "Couldn't undo it. Check your connection.")
           setCards((c) => c.filter((x) => !ids.has(x.id)))
           setFound(undo.found)
         },
@@ -213,16 +226,23 @@ export function CardsView({
   async function remove(card: PageCard) {
     const at = cards.findIndex((x) => x.id === card.id)
     setCards((c) => c.filter((x) => x.id !== card.id))
-    const deleted = await deleteCardAction(card.id)
+    const back = (again: PageCard) => setCards((c) => (c.some((x) => x.id === again.id) ? c : [...c.slice(0, at), again, ...c.slice(at)]))
+    const deleted = await deleteCardAction(card.id).catch(() => undefined)
+    // Not deleted: it comes back where it was.
+    if (deleted === undefined) {
+      back(card)
+      return void toast("Couldn't delete it. Check your connection.")
+    }
     if (!deleted) return
     toast("Card deleted", {
+      duration: 10_000,
       action: {
         label: "Undo",
         // The same card comes back in the same place, with its review dates kept.
         onClick: async () => {
-          const res = await restoreCardAction(deleted)
-          if (!res.ok) return void toast(res.error)
-          setCards((c) => (c.some((x) => x.id === res.card.id) ? c : [...c.slice(0, at), res.card, ...c.slice(at)]))
+          const res = await restoreCardAction(deleted).catch(() => null)
+          if (!res?.ok) return void toast(res?.error ?? "Couldn't bring it back. Check your connection.")
+          back(res.card)
         },
       },
     })
@@ -287,7 +307,7 @@ export function CardsView({
                     />
                   ) : (
                     <div className="flex items-start gap-2">
-                      <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 gap-1.5 py-1 text-left">
+                      <button type="button" onClick={() => setEditing(card.id)} aria-label={`Fix this card: ${card.front}`} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 py-1 text-left">
                         <span className="font-medium break-words whitespace-pre-wrap"><MathText>{card.front}</MathText></span>
                         <span className="break-words whitespace-pre-wrap text-muted-foreground"><MathText>{card.back}</MathText></span>
                       </button>
@@ -304,6 +324,7 @@ export function CardsView({
           {adding ? (
             <div className="grid gap-6">
               <CardForm
+                keep={page.id}
                 submitLabel="Add card"
                 autoFocus
                 onSubmit={add}

@@ -8,7 +8,7 @@ export const scrim =
 
 /** A pop-up: no fill or shadow, a hand-drawn grey box (PenBox, drawn by the part itself) around it. */
 export const panel =
-  "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-6 bg-background p-6 text-foreground outline-none duration-150 sm:p-7 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+  "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-6 bg-background p-6 text-foreground outline-none duration-150 sm:p-7 [@media(max-height:30rem)]:max-h-[calc(100svh-1rem)] [@media(max-height:30rem)]:overflow-y-auto data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
 
 /** A menu that drops from a button (⋯, a picker): filled, because it floats over words. */
 export const menu =

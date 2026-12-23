@@ -4,7 +4,7 @@ import { strToU8, zipSync, type Zippable } from "fflate"
 import { db } from "@/db"
 import { folders, pageCards, pages } from "@/db/schema"
 
-const safe = (name: string) => name.replace(/[\\/:*?"<>|\n\r]+/g, "-").trim().slice(0, 100) || "Untitled"
+const safe = (name: string) => name.replace(/[\\/:*?"<>|\n\r]+/g, "-").trim().replace(/^\.+/, "").slice(0, 100) || "Untitled"
 
 /** One CSV cell: quoted, with inner quotes doubled. */
 const cell = (s: string) => `"${s.replace(/"/g, '""')}"`
@@ -37,7 +37,9 @@ export async function buildPagesExport(userId: string) {
     let path = [...dir, `${safe(p.title)}.md`].join("/")
     for (let i = 2; used.has(path.toLowerCase()); i++) path = [...dir, `${safe(p.title)} ${i}.md`].join("/")
     used.add(path.toLowerCase())
-    files[path] = strToU8(p.body)
+    // A name a file can't have ("What is DNA?") goes on top, so importing it again brings the real title back.
+    const asIs = path.split("/").at(-1) === `${p.title}.md` && !p.body.startsWith("---")
+    files[path] = strToU8(asIs ? p.body : `---\ntitle: ${JSON.stringify(p.title)}\n---\n\n${p.body}`)
   }
 
   if (cardRows.length) {

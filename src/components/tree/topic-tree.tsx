@@ -10,7 +10,7 @@ import { Underline } from "@/components/scribbles"
 import { archiveTopicAction, createTopicAction, deleteTopicAction, renameTopicAction } from "@/actions/library"
 import { archiveWithUndo } from "@/components/note/archive"
 import { NameDialog } from "@/components/name-dialog"
-import { ConfirmDelete } from "@/components/section-actions"
+import { ConfirmDelete, withArchived } from "@/components/section-actions"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,7 +100,7 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
               </span>
             )}
           </button>
-          {editable && <FolderMenu sectionId={sectionId} topic={t} depth={depth} noteCount={all.length} hasSubtopics={subtopics.length > 0} />}
+          {editable && <FolderMenu sectionId={sectionId} topic={t} depth={depth} noteCount={all.length} archivedCount={[t, ...subtopics].reduce((n, x) => n + x.archived, 0)} hasSubtopics={subtopics.length > 0} />}
         </div>
         {isOpen && (
           <div role="group" className="grid grid-cols-[minmax(0,1fr)] gap-px">
@@ -153,13 +153,14 @@ export function TopicTree({ sectionId, topics, activeNoteId, compact, editable, 
   )
 }
 
-type Target = { topic: TreeTopic; noteCount: number; hasSubtopics: boolean }
+type Target = { topic: TreeTopic; noteCount: number; archivedCount: number; hasSubtopics: boolean }
 
 export function FolderMenu({
   sectionId,
   topic,
   depth,
   noteCount,
+  archivedCount,
   hasSubtopics,
   shown,
 }: {
@@ -167,12 +168,14 @@ export function FolderMenu({
   topic: TreeTopic
   depth: number
   noteCount: number
+  /** Its archived notes (and its subtopics'): deleting takes them too. */
+  archivedCount: number
   hasSubtopics: boolean
   /** Always visible, not only on hover. */
   shown?: boolean
 }) {
   const router = useRouter()
-  const self: Target = { topic, noteCount, hasSubtopics }
+  const self: Target = { topic, noteCount, archivedCount, hasSubtopics }
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<Target | null>(null)
   const [deleting, setDeleting] = useState<Target | null>(null)
@@ -246,8 +249,8 @@ export function FolderMenu({
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Delete "${deleting?.topic.name ?? ""}"?`}
         description={
-          deleting && deleting.noteCount > 0
-            ? `This deletes ${plural(deleting.noteCount, "note")} inside it${deleting.hasSubtopics ? " and its subtopics" : ""}, with their review history. You can't undo this.`
+          deleting && deleting.noteCount + deleting.archivedCount > 0
+            ? `This deletes ${withArchived(deleting.noteCount, deleting.archivedCount)} inside it${deleting.hasSubtopics ? " and its subtopics" : ""}, with their review history. You can't undo this.`
             : "It's empty. You can't undo this."
         }
         onConfirm={async () => {

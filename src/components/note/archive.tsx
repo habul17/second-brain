@@ -7,11 +7,14 @@ import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { IconButton, QuietButton } from "@/components/kit"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
+const FAILED = "That didn't work. Check your connection."
+
 type Router = ReturnType<typeof useRouter>
 
 /** Runs an archive, then shows a toast with Undo. Undo brings the notes back with their reviews as they were. */
 export async function archiveWithUndo(run: () => Promise<string[]>, router: Router, what: string) {
-  const ids = await run()
+  const ids = await run().catch(() => null)
+  if (!ids) return void toast(FAILED)
   router.refresh()
   if (!ids.length) {
     toast("Nothing to archive here.")
@@ -21,7 +24,7 @@ export async function archiveWithUndo(run: () => Promise<string[]>, router: Rout
     action: {
       label: "Undo",
       onClick: async () => {
-        await unarchiveNotesAction(ids, false)
+        if (!(await unarchiveNotesAction(ids, false).then(() => true, () => false))) return void toast(FAILED)
         router.refresh()
       },
     },
@@ -37,7 +40,7 @@ export function ArchiveNoteButton({ noteId, archived }: { noteId: string; archiv
         label="Bring back"
         title="Bring back (reviews start fresh)"
         onClick={async () => {
-          await unarchiveNotesAction([noteId], true)
+          if (!(await unarchiveNotesAction([noteId], true).then(() => true, () => false))) return void toast(FAILED)
           router.refresh()
           toast("Brought back. Its reviews start fresh, from tomorrow.")
         }}
@@ -79,7 +82,7 @@ export function BringBackButton({ noteId }: { noteId: string }) {
     <QuietButton
       className="shrink-0"
       onClick={async () => {
-        await unarchiveNotesAction([noteId], true)
+        if (!(await unarchiveNotesAction([noteId], true).then(() => true, () => false))) return void toast(FAILED)
         router.refresh()
         toast("Brought back. Its reviews start fresh, from tomorrow.")
       }}

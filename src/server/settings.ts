@@ -1,6 +1,6 @@
 import "server-only"
 import { cache } from "react"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { settings } from "@/db/schema"
 
@@ -24,9 +24,11 @@ export async function updateSettings(userId: string, patch: Partial<Omit<Setting
   await db.update(settings).set(patch).where(eq(settings.userId, userId))
 }
 
-export function isValidTimeZone(tz: string) {
+/** Known here and in the database. Each keeps its own list, and a zone missing from one would break every screen. */
+export async function isValidTimeZone(tz: string) {
   try {
     new Intl.DateTimeFormat("en", { timeZone: tz })
+    await db.execute(sql`select now() at time zone ${tz}`)
     return true
   } catch {
     return false

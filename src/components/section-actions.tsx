@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { unstable_rethrow, useRouter } from "next/navigation"
 import { ArrowDown, ArrowUp, Ellipsis, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react"
+import { toast } from "sonner"
 import {
   createTopicAction,
   deleteSectionAction,
@@ -10,7 +11,7 @@ import {
   reorderSectionsAction,
   setSectionPausedAction,
 } from "@/actions/library"
-import { IconButton, PenButton, QuietButton } from "@/components/kit"
+import { ErrorText, IconButton, PenButton, QuietButton } from "@/components/kit"
 import { NameDialog } from "@/components/name-dialog"
 import {
   AlertDialog,
@@ -43,13 +44,21 @@ export function ConfirmDelete({
   onConfirm: () => Promise<void>
 }) {
   const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setFailed(false)
+        onOpenChange(next)
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {failed && <ErrorText>That didn&apos;t work. Check your connection.</ErrorText>}
         <div className="relative flex items-center justify-end gap-6">
           <AlertDialogCancel asChild>
             <QuietButton disabled={pending}>Keep it</QuietButton>
@@ -59,9 +68,14 @@ export function ConfirmDelete({
             busy={pending}
             onClick={async () => {
               setPending(true)
+              setFailed(false)
               try {
                 await onConfirm()
                 onOpenChange(false)
+              } catch (e) {
+                // "Go to another page" also arrives as an error: that one is Next's own.
+                unstable_rethrow(e)
+                setFailed(true)
               } finally {
                 setPending(false)
               }
@@ -75,19 +89,27 @@ export function ConfirmDelete({
   )
 }
 
+const FAILED = "That didn't work. Check your connection."
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+/** "3 notes and 2 archived notes": archived ones are out of sight, but deleting takes them too. */
+export const withArchived = (notes: number, archived: number) =>
+  [notes > 0 && plural(notes, "note"), archived > 0 && plural(archived, "archived note")].filter(Boolean).join(" and ")
 
 export function SectionMenu({
   section,
   order,
   topicCount,
   noteCount,
+  archivedCount,
 }: {
   section: { id: string; name: string; paused: boolean }
   /** Every section id, top to bottom, for moving this one. */
   order: string[]
   topicCount: number
   noteCount: number
+  archivedCount: number
 }) {
   const router = useRouter()
   const [renaming, setRenaming] = useState(false)
@@ -97,12 +119,12 @@ export function SectionMenu({
   async function move(by: -1 | 1) {
     const next = [...order]
     ;[next[index], next[index + by]] = [next[index + by], next[index]]
-    await reorderSectionsAction(next)
+    await reorderSectionsAction(next).catch(() => toast(FAILED))
     router.refresh()
   }
 
   async function setPaused(paused: boolean) {
-    await setSectionPausedAction(section.id, paused)
+    await setSectionPausedAction(section.id, paused).catch(() => toast(FAILED))
     router.refresh()
   }
 
@@ -161,8 +183,8 @@ export function SectionMenu({
         onOpenChange={setDeleting}
         title={`Delete "${section.name}"?`}
         description={
-          noteCount > 0
-            ? `This deletes ${plural(topicCount, "topic")} and ${plural(noteCount, "note")}, with all their review history. You can't undo this.`
+          noteCount + archivedCount > 0
+            ? `This deletes ${plural(topicCount, "topic")} and ${withArchived(noteCount, archivedCount)}, with all their review history. You can't undo this.`
             : "This section is empty. You can't undo this."
         }
         onConfirm={() => deleteSectionAction(section.id)}

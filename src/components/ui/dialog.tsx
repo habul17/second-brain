@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { IconButton } from "@/components/kit"
 import { panel, scrim } from "@/components/pen"
+import { useFocusBack } from "@/components/ui/focus-back"
 import { PenBox } from "@/components/scribbles"
 import { XIcon } from "lucide-react"
 
@@ -50,16 +51,28 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const focus = useFocusBack()
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(panel, className)}
+        // Straight to the box to type in. (Not autoFocus: that comes too early, and closing couldn't go back to the button that opened this.)
+        onOpenAutoFocus={(e) => {
+          focus.remember()
+          if (onOpenAutoFocus) return onOpenAutoFocus(e)
+          const box = (e.target as HTMLElement).querySelector<HTMLElement>("input, textarea")
+          if (!box) return
+          e.preventDefault()
+          box.focus()
+        }}
+        onCloseAutoFocus={focus.giveBack}
         {...props}
       >
         <PenBox />

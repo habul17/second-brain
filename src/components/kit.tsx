@@ -316,8 +316,10 @@ export function FocusScreen({ header, className, children }: { header: ReactNode
   return (
     // data-full: the app's frame drops its own width and padding.
     <div data-focus data-full className="mx-auto flex min-h-svh w-full max-w-read flex-col px-6 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <header className="flex h-12 items-center justify-between gap-3">{header}</header>
-      <main className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10", className)}>{children}</main>
+      {/* Stays in view on a long page: the way out, and whether it's saved. */}
+      <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-3 bg-background">{header}</header>
+      {/* Not <main>: the app's frame already has one. */}
+      <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 pt-10", className)}>{children}</div>
     </div>
   )
 }

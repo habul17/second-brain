@@ -1,9 +1,9 @@
 import "server-only"
-import { and, asc, count, eq, gt, gte, inArray, sql } from "drizzle-orm"
+import { and, asc, count, eq, gt, gte, inArray, min, ne, sql } from "drizzle-orm"
 import { db } from "@/db"
-import { folders, pageCardLines, pageCardReviews, pageCards, pages } from "@/db/schema"
+import { folders, pageCardLines, pageCardReviews, pageCards, pages, settings } from "@/db/schema"
 import { cardKey, findCards, type FoundCard } from "@/lib/card-lines"
-import { newCard, schedule, type ReviewRating } from "@/server/fsrs"
+import { cardSchedule, newCard, type ReviewRating } from "@/server/fsrs"
 import { PageError } from "@/server/pages"
 import { addDays, localDate } from "@/server/stats"
 
@@ -178,11 +178,18 @@ export async function dueCards(userId: string, timeZone: string, limit: number):
     .limit(limit)
 }
 
+/** A coming day in words: "tomorrow", "Friday", or "in 12 days". */
+function dayName(date: Date, today: string, timeZone: string) {
+  const days = Math.round((Date.parse(localDate(date, timeZone)) - Date.parse(today)) / 86_400_000)
+  if (days <= 1) return "tomorrow"
+  return days < 7 ? date.toLocaleDateString("en", { weekday: "long", timeZone }) : `in ${days} days`
+}
+
 /** What Home needs: is there a review today, and how big is it. */
 export async function todayCards(userId: string, timeZone: string, dailyMinutes: number) {
   const day = localDate(new Date(), timeZone)
   const since = new Date(Date.now() - 36 * 60 * 60 * 1000)
-  const [[due], [done], [any], [tomorrow]] = await Promise.all([
+  const [[due], [done], [any], [next]] = await Promise.all([
     db.select({ n: count() }).from(pageCards).where(dueToday(userId, timeZone)),
     db
       .select({ n: count() })
@@ -196,15 +203,24 @@ export async function todayCards(userId: string, timeZone: string, dailyMinutes:
       ),
     db.select({ n: count() }).from(pageCards).where(eq(pageCards.userId, userId)),
     db
-      .select({ n: count() })
+      .select({ due: min(pageCards.due) })
       .from(pageCards)
-      .where(and(eq(pageCards.userId, userId), sql`${pageCards.due} >= ${endOfToday(timeZone)}`, sql`${pageCards.due} < ${endOfToday(timeZone)} + interval '1 day'`)),
+      .where(and(eq(pageCards.userId, userId), sql`${pageCards.due} >= ${endOfToday(timeZone)}`)),
   ])
   // Today's round is used up once you've answered a round's worth: the rest waits (or "Keep going").
   const perRound = cardsFor(dailyMinutes)
   const round = Math.min(due.n, Math.max(0, perRound - done.n))
   // "Keep going" promises one more round at most, never the whole pile.
-  return { hasCards: any.n > 0, due: due.n, more: Math.min(due.n, perRound), reviewed: done.n, round, perRound, tomorrow: tomorrow.n }
+  return {
+    hasCards: any.n > 0,
+    due: due.n,
+    more: Math.min(due.n, perRound),
+    reviewed: done.n,
+    round,
+    perRound,
+    // Cards still waiting for their turn come first.
+    next: due.n > round ? "tomorrow" : next.due ? dayName(next.due, day, timeZone) : null,
+  }
 }
 
 /** A card's schedule, as it was before an answer, so Undo can put it back. */
@@ -233,7 +249,8 @@ export async function answerCard(userId: string, cardId: string, rating: ReviewR
       state: row.state,
       lastReview: row.lastReview,
     }
-    await tx.update(pageCards).set(schedule(row, rating)).where(eq(pageCards.id, cardId))
+    const [zone] = await tx.select({ timezone: settings.timezone }).from(settings).where(eq(settings.userId, userId))
+    await tx.update(pageCards).set(cardSchedule(row, rating, zone?.timezone ?? "UTC")).where(eq(pageCards.id, cardId))
     const [review] = await tx.insert(pageCardReviews).values({ userId, cardId, rating, durationMs }).returning({ id: pageCardReviews.id })
     return { reviewId: review.id, before }
   })
@@ -253,7 +270,8 @@ export async function undoAnswer(userId: string, reviewId: string, before: CardS
     const [newer] = await tx
       .select({ n: count() })
       .from(pageCardReviews)
-      .where(and(eq(pageCardReviews.cardId, review.cardId), gt(pageCardReviews.reviewedAt, review.reviewedAt)))
+      // Not the answer itself: the database keeps finer time than JavaScript, so it would look newer than its own copy.
+      .where(and(eq(pageCardReviews.cardId, review.cardId), ne(pageCardReviews.id, reviewId), gt(pageCardReviews.reviewedAt, review.reviewedAt)))
     if (newer.n > 0) throw new PageError("That answer can't be undone now.")
     await tx.update(pageCards).set(before).where(and(eq(pageCards.id, review.cardId), eq(pageCards.userId, userId)))
     await tx.delete(pageCardReviews).where(eq(pageCardReviews.id, reviewId))
@@ -262,7 +280,6 @@ export async function undoAnswer(userId: string, reviewId: string, before: CardS
 
 /** For You: answers per local day (with the streak), today's minutes, and the share not forgotten in 30 days. */
 export async function cardStats(userId: string, timeZone: string, days = 26 * 7) {
-  const since = new Date(Date.now() - (days + 1) * 24 * 60 * 60 * 1000)
   const [rows, [kept]] = await Promise.all([
     db
       .select({
@@ -271,7 +288,8 @@ export async function cardStats(userId: string, timeZone: string, days = 26 * 7)
         ms: sql<number>`coalesce(sum(${pageCardReviews.durationMs}), 0)::int`,
       })
       .from(pageCardReviews)
-      .where(and(eq(pageCardReviews.userId, userId), gt(pageCardReviews.reviewedAt, since)))
+      // Every day ever: a streak can be longer than the weeks shown.
+      .where(eq(pageCardReviews.userId, userId))
       .groupBy(sql`1`),
     db
       .select({ total: count(), kept: sql<number>`count(*) filter (where ${pageCardReviews.rating} > 1)::int` })
@@ -294,7 +312,8 @@ export async function cardStats(userId: string, timeZone: string, days = 26 * 7)
     today,
     // Any review today counts as at least a minute: "0 min" right after a review feels like nothing happened.
     minutesToday: byDay.has(today) ? Math.max(1, Math.round((byDay.get(today)?.ms ?? 0) / 60000)) : 0,
-    remembered: kept.total ? Math.round((kept.kept / kept.total) * 100) : null,
+    // After a few answers it says nothing true: one "Forgot" on the first day would read "0% remembered".
+    remembered: kept.total >= 20 ? Math.round((kept.kept / kept.total) * 100) : null,
   }
 }
 

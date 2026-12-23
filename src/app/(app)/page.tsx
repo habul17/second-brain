@@ -88,7 +88,7 @@ export default async function HomePage() {
  * Home for everyone but the owner: one thing to do. Today's review when cards are due; "All done!" once today's
  * round is answered (the rest waits, or "Keep going"); New page before there are any cards.
  */
-function CardsHome({ hasCards, more, round, tomorrow }: Awaited<ReturnType<typeof todayCards>>) {
+function CardsHome({ hasCards, more, round, next }: Awaited<ReturnType<typeof todayCards>>) {
   return (
     <OneThing>
       {round > 0 ? (
@@ -100,7 +100,7 @@ function CardsHome({ hasCards, more, round, tomorrow }: Awaited<ReturnType<typeo
       ) : hasCards ? (
         <>
           <DoneTitle>All done!</DoneTitle>
-          {tomorrow > 0 && <p className="text-muted-foreground">Next review: tomorrow.</p>}
+          {next && <p className="text-muted-foreground">Next review: {next}.</p>}
           {more > 0 && (
             <QuietButton strong href="/review?more">
               Keep going · {more} more <ArrowRight className="size-4" />

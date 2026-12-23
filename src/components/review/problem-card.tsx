@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { isScreenKey } from "@/lib/screen-key"
 import { cn } from "cn"
 import type { Recall, Way } from "@/db/schema"
 import { PageTitle, PenButton, QuietButton } from "@/components/kit"
@@ -104,7 +105,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target !== document.body || phase !== "ask" || e.key !== " ") return
+      if (e.target !== document.body || phase !== "ask" || e.key !== " " || !isScreenKey(e)) return
       e.preventDefault()
       reveal()
     }

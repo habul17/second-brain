@@ -11,7 +11,9 @@ export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
     // Visitors see the landing page at "/"; every other page sends them to log in.
     if (pathname === "/") return NextResponse.rewrite(new URL("/landing/index.html", request.url))
-    return NextResponse.redirect(new URL("/login", request.url))
+    const login = new URL("/login", request.url)
+    login.searchParams.set("next", pathname + request.nextUrl.search)
+    return NextResponse.redirect(login)
   }
   return NextResponse.next()
 }

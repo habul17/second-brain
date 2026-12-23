@@ -74,7 +74,7 @@ export function NameDialog({ title, info, initial = "", placeholder, submitLabel
             </div>
           </DialogHeader>
           <div className="grid gap-2">
-            <PenInput autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} aria-label={title} />
+            <PenInput value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} aria-label={title} />
             <ErrorText>{error}</ErrorText>
           </div>
           <DialogFooter>

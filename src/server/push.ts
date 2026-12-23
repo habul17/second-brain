@@ -43,7 +43,7 @@ export async function sendToUser(userId: string, payload: PushPayload) {
   await Promise.all(
     subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 60 * 60 })
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 60 * 60, timeout: 10_000 })
         sent++
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode
@@ -67,23 +67,32 @@ export async function sendDueReminders(now = new Date()) {
   const rows = await db.select().from(settings).where(eq(settings.remindersEnabled, true))
   let reminded = 0
   for (const s of rows) {
-    const today = localDate(now, s.timezone)
-    if (s.lastRemindedOn === today || localTime(now, s.timezone) < s.reminderTime) continue
-    await db.update(settings).set({ lastRemindedOn: today }).where(eq(settings.userId, s.userId))
-    if (!isOwner(s.userId)) {
-      // Everyone else reviews the cards on their pages.
-      const { round } = await todayCards(s.userId, s.timezone, s.dailyMinutes)
-      if (round === 0 || !(await remindToday(s.userId, s.timezone, today))) continue
-      reminded += await sendToUser(s.userId, { title: `${round} card${round === 1 ? "" : "s"} to review`, body: `About ${minutesFor(round)} min.`, url: "/review" })
-      continue
+    // One account's problem never stops everyone after it.
+    try {
+      reminded += await remindOne(s, now)
+    } catch (e) {
+      console.error("Reminder failed", s.userId, e)
     }
-    const plan = await todayPlan(s.userId, s.dailyMinutes)
-    if (plan.count === 0) continue
-    reminded += await sendToUser(s.userId, {
-      title: `${plan.count} note${plan.count === 1 ? "" : "s"} to review`,
-      body: `About ${plan.minutes} minutes. Keep your streak going.`,
-      url: "/review",
-    })
   }
   return { checked: rows.length, reminded }
+}
+
+/** One account's reminder, if it's due now. Returns how many devices got it. */
+async function remindOne(s: typeof settings.$inferSelect, now: Date): Promise<number> {
+  const today = localDate(now, s.timezone)
+  if (s.lastRemindedOn === today || localTime(now, s.timezone) < s.reminderTime) return 0
+  await db.update(settings).set({ lastRemindedOn: today }).where(eq(settings.userId, s.userId))
+  if (!isOwner(s.userId)) {
+    // Everyone else reviews the cards on their pages.
+    const { round } = await todayCards(s.userId, s.timezone, s.dailyMinutes)
+    if (round === 0 || !(await remindToday(s.userId, s.timezone, today))) return 0
+    return sendToUser(s.userId, { title: `${round} card${round === 1 ? "" : "s"} to review`, body: `About ${minutesFor(round)} min.`, url: "/review" })
+  }
+  const plan = await todayPlan(s.userId, s.dailyMinutes)
+  if (plan.count === 0) return 0
+  return sendToUser(s.userId, {
+    title: `${plan.count} note${plan.count === 1 ? "" : "s"} to review`,
+    body: `About ${plan.minutes} minutes.`,
+    url: "/review",
+  })
 }

@@ -7,7 +7,9 @@ import { listFolders, pageLinkMap, pageTitles } from "@/server/pages"
 import { requireUser } from "@/server/session"
 import { listAllTopics } from "@/server/topics"
 
-export const metadata = { title: "New note" }
+export async function generateMetadata() {
+  return { title: isOwner((await requireUser()).id) ? "New note" : "New page" }
+}
 
 export default async function NewNotePage({ searchParams }: PageProps<"/new">) {
   const user = await requireUser()

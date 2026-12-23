@@ -4,7 +4,7 @@ import { z } from "zod"
 import { isOwner } from "@/server/owner"
 import { searchPages } from "@/server/pages"
 import { notesNeedingEmbedding, saveEmbeddings, searchNotes } from "@/server/search"
-import { requireUser } from "@/server/session"
+import { requireOwner, requireUser } from "@/server/session"
 
 /** One search result, ready to show: where it opens, and where it lives (shown quietly beside it). */
 export type PaletteHit = { id: string; title: string; href: string; place: string; archived: boolean }
@@ -22,13 +22,13 @@ export async function searchAction(q: string, embedding: number[] | null): Promi
 }
 
 export async function pendingEmbeddingsAction() {
-  const user = await requireUser()
+  const user = await requireOwner()
   return notesNeedingEmbedding(user.id)
 }
 
 const embeddingsInput = z.array(z.object({ id: z.uuid(), embedding: z.array(z.number()).length(384) })).max(50)
 
 export async function saveEmbeddingsAction(items: { id: string; embedding: number[] }[]) {
-  const user = await requireUser()
+  const user = await requireOwner()
   await saveEmbeddings(user.id, embeddingsInput.parse(items))
 }

@@ -1,14 +1,18 @@
 "use client"
 
 import { useEffect } from "react"
+import { keepDevice } from "@/lib/push-client"
 
-/** Registers the service worker: makes the site installable and lets reminders reach this device. */
-export function RegisterServiceWorker() {
+/** Registers the service worker: makes the site installable and lets reminders reach this device. `remind`: whose reminders are on. */
+export function RegisterServiceWorker({ remind }: { remind: string | null }) {
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {})
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then(() => (remind ? keepDevice(remind) : undefined))
+        .catch(() => {})
     }
-  }, [])
+  }, [remind])
   return null
 }
 

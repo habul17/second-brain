@@ -14,6 +14,7 @@ const MAX_FRONT = 200
 const MAX_BACK = 200
 const MAX_BULLETS = 5
 const MAX_BOLD_WORDS = 4
+const MAX_LINE = 1500
 
 /** Lines that start with these are labels, not things to learn (Notion adds several to every page). */
 const LABELS = new Set(
@@ -36,7 +37,10 @@ export function plain(text: string) {
 }
 
 function clean(text: string) {
+  // The writer saves a typed "_" as "\\_" and "&" as "&amp;": the first are set aside until the marks are off, the second come back last.
+  const typed: string[] = []
   return text
+    .replace(/\\([\\`*_{}[\]()#+\-.!|:>~<])/g, (_, c: string) => `\u0001${typed.push(c) - 1}\u0001`)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "") // pictures
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2") // [[Page|shown name]]
     .replace(/\[\[([^\]]+)\]\]/g, "$1") // [[Page]]
@@ -46,8 +50,13 @@ function clean(text: string) {
     .replace(/(^|[^\w*])\*(?!\s)([^*]+?)\*(?!\w)/g, "$1$2")
     .replace(/(^|[^\w])_(?!\s)([^_]+?)_(?!\w)/g, "$1$2")
     .replace(/~~(.+?)~~/g, "$1")
+    .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]+>/g, "")
-    .replace(/\\([\\`*_{}[\]()#+\-.!|:>~<])/g, "$1")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\u0001(\d+)\u0001/g, (_, i: string) => typed[Number(i)])
     .replace(/\s+/g, " ")
     .trim()
 }
@@ -57,7 +66,7 @@ export const cardKey = (front: string) =>
   front
     .toLowerCase()
     .replace(/_{3}/g, " ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{M}\p{N}+#]+/gu, " ")
     .trim()
 
 type Line = {
@@ -75,7 +84,7 @@ function readLines(markdown: string): Line[] {
   let inCode = false
   let lines = markdown.replace(/\r\n?/g, "\n").split("\n")
   // Settings lines at the top ("frontmatter").
-  if (lines[0]?.trim() === "---") {
+  if (lines[0]?.trim() === "---" && /^[\w"'-][^:]*:/.test(lines[1] ?? "")) {
     const end = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l))
     if (end > 0) lines = lines.slice(end + 1)
   }
@@ -89,7 +98,7 @@ function readLines(markdown: string): Line[] {
       out.push({ text: "", bullet: -1, skip: true, blank: false })
       continue
     }
-    if (!raw.trim()) {
+    if (!raw.replace(/&nbsp;/g, "").trim()) {
       out.push({ text: "", bullet: -1, skip: true, blank: true })
       continue
     }
@@ -98,6 +107,7 @@ function readLines(markdown: string): Line[] {
     const bullet = list ? list[1].replace(/\t/g, "  ").length : -1
     if (list) text = text.slice(list[0].length)
     const skip =
+      raw.length > MAX_LINE || // far longer than any card, and slow to look through
       /^\s*#{1,6}\s/.test(text) || // headings never make cards
       /^\[[ xX]\]\s/.test(text) || // to-dos
       /^\s*\|/.test(text) || // table rows
@@ -127,8 +137,8 @@ function isTerm(term: string, maxWords = MAX_TERM_WORDS) {
 function answerUnder(lines: Line[], i: number): { back: string; used: number[] } | null {
   const me = lines[i]
   let j = i + 1
-  // A bullet's answer is the bullets under it; a line's answer may follow one empty line.
-  if (me.bullet < 0 && lines[j]?.blank) j++
+  // A bullet's answer is the bullets under it; a line's answer may follow one empty line (the writer saves that as three).
+  if (me.bullet < 0) while (j <= i + 3 && lines[j]?.blank) j++
   const first = lines[j]
   if (!first || first.skip) return null
   if (first.bullet >= 0 && (me.bullet < 0 || first.bullet > me.bullet)) {
@@ -148,7 +158,8 @@ function answerUnder(lines: Line[], i: number): { back: string; used: number[] }
   }
   if (me.bullet >= 0 || first.bullet >= 0) return null
   const back = plain(first.text).replace(/^(a|answer|ans)\s*[:.)-]\s*/i, "")
-  return back && back.length <= MAX_BACK ? { back, used: [j] } : null
+  // Another question isn't the answer.
+  return back && !back.endsWith("?") && back.length <= MAX_BACK ? { back, used: [j] } : null
 }
 
 /** "Word: meaning". In a bulleted list also "Word — meaning" (in a sentence, a dash is just a pause). */

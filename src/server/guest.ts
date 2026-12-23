@@ -1,7 +1,8 @@
 import "server-only"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, eq, inArray, ne, notExists } from "drizzle-orm"
 import { db } from "@/db"
-import { apiKeys, cards, folders, notes, pageCardReviews, pageCards, pages, pushSubscriptions, reviews, sections, settings, studyBlocks, topics, user } from "@/db/schema"
+import { cards, folders, notes, pageCardReviews, pageCards, pages, pushSubscriptions, reviews, sections, settings, studyBlocks, topics, user } from "@/db/schema"
+import { START_PAGE, startPageMarkdown } from "@/lib/start-notes"
 
 /**
  * A guest (demo or first 2 minutes) signed in: their folders, pages, cards and card answers move into the real account,
@@ -9,6 +10,10 @@ import { apiKeys, cards, folders, notes, pageCardReviews, pageCards, pages, push
  */
 export async function keepGuestPages(guestId: string, userId: string) {
   await db.transaction(async (tx) => {
+    // The start's sample page, unchanged and without cards of their own: an account that already has it doesn't get a second one.
+    const [have] = await tx.select({ id: pages.id }).from(pages).where(and(eq(pages.userId, userId), eq(pages.title, START_PAGE.title)))
+    const ownCard = tx.select({ id: pageCards.id }).from(pageCards).where(and(eq(pageCards.pageId, pages.id), ne(pageCards.front, START_PAGE.question)))
+    if (have) await tx.delete(pages).where(and(eq(pages.userId, guestId), eq(pages.title, START_PAGE.title), eq(pages.body, startPageMarkdown()), notExists(ownCard)))
     await tx.update(folders).set({ userId }).where(eq(folders.userId, guestId))
     await tx.update(pages).set({ userId }).where(eq(pages.userId, guestId))
     await tx.update(pageCards).set({ userId }).where(eq(pageCards.userId, guestId))
@@ -21,12 +26,10 @@ export async function keepGuestPages(guestId: string, userId: string) {
  * then the guest is deleted. All in one transaction, so if anything fails the guest keeps everything.
  *
  * Into an account that already has notes: same-named sections and topics are merged, and a guest note whose
- * title the account already has is dropped (the account's own note wins). Settings move only into an empty account.
+ * title the account already has is dropped (the account's own note wins). Settings move only into an account made just now (`isNew`).
  */
-export async function keepGuestNotes(guestId: string, userId: string) {
+export async function keepGuestNotes(guestId: string, userId: string, isNew: boolean) {
   await db.transaction(async (tx) => {
-    const [{ count: ownNotes }] = await tx.select({ count: sql<number>`count(*)::int` }).from(notes).where(eq(notes.userId, userId))
-
     // Sections: reuse one with the same name, else move the guest's own over (after the account's).
     const mine = await tx.select().from(sections).where(eq(sections.userId, userId))
     let last = Math.max(-1, ...mine.map((s) => s.position))
@@ -72,11 +75,11 @@ export async function keepGuestNotes(guestId: string, userId: string) {
     }
 
     await tx.update(studyBlocks).set({ userId }).where(eq(studyBlocks.userId, guestId))
-    await tx.update(apiKeys).set({ userId }).where(eq(apiKeys.userId, guestId))
+    // Claude keys stay behind and go with the guest: someone else may have made them on a shared computer.
     await tx.update(pushSubscriptions).set({ userId }).where(eq(pushSubscriptions.userId, guestId))
 
     // A brand-new account takes the guest's choices (daily minutes, reminder time).
-    if (ownNotes === 0) {
+    if (isNew) {
       const [s] = await tx.select().from(settings).where(eq(settings.userId, guestId))
       if (s) {
         const { userId: _, ...choices } = s

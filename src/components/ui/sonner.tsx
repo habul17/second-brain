@@ -11,6 +11,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Phones: above the tabs and the big button at the bottom, never on top of them.
+      mobileOffset={{ bottom: 128 }}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

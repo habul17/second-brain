@@ -2,14 +2,16 @@
 
 import { z } from "zod"
 import type { FoundCard } from "@/lib/card-lines"
+import { noZeros } from "@/lib/clean-text"
 import { addCard, answerCard, deleteCard, makeCards, restoreCard, undoAnswer, unmakeCards, updateCard, type PageCard } from "@/server/cards"
 import { PageError } from "@/server/pages"
+import { withoutWords } from "@/server/safe-error"
 import { requireUser } from "@/server/session"
 
 const id = z.uuid()
 const cardInput = z.object({
-  front: z.string().trim().min(1, "Write a question.").max(500, "Keep the question under 500 characters."),
-  back: z.string().trim().min(1, "Write the answer.").max(2000, "Keep the answer under 2,000 characters."),
+  front: z.string().overwrite(noZeros).trim().min(1, "Write a question.").max(500, "Keep the question under 500 characters."),
+  back: z.string().overwrite(noZeros).trim().min(1, "Write the answer.").max(2000, "Keep the answer under 2,000 characters."),
 })
 
 export type CardResult = { ok: true; card: PageCard } | { ok: false; error: string }
@@ -20,7 +22,7 @@ async function run(fn: () => Promise<PageCard>): Promise<CardResult> {
   } catch (e) {
     if (e instanceof PageError) return { ok: false, error: e.message }
     if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Check the card." }
-    throw e
+    throw withoutWords(e)
   }
 }
 
@@ -95,7 +97,7 @@ export async function undoAnswerAction(reviewId: string, schedule: z.input<typeo
     return true
   } catch (e) {
     if (e instanceof PageError || e instanceof z.ZodError) return false
-    throw e
+    throw withoutWords(e)
   }
 }
 
@@ -110,7 +112,7 @@ export async function makeCardsAction(pageId: string, input: { shown: string[]; 
     return { ok: true, ...(await makeCards(user.id, id.parse(pageId), z.object({ shown: keys, picked: keys }).parse(input))) }
   } catch (e) {
     if (e instanceof PageError) return { ok: false, error: e.message }
-    throw e
+    throw withoutWords(e)
   }
 }
 
@@ -121,6 +123,6 @@ export async function unmakeCardsAction(pageId: string, input: { cardIds: string
     return { ok: true as const, found }
   } catch (e) {
     if (e instanceof PageError) return { ok: false as const, error: e.message }
-    throw e
+    throw withoutWords(e)
   }
 }

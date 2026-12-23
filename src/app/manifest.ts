@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Second Brain",
     short_name: "Brain",
-    description: "Everything you learn, saved, searchable, and reviewed so you never forget it.",
+    description: "Flashcards from your own notes. They come back before you forget.",
     start_url: "/",
     display: "standalone",
     background_color: "#161616",

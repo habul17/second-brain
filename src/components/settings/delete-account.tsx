@@ -22,7 +22,7 @@ function whatGoes(pages: number, cards: number) {
 }
 
 /** Settings › Delete account: a quiet row, then one pen pop-up that says what goes and asks for the password. */
-export function DeleteAccountRow({ userId, pages, cards }: { userId: string; pages: number; cards: number }) {
+export function DeleteAccountRow({ userId, pages, cards, password: asks = true }: { userId: string; pages: number; cards: number; password?: boolean }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,7 +30,7 @@ export function DeleteAccountRow({ userId, pages, cards }: { userId: string; pag
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const password = String(new FormData(e.currentTarget).get("password") ?? "")
-    if (!password) return setError("Type your password.")
+    if (asks && !password) return setError("Type your password.")
     setPending(true)
     setError(null)
     const res = await deleteAccountAction(password).catch(() => ({ error: "Couldn't delete it. Try again." }))
@@ -67,7 +67,7 @@ export function DeleteAccountRow({ userId, pages, cards }: { userId: string; pag
             </QuietButton>
           )}
           <form onSubmit={onSubmit} className="relative grid gap-6">
-            <Field label="Password" name="password" type="password" autoComplete="current-password" disabled={pending} />
+            {asks && <Field label="Password" name="password" type="password" autoComplete="current-password" disabled={pending} />}
             <ErrorText className="-mt-3">{error}</ErrorText>
             {/* Phones: the delete button gets the full width and "Keep it" sits under it, so neither wraps. */}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-6">

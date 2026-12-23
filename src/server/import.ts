@@ -2,7 +2,7 @@ import "server-only"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { folders, pages } from "@/db/schema"
-import { PageError } from "@/server/pages"
+import { assertRoom, PageError } from "@/server/pages"
 
 /** A safety cap for one Library, while Import is free for everyone. */
 const MAX_LIBRARY_PAGES = 20_000
@@ -29,7 +29,7 @@ export async function importPages(userId: string, rootId: string, items: { id: s
     const { rows } = await tx.execute<{ id: string; parentId: string | null; name: string }>(sql`
       with recursive inside as (
         select id, parent_id, name from folders where id = ${rootId} and user_id = ${userId}
-        union all
+        union
         select f.id, f.parent_id, f.name from folders f join inside i on f.parent_id = i.id
       )
       select id, parent_id as "parentId", name from inside
@@ -38,6 +38,7 @@ export async function importPages(userId: string, rootId: string, items: { id: s
 
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(pages).where(eq(pages.userId, userId))
     if (n + items.length > MAX_LIBRARY_PAGES) throw new PageError("Your Library is full.")
+    await assertRoom(userId, items.reduce((n, i) => n + Buffer.byteLength(i.body), 0), tx)
 
     const key = (parentId: string, name: string) => `${parentId}/${name}`
     const known = new Map(rows.filter((r) => r.parentId).map((r) => [key(r.parentId!, r.name), r.id]))

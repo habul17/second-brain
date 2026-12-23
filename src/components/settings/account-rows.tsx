@@ -1,11 +1,12 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
+import { toast } from "sonner"
 import { Row } from "@/components/kit"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { authClient } from "@/lib/auth-client"
+import { dropDevice } from "@/lib/push-client"
 
 const noop = () => () => {}
 
@@ -15,6 +16,8 @@ export function ThemeRow() {
   const mounted = useSyncExternalStore(noop, () => true, () => false)
   return (
     <Row label="Theme">
+      {/* Until then an empty box as tall as the menu, so the rows below don't jump. */}
+      {!mounted && <span className="h-11" />}
       {mounted && (
         <Select value={theme ?? "system"} onValueChange={setTheme}>
           <SelectTrigger aria-label="Theme">
@@ -32,15 +35,23 @@ export function ThemeRow() {
 }
 
 export function LogOutRow() {
-  const router = useRouter()
+  const [busy, setBusy] = useState(false)
   return (
     <Row
-      label="Log out"
+      label={busy ? "Logging out…" : "Log out"}
       quiet
+      disabled={busy}
       onClick={async () => {
-        await authClient.signOut()
-        router.replace("/login")
-        router.refresh()
+        setBusy(true)
+        // First, while the server still knows who this is. Never in the way of logging out.
+        await dropDevice().catch(() => {})
+        const res = await authClient.signOut().catch(() => null)
+        if (!res || res.error) {
+          setBusy(false)
+          return void toast("Couldn't log out. Check your connection.")
+        }
+        // A full page load, so no private page stays in this tab's memory.
+        window.location.replace("/login")
       }}
     />
   )

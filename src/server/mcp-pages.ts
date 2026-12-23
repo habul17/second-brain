@@ -5,7 +5,10 @@ import { createMcpHandler } from "mcp-handler"
 import { z } from "zod"
 import { db } from "@/db"
 import { pages } from "@/db/schema"
-import { createFolder, createPage, getPage, listLibrary, PageError, searchPages, updatePage, type LibraryFolder } from "@/server/pages"
+import { noZeros } from "@/lib/clean-text"
+import { versionOf } from "@/lib/page-version"
+import { withoutWords } from "@/server/safe-error"
+import { createFolder, createPage, getPage, listLibrary, PageError, savePage, searchPages, type LibraryFolder } from "@/server/pages"
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
 const pageUrl = (id: string) => `${APP_URL}/p/${id}`
@@ -45,6 +48,13 @@ function userOf(ctx: Ctx) {
 const json = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] })
 const fail = (message: string) => ({ content: [{ type: "text" as const, text: message }], isError: true })
 
+/** What Claude is told when a save fails: a reason it can act on, never the database's own words. */
+function saveFailed(e: unknown) {
+  if (e instanceof PageError) return fail(e.message)
+  console.error("Claude couldn't save a page", withoutWords(e))
+  return fail("Couldn't save the page. Try again.")
+}
+
 function refresh() {
   revalidatePath("/", "layout")
 }
@@ -61,7 +71,7 @@ function folderPaths(list: LibraryFolder[]) {
   return paths
 }
 
-const folderName = z.string().trim().min(1).max(80)
+const folderName = z.string().overwrite(noZeros).trim().min(1).max(80)
 
 /** Finds the folder at "A/B/C" (any case), making the missing ones. */
 async function folderAt(userId: string, path: string) {
@@ -78,18 +88,21 @@ async function folderAt(userId: string, path: string) {
   return parentId
 }
 
+/** By its link, its id or its exact title. Two pages with that title: asks which one, never guesses. */
 async function findPage(userId: string, ref: string) {
-  if (z.uuid().safeParse(ref).success) return getPage(userId, ref)
-  const [row] = await db
+  const id = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(ref.trim())
+  if (id && (id[0].length === ref.trim().length || ref.includes("/p/"))) return getPage(userId, id[0])
+  const [row, other] = await db
     .select()
     .from(pages)
     .where(and(eq(pages.userId, userId), sql`lower(trim(${pages.title})) = ${ref.trim().toLowerCase()}`))
-    .limit(1)
+    .limit(2)
+  if (other) throw new PageError(`More than one page is called "${ref}". Use search_pages and send the page's link instead of its title.`)
   return row ?? null
 }
 
-const title = z.string().trim().min(1).max(200)
-const body = z.string().max(200_000)
+const title = z.string().overwrite(noZeros).trim().min(1).max(200)
+const body = z.string().overwrite(noZeros).max(200_000)
 
 export const pagesMcpHandler = createMcpHandler(
   (server) => {
@@ -118,7 +131,7 @@ export const pagesMcpHandler = createMcpHandler(
       {
         title: "Search pages",
         description: "Find pages by words in their title or text (typos in titles are fine). Use it before making a page, to avoid copies.",
-        inputSchema: z.object({ query: z.string().min(1).describe("Words to look for") }),
+        inputSchema: z.object({ query: z.string().min(1).max(200).describe("Words to look for") }),
         annotations: { readOnlyHint: true },
       },
       async ({ query }, ctx) => {
@@ -135,15 +148,20 @@ export const pagesMcpHandler = createMcpHandler(
       {
         title: "Read a page",
         description: "A page's full text (Markdown), its folder and its link.",
-        inputSchema: z.object({ page: z.string().min(1).describe("The page's exact title (or id)") }),
+        inputSchema: z.object({ page: z.string().min(1).describe("The page's link or exact title") }),
         annotations: { readOnlyHint: true },
       },
       async ({ page }, ctx) => {
         const userId = userOf(ctx)
-        const row = await findPage(userId, page)
+        let row: Awaited<ReturnType<typeof findPage>>
+        try {
+          row = await findPage(userId, page)
+        } catch (e) {
+          return saveFailed(e)
+        }
         if (!row) return fail(`No page called "${page}". Try search_pages.`)
         const folder = row.folderId ? folderPaths((await listLibrary(userId)).folders).get(row.folderId) : null
-        return json({ title: row.title, folder: folder ?? null, body: row.body, url: pageUrl(row.id) })
+        return json({ title: row.title, folder: folder ?? null, body: row.body, version: versionOf(row), url: pageUrl(row.id) })
       },
     )
 
@@ -168,8 +186,7 @@ export const pagesMcpHandler = createMcpHandler(
           refresh()
           return json({ saved: args.title, url: pageUrl(page.id) })
         } catch (e) {
-          if (e instanceof PageError) return fail(e.message)
-          throw e
+          return saveFailed(e)
         }
       },
     )
@@ -178,18 +195,28 @@ export const pagesMcpHandler = createMcpHandler(
       "update_page",
       {
         title: "Change a page",
-        description: "Replace a page's title and/or text. Read it with get_page first, and send the whole new text (it replaces the old one).",
+        description: "Replace a page's title and/or text. Read it with get_page first, and send the whole new text (it replaces the old one) with the version get_page gave you.",
         inputSchema: z.object({
-          page: z.string().min(1).describe("The page's exact title (or id)"),
+          page: z.string().min(1).describe("The page's link or exact title"),
           title: title.optional().describe("New title (leave out to keep it)"),
           body: body.optional().describe("The whole new text in Markdown (leave out to keep it)"),
+          version: z.string().max(20).optional().describe("The version from get_page. Needed when you send a body."),
         }),
       },
       async (args, ctx) => {
         const userId = userOf(ctx)
-        const row = await findPage(userId, args.page)
-        if (!row) return fail(`No page called "${args.page}". Try search_pages.`)
-        await updatePage(userId, row.id, { title: args.title ?? row.title, body: args.body ?? row.body })
+        let row: Awaited<ReturnType<typeof findPage>>
+        try {
+          row = await findPage(userId, args.page)
+          if (!row) return fail(`No page called "${args.page}". Try search_pages.`)
+          // The user may have written on it since Claude read it: their words are never replaced unseen.
+          if (args.body !== undefined && !args.version) return fail("Read the page with get_page first, then send the version it gives you.")
+          const saved = await savePage(userId, row.id, { title: args.title ?? row.title, body: args.body ?? row.body }, [args.version ?? versionOf(row)])
+          if (saved === "gone") return fail("That page was deleted.")
+          if (saved === "changed") return fail("The page changed since you read it. Read it again with get_page, put your change into the new text, and send its new version.")
+        } catch (e) {
+          return saveFailed(e)
+        }
         refresh()
         return json({ saved: args.title ?? row.title, url: pageUrl(row.id) })
       },

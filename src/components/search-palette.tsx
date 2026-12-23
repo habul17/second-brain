@@ -49,8 +49,32 @@ export function SearchPalette({ simple = false, open, onOpenChange }: { simple?:
   const [query, setQuery] = useState("")
   const [hits, setHits] = useState<PaletteHit[]>([])
   const [searching, setSearching] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [model, setModel] = useState<EmbedderStatus>("idle")
   const latest = useRef(0)
+  // Enter pressed before the results for these words came: opens the first one when they do.
+  const enter = useRef(false)
+
+  // While typing, shortcuts whose name matches stay one Enter away ("mock", "new", "settings").
+  const q = query.trim().toLowerCase()
+  const shortcuts = simple ? SIMPLE_SHORTCUTS : SHORTCUTS
+  // Empty box: the simple app shows nothing (the tab bar already has these); the full app lists them.
+  const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : simple ? [] : shortcuts
+
+  function go(href?: string) {
+    enter.current = false
+    if (!href) return
+    onOpenChange(false)
+    setQuery("")
+    router.push(href)
+  }
+
+  const goRef = useRef(go)
+  const actionsRef = useRef(actions)
+  useEffect(() => {
+    goRef.current = go
+    actionsRef.current = actions
+  })
 
   useEffect(() => onEmbedderStatus(setModel), [])
 
@@ -60,34 +84,25 @@ export function SearchPalette({ simple = false, open, onOpenChange }: { simple?:
   }, [open, simple])
 
   useEffect(() => {
-    const q = query.trim()
-    if (!q) return
+    const typed = query.trim()
+    if (!typed) return
     const ticket = ++latest.current
     const timer = setTimeout(async () => {
-      const embedding = simple ? null : await embedQuery(q)
-      const result = await searchAction(q, embedding)
+      const embedding = simple ? null : await embedQuery(typed)
+      const result = await searchAction(typed, embedding).catch(() => null)
       if (ticket === latest.current) {
-        setHits(result)
+        setHits(result ?? [])
+        setFailed(!result)
         setSearching(false)
+        if (enter.current) goRef.current(result?.[0]?.href ?? actionsRef.current[0]?.href)
       }
     }, 140)
     return () => clearTimeout(timer)
   }, [query, model, simple])
 
-  // While typing, shortcuts whose name matches stay one Enter away ("mock", "new", "settings").
-  const q = query.trim().toLowerCase()
-  const shortcuts = simple ? SIMPLE_SHORTCUTS : SHORTCUTS
-  // Empty box: the simple app shows nothing (the tab bar already has these); the full app lists them.
-  const actions = q ? shortcuts.filter((s) => s.label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) : simple ? [] : shortcuts
   const notes = q ? hits : []
   // Empty box in the simple app: the last 3 pages opened on this phone (read only once the box is open).
   const recent = open && simple && !q ? recentPages(userId) : []
-
-  function go(href: string) {
-    onOpenChange(false)
-    setQuery("")
-    router.push(href)
-  }
 
   return (
     <CommandDialog
@@ -101,12 +116,17 @@ export function SearchPalette({ simple = false, open, onOpenChange }: { simple?:
         <div className="flex items-center gap-3 border-b px-4.5 py-3.5">
           <Search className="size-5 shrink-0 text-muted-foreground" />
           <CommandPrimitive.Input
-            autoFocus
             placeholder={simple ? "Search your pages" : "Search your notes"}
             value={query}
             onValueChange={(v) => {
               setQuery(v)
               setSearching(true)
+              enter.current = false
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || !q || !searching || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              enter.current = true
             }}
             className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground"
           />
@@ -129,7 +149,7 @@ export function SearchPalette({ simple = false, open, onOpenChange }: { simple?:
           {q && !searching && !notes.length && (
             <p className="px-4 py-6 text-center text-muted-foreground">
               {/* Only the full app searches by meaning; pages are searched by their words. */}
-              {simple ? "Nothing found. Try other words." : "Nothing found. Try other words, or describe the idea."}
+              {failed ? "Can't search right now. Check your connection." : simple ? "Nothing found. Try other words." : "Nothing found. Try other words, or describe the idea."}
             </p>
           )}
           {recent.length > 0 && (

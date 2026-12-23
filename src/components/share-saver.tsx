@@ -51,9 +51,22 @@ export function ShareSaver({ shared }: { shared: Shared }) {
       {error ? (
         <>
           <p className="text-lg">{error}</p>
-          <PenButton main wide href="/">
-            Home
-          </PenButton>
+          <div className="grid gap-2">
+            <PenButton
+              main
+              wide
+              busy={saving}
+              onClick={() => {
+                setSaving(true)
+                save()
+              }}
+            >
+              Try again
+            </PenButton>
+            <QuietButton href="/" className="mx-auto">
+              Home
+            </QuietButton>
+          </div>
         </>
       ) : installed === false && !saving ? (
         <>
@@ -82,6 +95,9 @@ export function ShareSaver({ shared }: { shared: Shared }) {
   )
 }
 
+/** One save at a time, or the same page would be made twice. */
+let sending = false
+
 /** After logging in (within the hour): saves what was shared while signed out, then opens it. */
 export function PendingShare() {
   const router = useRouter()
@@ -89,14 +105,28 @@ export function PendingShare() {
     let pending: (Shared & { at?: number }) | null = null
     try {
       pending = JSON.parse(localStorage.getItem(PENDING) ?? "null")
-      localStorage.removeItem(PENDING)
     } catch {}
     // An old one may be someone else's, on a shared phone.
-    if (!pending || !pending.at || Date.now() - pending.at > 60 * 60 * 1000) return
+    if (!pending || !pending.at || Date.now() - pending.at > 60 * 60 * 1000) {
+      try {
+        localStorage.removeItem(PENDING)
+      } catch {}
+      return
+    }
+    if (sending) return
+    sending = true
     const shared = { title: String(pending.title ?? ""), text: String(pending.text ?? ""), url: String(pending.url ?? "") }
-    void saveSharedAction(shared).then((res) => {
-      if (res.ok) router.push(`/p/${res.id}`)
-    })
+    // Forgotten only once it's saved: if this fails, the next visit tries again.
+    void saveSharedAction(shared)
+      .then((res) => {
+        if (!res.ok) return
+        localStorage.removeItem(PENDING)
+        router.push(`/p/${res.id}`)
+      })
+      .catch(() => {})
+      .finally(() => {
+        sending = false
+      })
   }, [router])
   return null
 }

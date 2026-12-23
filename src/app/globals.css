@@ -68,6 +68,7 @@
   line-height: 1.25;
   letter-spacing: -0.025em;
   font-weight: 500;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 @utility type-heading {
@@ -278,12 +279,26 @@
   opacity: 0.5;
 }
 
+/* Phones: a message leaves by itself (a finger never "stops pointing" at it) and taps go through it. Its button still works. */
+@media (pointer: coarse) {
+  [data-sonner-toaster], [data-sonner-toast] { pointer-events: none !important; }
+  [data-sonner-toast] [data-button] { pointer-events: auto !important; }
+}
+
+/* High-contrast mode drops background colours: outline what only a background showed. */
+@media (forced-colors: active) {
+  [cmdk-item][data-selected="true"], [role="switch"], [role="checkbox"] { outline: 1px solid; }
+  [role="switch"][data-state="checked"] { background: Highlight; }
+}
+
 /* Rendered Markdown (note bodies). Calm spacing, readable line length. Code stays mono. */
 .prose-note {
   line-height: 1.75;
   font-size: 1.0625rem;
   word-spacing: 0.05em;
   font-family: var(--font-reading);
+  /* A long link wraps instead of making the page wider than the phone. */
+  overflow-wrap: break-word;
 }
 .prose-note :is(code, pre) { font-family: var(--font-mono); }
 .prose-note > * + * { margin-top: 1rem; }

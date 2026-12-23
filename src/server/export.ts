@@ -2,9 +2,9 @@ import "server-only"
 import { asc, eq } from "drizzle-orm"
 import { strToU8, zipSync, type Zippable } from "fflate"
 import { db } from "@/db"
-import { cards, notePatterns, notes, reviews, sections, settings, topics } from "@/db/schema"
+import { cards, notePatterns, notes, reviews, sections, settings, studyBlocks, topics } from "@/db/schema"
 
-const safe = (name: string) => name.replace(/[\\/:*?"<>|\n\r]+/g, "-").trim().slice(0, 100) || "untitled"
+const safe = (name: string) => name.replace(/[\\/:*?"<>|\n\r]+/g, "-").trim().replace(/^\.+/, "").slice(0, 100) || "untitled"
 
 type NoteRow = typeof notes.$inferSelect
 
@@ -46,7 +46,7 @@ function toMarkdown(n: NoteRow, where: { section: string; topic: string }, patte
 
 /** Everything the user owns, as a zip: Markdown per note + one JSON file with all data. */
 export async function buildExport(userId: string) {
-  const [sectionRows, topicRows, noteRows, cardRows, reviewRows, links, settingRows] = await Promise.all([
+  const [sectionRows, topicRows, noteRows, cardRows, reviewRows, links, settingRows, blockRows] = await Promise.all([
     db.select().from(sections).where(eq(sections.userId, userId)).orderBy(asc(sections.position)),
     db.select().from(topics).where(eq(topics.userId, userId)).orderBy(asc(topics.position)),
     db.select().from(notes).where(eq(notes.userId, userId)).orderBy(asc(notes.createdAt)),
@@ -54,6 +54,7 @@ export async function buildExport(userId: string) {
     db.select().from(reviews).where(eq(reviews.userId, userId)).orderBy(asc(reviews.reviewedAt)),
     db.select({ problemId: notePatterns.problemId, patternId: notePatterns.patternId }).from(notePatterns).innerJoin(notes, eq(notes.id, notePatterns.problemId)).where(eq(notes.userId, userId)),
     db.select().from(settings).where(eq(settings.userId, userId)),
+    db.select().from(studyBlocks).where(eq(studyBlocks.userId, userId)).orderBy(asc(studyBlocks.startedAt)),
   ])
 
   const topicById = new Map(topicRows.map((t) => [t.id, t]))
@@ -83,6 +84,7 @@ export async function buildExport(userId: string) {
     notePatterns: links,
     cards: cardRows,
     reviews: reviewRows,
+    studyBlocks: blockRows,
   }
   files["second-brain.json"] = strToU8(JSON.stringify(data, null, 2))
   files["README.md"] = strToU8(

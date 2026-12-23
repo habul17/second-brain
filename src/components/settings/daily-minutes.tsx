@@ -20,13 +20,19 @@ export function DailyMinutes({ value }: { value: number }) {
           const m = Number(v)
           setMinutes(m)
           startTransition(async () => {
-            await setDailyMinutesAction(m)
-            toast(`Daily review: about ${m} minutes`)
+            try {
+              await setDailyMinutesAction(m)
+              toast(`Daily review: about ${m} minutes`)
+            } catch {
+              setMinutes(minutes)
+              toast("Couldn't change it. Check your connection.")
+            }
           })
         }}
       >
         <SelectTrigger aria-label="Minutes of review per day">
-          <SelectValue />
+          {/* Written out, so it is there from the first moment (the menu itself only knows it later). */}
+          <SelectValue>{minutes} min</SelectValue>
         </SelectTrigger>
         <SelectContent position="popper" align="end">
           {OPTIONS.map((m) => (

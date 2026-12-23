@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from "react"
 import { Check, Mic, MicOff, Square, X } from "lucide-react"
 import { cn } from "cn"
 import { Info } from "@/components/info"
 import { IconButton, PageTitle } from "@/components/kit"
 import { Circle } from "@/components/scribbles"
+import { isScreenKey } from "@/lib/screen-key"
 import type { useSpeechRecognition } from "@/lib/speech-recognition"
 
 type Voice = ReturnType<typeof useSpeechRecognition>
@@ -17,7 +18,7 @@ const RATINGS = [
 ] as const
 
 function days(n: number) {
-  return n <= 1 ? "tomorrow" : n < 30 ? `in ${n} days` : `in ${Math.round(n / 30)} months`
+  return n <= 1 ? "tomorrow" : n < 45 ? `in ${n} days` : `in ${Math.round(n / 30)} months`
 }
 
 /** Runs `then` once, the first time `active` is true. */
@@ -108,9 +109,9 @@ export function Stage({ children, wide = false, fill = false }: { children: Reac
 }
 
 /** The one thing to do next, pinned to the bottom of the screen. */
-export function Dock({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
+export function Dock({ children, className, wide = false, onClickCapture }: { children: ReactNode; className?: string; wide?: boolean; onClickCapture?: MouseEventHandler }) {
   return (
-    <div className={cn(
+    <div onClickCapture={onClickCapture} className={cn(
         "sticky bottom-0 z-10 bg-background pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom))]",
         // On Home, until you open the answer, it sits on top of the tabs.
         "max-sm:[main:not(:has([data-focus]))_&]:bottom-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))] max-sm:[main:not(:has([data-focus]))_&]:pb-3",
@@ -150,8 +151,7 @@ export function RatingButtons({
 }) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const el = e.target as HTMLElement | null
-      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.isContentEditable || disabled) return
+      if (disabled || !isScreenKey(e)) return
       if (e.key === "1" || e.key === "2" || e.key === "3") onRate(Number(e.key) as 1 | 2 | 3)
       if (e.key === "Enter" && suggested) onRate(suggested)
     }

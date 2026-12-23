@@ -31,6 +31,23 @@ export function schedule(row: CardRow, rating: ReviewRating, now = new Date()) {
   return fromFsrs(card)
 }
 
+/**
+ * For page cards. The scheduler counts whole days in UTC, so an evening and the next morning in America would be the same day
+ * and the card wouldn't move on: it gets the user's own days instead. A forgotten card always comes back tomorrow, as the review says.
+ */
+export function cardSchedule(row: CardRow, rating: ReviewRating, timeZone: string, now = new Date()) {
+  const shift = Math.round((Date.parse(`${now.toLocaleString("sv", { timeZone }).replace(" ", "T")}Z`) - now.getTime()) / 60_000) * 60_000
+  const local = (d: Date) => new Date(d.getTime() + shift)
+  const next = schedule({ ...row, lastReview: row.lastReview && local(row.lastReview) }, rating, local(now))
+  const tomorrow = new Date(now.getTime() + DAY)
+  return {
+    ...next,
+    lastReview: now,
+    due: rating === 1 ? tomorrow : new Date(next.due.getTime() - shift),
+    scheduledDays: rating === 1 ? 1 : next.scheduledDays,
+  }
+}
+
 /** What each answer would do, e.g. { 1: 1, 2: 3, 3: 8 } days. Shown under the buttons. */
 export function previewDays(row: CardRow, now = new Date()) {
   const preview = scheduler.repeat(toFsrs(row), now)

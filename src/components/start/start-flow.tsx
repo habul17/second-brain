@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronLeft } from "lucide-react"
+import { toast } from "sonner"
 import { cn } from "cn"
 import { enableRemindersAction } from "@/actions/settings"
 import { claimStartAction } from "@/actions/start"
 import { IconButton, InkLine, PageTitle, PenButton, QuietButton } from "@/components/kit"
 import { RatingButtons } from "@/components/review/parts"
 import { authClient } from "@/lib/auth-client"
-import { subscribePush } from "@/lib/push-client"
+import { canRemind, subscribePush } from "@/lib/push-client"
+import { isScreenKey } from "@/lib/screen-key"
 import { START_PAGE } from "@/lib/start-notes"
 
 // No welcome screen: the landing page's Start already said what this is, so it opens on the page to read.
@@ -19,6 +21,9 @@ type Rating = 1 | 2 | 3
 
 /** What to save once they sign in (Google and GitHub leave the page, so it waits here). */
 const KEY = "sb:start"
+
+/** What the server answers when this visitor is a guest already. */
+const ALREADY_GUEST = "ANONYMOUS_USERS_CANNOT_SIGN_IN_AGAIN_ANONYMOUSLY"
 
 /** Same words as the daily review. */
 const LABELS: [string, string, string] = ["Forgot", "Shaky", "Got it"]
@@ -41,7 +46,7 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
   useEffect(() => {
     if (step !== "card" || shown) return
     function onKey(e: KeyboardEvent) {
-      if (e.key !== " " && e.key !== "Enter") return
+      if ((e.key !== " " && e.key !== "Enter") || !isScreenKey(e)) return
       e.preventDefault()
       setShown(true)
     }
@@ -57,20 +62,29 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
     try {
       saved = JSON.parse(localStorage.getItem(KEY) ?? "null")
     } catch {}
-    if (saved) claiming.current = claimStartAction(saved).finally(() => localStorage.removeItem(KEY))
+    if (saved) claiming.current = claimStartAction(saved).then(() => localStorage.removeItem(KEY))
+    // Reminders can't work in this browser (an iPhone before Add to Home Screen, or blocked): don't ask.
+    if (!canRemind()) void remind(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume])
 
   async function keepAsGuest() {
     if (!rating) return
     setBusy(true)
     setError("")
-    const res = await authClient.signIn.anonymous()
-    if (res.error) {
+    try {
+      const res = await authClient.signIn.anonymous()
+      // Already a guest: an earlier try got this far, so only the saving is left.
+      if (res.error && res.error.code !== ALREADY_GUEST) {
+        setBusy(false)
+        return setError("Couldn't save that. Try again in a minute.")
+      }
+      await claimStartAction({ rating })
+    } catch {
       setBusy(false)
-      setError("Couldn't save that. Try again in a minute.")
-      return
+      return setError("Couldn't save that. Check your connection.")
     }
-    await claimStartAction({ rating })
+    if (!canRemind()) return void remind(null)
     setBusy(false)
     // Signed in now: mark the URL, so a refresh lands back here and not on Home.
     router.replace("/start?step=remind")
@@ -80,8 +94,13 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
   async function signIn(provider: "google" | "github") {
     if (!rating) return
     setBusy(true)
-    localStorage.setItem(KEY, JSON.stringify({ rating }))
-    await authClient.signIn.social({ provider, callbackURL: "/start?step=remind" })
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ rating }))
+    } catch {}
+    const res = await authClient.signIn.social({ provider, callbackURL: "/start?step=remind" }).catch(() => null)
+    if (res && !res.error) return
+    setBusy(false)
+    setError("Couldn't reach the sign-in page. Check your connection.")
   }
 
   function rate(r: Rating) {
@@ -95,8 +114,9 @@ export function StartFlow({ providers, resume }: { providers: { google: boolean;
       try {
         const sub = await subscribePush()
         if (sub) await enableRemindersAction(sub as Parameters<typeof enableRemindersAction>[0], time)
+        else toast("Reminder not set. You can turn it on in Settings.")
       } catch {
-        // Blocked or unsupported: no reminder, no guilt. It can be turned on later in Settings.
+        toast("Reminder not set. You can turn it on in Settings.")
       }
     }
     // Home is the finish line: it says "All done!" (one less tap than a Done screen first).

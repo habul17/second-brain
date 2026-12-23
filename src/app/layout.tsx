@@ -1,6 +1,7 @@
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { Lexend } from "next/font/google"
 import { ThemeProvider } from "next-themes"
+import { StatusBar } from "@/components/status-bar"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 
@@ -9,24 +10,18 @@ const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend" })
 
 export const metadata: Metadata = {
   title: { default: "Second Brain", template: "%s · Second Brain" },
-  description: "Everything I learn, saved, searchable, and reviewed so I never forget it.",
+  description: "Flashcards from your own notes. They come back before you forget.",
   appleWebApp: { capable: true, title: "Second Brain", statusBarStyle: "default" },
-}
-
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#161616" },
-  ],
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <body className="min-h-svh">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {children}
           <Toaster position="bottom-center" />
+          <StatusBar />
         </ThemeProvider>
       </body>
     </html>

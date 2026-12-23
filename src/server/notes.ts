@@ -8,7 +8,7 @@ import { parentName, topicPath } from "@/server/topic-path"
 
 export class NoteError extends Error {}
 
-const LINK_RE = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g
+const LINK_RE = /\[\[([^\]|]{1,200})(?:\|[^\]]{0,200})?\]\]/g
 
 /** Titles referenced with [[Title]] anywhere in the note. */
 export function linkedTitles(input: Pick<NoteInput, "understand" | "sayIt" | "statement" | "code" | "questions" | "followUps">) {

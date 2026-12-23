@@ -19,8 +19,11 @@ export async function generateMetadata({ params }: PageProps<"/p/[pageId]">) {
 }
 
 /** Reading (or writing) a page, in focus mode. */
-export default async function PagePage({ params }: PageProps<"/p/[pageId]">) {
+export default async function PagePage({ params, searchParams }: PageProps<"/p/[pageId]">) {
   const { user, page } = await load((await params).pageId)
+  // Opened from a review: X goes back to it. Only the app's own review address is allowed.
+  const { from } = await searchParams
+  const closeTo = typeof from === "string" && /^\/review(\?[\w=&-]*)?$/.test(from) ? from : undefined
   const [linkMap, cards, folders, titles] = await Promise.all([pageLinkMap(user.id), cardCount(user.id, page.id), listFolders(user.id), pageTitles(user.id)])
-  return <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} titles={titles} cards={cards} folders={folders} />
+  return <PageView key={page.id} page={{ id: page.id, title: page.title, body: page.body }} folderId={page.folderId} linkMap={linkMap} titles={titles} cards={cards} folders={folders} closeTo={closeTo} />
 }

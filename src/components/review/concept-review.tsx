@@ -1,5 +1,6 @@
 "use client"
 
+import { isScreenKey } from "@/lib/screen-key"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Markdown } from "@/components/markdown"
@@ -88,7 +89,7 @@ export function ConceptReview({ item, onReveal, onDone }: { item: ReviewItem; on
   // Space shows the answer (when not typing or using the mic button). Enter moves on after a follow-up.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target !== document.body) return
+      if (e.target !== document.body || !isScreenKey(e)) return
       if (e.key === " " && phase === "ask") {
         e.preventDefault()
         reveal()

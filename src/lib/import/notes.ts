@@ -64,7 +64,21 @@ function wikiLink(title: string, label: string) {
   return !label || label.trim().toLowerCase() === title.toLowerCase() ? `[[${title}]]` : `[[${title}|${label.replace(/[[\]|]/g, "")}]]`
 }
 
-type Ctx = { dir: string[]; titleOf: Map<string, string> }
+type Ctx = { dir: string[]; titleOf: Map<string, string>; titles: Set<string> }
+
+/** Settings lines at the top (Obsidian "frontmatter"). A page can also just start with a line across it ("---"). */
+const SETTINGS = /^---[ \t]*\n(?=[\w"'-][^\n]*:)([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/
+const oneStyle = (text: string) => text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
+
+/** The title written in the settings lines. Our own download puts it there when a file can't have that name ("What is DNA?"). */
+function titleIn(text: string) {
+  const line = SETTINGS.exec(oneStyle(text))?.[1].match(/^title:[ \t]*(.+)$/m)?.[1].trim()
+  if (!line) return null
+  try {
+    if (line.startsWith('"')) return cleanTitle(String(JSON.parse(line)))
+  } catch {}
+  return cleanTitle(line.replace(/^(['"])(.*)\1$/, "$2"))
+}
 
 /** Links and pictures, outside code blocks. */
 function fixLine(text: string, ctx: Ctx) {
@@ -82,6 +96,8 @@ function fixLine(text: string, ctx: Ctx) {
       .replace(/\[\[([^\]]+)\]\]/g, (_, inner: string) => {
         const [rawTarget, ...rest] = inner.split("|")
         const label = rest.join("|").trim()
+        // A page whose own name has a # or a dot ("C# basics", "Node.js").
+        if (ctx.titles.has(rawTarget.trim().toLowerCase())) return wikiLink(rawTarget.trim(), label)
         const [target, heading] = rawTarget.split("#")
         const name = target.trim().split("/").at(-1) ?? ""
         if (!name) return label || (heading ?? "").replace(/^\^/, "").trim()
@@ -118,14 +134,12 @@ function fixLinks(body: string, ctx: Ctx) {
 }
 
 export function cleanBody(text: string, title: string, ctx: Ctx) {
-  let body = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
-  // Settings lines at the top (Obsidian "frontmatter").
-  body = body.replace(/^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)/, "")
+  let body = oneStyle(text).replace(SETTINGS, "")
   // Notion repeats the title as the first heading.
   body = body.replace(/^\s*#\s+(.+)\n?/, (line, h: string) => (cleanTitle(h).toLowerCase() === title.toLowerCase() ? "" : line))
   body = fixLinks(body, ctx)
-  // Removing pictures can leave runs of empty lines.
-  return body.replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "").trimEnd()
+  // Removing pictures can leave runs of empty lines (code blocks keep theirs).
+  return body.replace(/(?:^|\n)[ \t]*(```|~~~)[\s\S]*?\n[ \t]*\1|\n{3,}/g, (m, fence) => (fence ? m : "\n\n")).replace(/^\n+/, "").trimEnd()
 }
 
 /** A very long page becomes parts, cut between paragraphs. */
@@ -163,7 +177,8 @@ export function toPages(files: NoteFile[], zipName: string | null) {
   for (const p of paths) for (let i = 1; i < p.length; i++) dirs.add(p.slice(0, i).join("/"))
 
   const notion = paths.some((p) => NOTION_ID.test(withoutExt(p.at(-1)!)))
-  const titleOf = new Map(paths.map((p) => [p.join("/"), cleanTitle(withoutExt(p.at(-1)!))]))
+  const titleOf = new Map(paths.map((p, i) => [p.join("/"), titleIn(files[i].text) ?? cleanTitle(withoutExt(p.at(-1)!))]))
+  const titles = new Set([...titleOf.values()].map((t) => t.toLowerCase()))
 
   const items: ImportItem[] = []
   files.forEach((f, i) => {
@@ -173,7 +188,7 @@ export function toPages(files: NoteFile[], zipName: string | null) {
     const title = titleOf.get(p.join("/"))!
     // A page with sub-pages (Notion) or a folder note (Obsidian) sits beside a folder of the same name: put it inside.
     const home = dirs.has([...dir, base].join("/")) ? [...dir, base] : dir
-    const parts = splitLong(cleanBody(f.text, title, { dir, titleOf }))
+    const parts = splitLong(cleanBody(f.text, title, { dir, titleOf, titles }))
     parts.forEach((body, n) => {
       const suffix = n ? ` (part ${n + 1})` : ""
       items.push({ path: home.map(cleanFolder), title: title.slice(0, 200 - suffix.length) + suffix, body })
@@ -183,8 +198,11 @@ export function toPages(files: NoteFile[], zipName: string | null) {
   // Folders in order, then pages A–Z, so the import fills in the way the Library shows it.
   items.sort((a, b) => a.path.join("/").localeCompare(b.path.join("/")) || a.title.localeCompare(b.title))
 
-  const names = [zipName && withoutExt(zipName), ...dropped].map((n) => (n ? cleanFolder(n) : ""))
-  const root = names.find((n) => n && n !== "Untitled" && !looksMade(n)) ?? (notion ? "Notion" : "Imported")
+  const names = [zipName && withoutExt(zipName), ...dropped].map((n) => (n ? cleanFolder(n) : "")).filter((n) => n && n !== "Untitled" && !looksMade(n))
+  const root = names.shift() ?? (notion ? "Notion" : "Imported")
+  // The folders everything was in keep their names too, inside the import's folder.
+  const inside = names.filter((n) => n.toLowerCase() !== root.toLowerCase())
+  for (const item of items) item.path.unshift(...inside)
 
   return { root, items: items.slice(0, MAX_PAGES), over: Math.max(0, items.length - MAX_PAGES) }
 }

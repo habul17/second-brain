@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Check, ChevronDown, ChevronRight, FilePlus, FileText, Folder, FolderInput, FolderPlus, Layers, Library, Pencil, Plus, Trash2 } from "lucide-react"
@@ -69,8 +69,8 @@ function useHold(onHold: () => void) {
   }
   return {
     onPointerDown: (e: React.PointerEvent) => {
-      if (e.button !== 0) return
       held.current = false
+      if (e.button !== 0) return
       start.current = { x: e.clientX, y: e.clientY }
       stop()
       timer.current = window.setTimeout(fire, 450)
@@ -83,7 +83,10 @@ function useHold(onHold: () => void) {
     onPointerLeave: stop,
     onContextMenu: (e: React.MouseEvent) => {
       e.preventDefault()
-      if (!held.current) fire()
+      if (held.current) return
+      fire()
+      // No click follows a right-click, so the next one isn't the end of a hold.
+      held.current = false
     },
     onClickCapture: (e: React.MouseEvent) => {
       if (!held.current) return
@@ -103,6 +106,9 @@ const row =
   "flex min-h-12 w-full items-center gap-2.5 rounded-lg pr-3 text-left transition-colors select-none hover:bg-accent [-webkit-touch-callout:none]"
 const indent = (depth: number) => ({ paddingLeft: 10 + depth * 22 })
 
+/** How far down the Library was when a page was opened from it, so its X leads back to the same place. */
+let leftAt = 0
+
 /** The Library: folders first, then pages, A–Z. A folder opens right here (▸/▾). Hold a folder or page for its menu. */
 export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; pages: LibraryPage[] }) {
   const router = useRouter()
@@ -112,6 +118,11 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
   const [naming, setNaming] = useState<Naming | null>(null)
   const [moving, setMoving] = useState<Moving | null>(null)
   const [deleting, setDeleting] = useState<Deleting | null>(null)
+
+  useEffect(() => {
+    if (leftAt) window.scrollTo({ top: leftAt })
+    leftAt = 0
+  }, [])
 
   const foldersIn = (parentId: string | null) => folders.filter((f) => f.parentId === parentId).sort((a, b) => byName(a.name, b.name))
   const pagesIn = (folderId: string | null) => pages.filter((p) => p.folderId === folderId).sort((a, b) => byName(a.title, b.title))
@@ -180,8 +191,8 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
 
   async function moveTo(target: string | null) {
     if (!moving) return
-    const res = moving.kind === "folder" ? await moveFolderAction(moving.id, target) : await movePageAction(moving.id, target)
-    if (!res.ok) return toast(res.error)
+    const res = await (moving.kind === "folder" ? moveFolderAction(moving.id, target) : movePageAction(moving.id, target)).catch(() => null)
+    if (!res?.ok) return toast(res?.error ?? "Couldn't move it. Check your connection.")
     if (target) setOpen(target, true)
     setMoving(null)
     router.refresh()
@@ -285,7 +296,7 @@ export function LibraryTree({ folders, pages }: { folders: LibraryFolder[]; page
       </PickSheet>
 
       <PickSheet open={!!moving} onOpenChange={(o) => !o && setMoving(null)} title="Move to" description={`Pick where ${moving?.name ?? "it"} goes`}>
-        <div className="grid max-h-[60svh] overflow-y-auto">
+        <div className="grid max-h-[60svh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
           <MoveRow label="Library" icon={Library} depth={0} here={moving?.from === null} onPick={() => moveTo(null)} />
           {moveTargets(null, 1).map(({ folder, depth }) => (
             <MoveRow key={folder.id} label={folder.name} icon={Folder} depth={depth} here={moving?.from === folder.id} onPick={() => moveTo(folder.id)} />
@@ -341,7 +352,7 @@ function FolderRow({ folder, depth, isOpen, onHold }: { folder: LibraryFolder; d
 function PageRow({ page, depth, onHold }: { page: LibraryPage; depth: number; onHold: () => void }) {
   const hold = useHold(onHold)
   return (
-    <Link href={`/p/${page.id}`} {...hold} draggable={false} className={row} style={indent(depth)}>
+    <Link href={`/p/${page.id}`} {...hold} onClick={() => (leftAt = window.scrollY)} draggable={false} className={row} style={indent(depth)}>
       <span className="w-4 shrink-0" />
       <FileText className="size-[18px] shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">{page.title}</span>

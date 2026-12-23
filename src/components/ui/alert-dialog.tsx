@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { panel, scrim } from "@/components/pen"
+import { useFocusBack } from "@/components/ui/focus-back"
 import { PenBox } from "@/components/scribbles"
 
 // "Are you sure?" pop-ups. The same look as Dialog; a tap outside doesn't close them.
@@ -20,12 +21,15 @@ function AlertDialogContent({
   children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  const focus = useFocusBack()
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay data-slot="alert-dialog-overlay" className={scrim} />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(panel, className)}
+        onOpenAutoFocus={focus.remember}
+        onCloseAutoFocus={focus.giveBack}
         {...props}
       >
         <PenBox />

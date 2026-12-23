@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, eq, isNull, max, sql } from "drizzle-orm"
+import { and, asc, eq, isNotNull, isNull, max, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { cards, notes, sections, topics } from "@/db/schema"
 import { isWeak } from "@/server/stats"
@@ -14,7 +14,7 @@ export class TopicError extends Error {}
  */
 export async function sectionTree(userId: string, sectionId?: string) {
   const inSection = sectionId ? eq(topics.sectionId, sectionId) : undefined
-  const [topicRows, noteRows] = await Promise.all([
+  const [topicRows, noteRows, archivedRows] = await Promise.all([
     db
       .select({ id: topics.id, name: topics.name, parentId: topics.parentId, sectionId: topics.sectionId })
       .from(topics)
@@ -35,9 +35,16 @@ export async function sectionTree(userId: string, sectionId?: string) {
       .leftJoin(cards, eq(cards.noteId, notes.id))
       .where(and(eq(notes.userId, userId), isNull(notes.archivedAt), inSection))
       .orderBy(asc(notes.createdAt)),
+    // Out of sight, but deleting a topic takes them too.
+    db
+      .select({ topicId: notes.topicId, n: sql<number>`count(*)::int` })
+      .from(notes)
+      .where(and(eq(notes.userId, userId), isNotNull(notes.archivedAt)))
+      .groupBy(notes.topicId),
   ])
   return topicRows.map((t) => ({
     ...t,
+    archived: archivedRows.find((a) => a.topicId === t.id)?.n ?? 0,
     notes: noteRows.filter((n) => n.topicId === t.id).map(({ topicId: _t, weak, ...n }) => ({ ...n, weak: Boolean(weak) })),
   }))
 }
@@ -55,6 +62,8 @@ export async function getTopic(userId: string, id: string) {
 
 /** A topic, or with `parentId` a subtopic. Subtopics stay one level deep and in their parent's section. */
 export async function createTopic(userId: string, sectionId: string, name: string, parentId: string | null = null) {
+  const [section] = await db.select({ id: sections.id }).from(sections).where(and(eq(sections.id, sectionId), eq(sections.userId, userId)))
+  if (!section) throw new TopicError("Section not found.")
   if (parentId) {
     const [parent] = await db
       .select({ sectionId: topics.sectionId, parentId: topics.parentId })

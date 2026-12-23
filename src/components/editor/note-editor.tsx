@@ -230,6 +230,19 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, noteId])
 
+  // Left with the Back button: the last words are still saved (or kept as a draft without internet).
+  useEffect(
+    () => () => {
+      if (!dirty.current) return
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(inputRef.current))
+      } catch {}
+      if (noteId) void save()
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
   async function done() {
     const res = await save()
     if (!res) {
@@ -297,11 +310,8 @@ export function NoteEditor({ initial, noteId, topicId: initialTopic, topics, pat
             <IconButton
               label="Cancel"
               edge="start"
+              // Words already typed wait on this device: "New note" brings them back, with Discard.
               href={cancelHref}
-              onClick={() => {
-                dirty.current = false
-                forgetDraft()
-              }}
             >
               <X />
             </IconButton>

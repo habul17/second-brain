@@ -26,7 +26,7 @@ export function PickSheet({ title, description, trigger, open, onOpenChange, chi
         <DialogTitle className="px-4">{title}</DialogTitle>
         <DialogDescription className="sr-only">{description}</DialogDescription>
         {/* relative: the choices sit above the pen box, and only they scroll. */}
-        <div className="relative grid grid-cols-[minmax(0,1fr)]">{children}</div>
+        <div className="relative -m-1 grid max-h-[calc(100svh-8rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto p-1">{children}</div>
       </DialogContent>
     </Dialog>
   )

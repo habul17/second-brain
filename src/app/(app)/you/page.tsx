@@ -45,9 +45,9 @@ export default async function YouPage() {
       <PageTitle>You</PageTitle>
 
       {/* A guest from the first 2 minutes: signing in keeps their notes (keepGuestNotes). */}
-      {user.isAnonymous && user.name === "Guest" && (
+      {user.isAnonymous && (
         <PenButton wide href="/signup" className="-my-4 justify-between">
-          Sign in to keep your {isOwner(user.id) ? "notes" : "pages"}
+          {user.name === "Guest" ? "Sign in to keep your pages" : "Create an account"}
           <Chevron />
         </PenButton>
       )}

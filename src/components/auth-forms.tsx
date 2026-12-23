@@ -4,8 +4,10 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowRight } from "lucide-react"
+import { toast } from "sonner"
 import { seedDemoAction } from "@/actions/start"
 import { authClient } from "@/lib/auth-client"
+import { withNext } from "@/lib/next-path"
 import { ErrorText, Field, PenButton, Spinner, TextLink } from "@/components/kit"
 import { Underline } from "@/components/scribbles"
 
@@ -28,18 +30,37 @@ function Screen({ title, subtitle, children }: { title: string; subtitle?: React
   )
 }
 
+/** The login server's answers, in plain words. */
+const SAY: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "That email or password isn't right.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "This email has an account already. Log in instead.",
+  INVALID_EMAIL: "That email doesn't look right.",
+  VALIDATION_ERROR: "That email doesn't look right.",
+  PASSWORD_TOO_SHORT: "Use 8 or more characters.",
+  PASSWORD_TOO_LONG: "Use 128 characters or fewer.",
+}
+
+type Failed = { message?: string; code?: string; status?: number }
+const say = (e: Failed) => SAY[e.code ?? ""] ?? (e.status === 429 ? "Too many tries. Wait a minute, then try again." : "Something went wrong. Try again.")
+
 function useSubmit() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  async function run(fn: () => Promise<{ error?: { message?: string; code?: string } | null } | void>) {
+  async function run(fn: () => Promise<{ error?: Failed | null } | void>) {
     setPending(true)
     setError(null)
     try {
       const res = await fn()
-      if (res && res.error) setError(res.error.message ?? "Something went wrong. Try again.")
-      return res
-    } finally {
+      // It worked: the button stays busy until the next screen is there, so a second tap can't send it again.
+      if (!res?.error) return res
+      setError(say(res.error))
       setPending(false)
+      return res
+    } catch {
+      const message = "Couldn't connect. Check your connection."
+      setError(message)
+      setPending(false)
+      return { error: { message } }
     }
   }
   return { pending, error, setError, run }
@@ -67,9 +88,14 @@ function DemoLink() {
   const { pending, error, run } = useSubmit()
 
   async function start() {
-    const res = await run(() => authClient.signIn.anonymous())
-    if (res && !res.error) {
+    const res = await run(async () => {
+      const signedIn = await authClient.signIn.anonymous()
+      // Already signed in from an earlier try: only the sample pages are left.
+      if (signedIn.error && signedIn.error.code !== "ANONYMOUS_USERS_CANNOT_SIGN_IN_AGAIN_ANONYMOUSLY") return signedIn
       await seedDemoAction()
+      return { error: null }
+    })
+    if (res && !res.error) {
       router.replace("/")
       router.refresh()
     }
@@ -90,13 +116,16 @@ function DemoLink() {
   )
 }
 
-function SocialButtons({ providers }: { providers: Providers }) {
+function SocialButtons({ providers, next }: { providers: Providers; next: string }) {
   const [busy, setBusy] = useState<string | null>(null)
   if (!providers.google && !providers.github) return null
 
   async function signIn(provider: "google" | "github") {
     setBusy(provider)
-    await authClient.signIn.social({ provider, callbackURL: "/" })
+    const res = await authClient.signIn.social({ provider, callbackURL: next }).catch(() => null)
+    if (res && !res.error) return
+    setBusy(null)
+    toast("Couldn't connect. Check your connection.")
   }
 
   return (
@@ -126,25 +155,22 @@ function Submit({ pending, children }: { pending: boolean; children: ReactNode }
 /** Who's signing in: a guest from the first 2 minutes (their notes are kept), someone in the demo, or a visitor. */
 type Visitor = "guest" | "demo" | null
 
-export function LoginForm({ providers, canReset, visitor = null }: { providers: Providers; canReset: boolean; visitor?: Visitor }) {
-  const router = useRouter()
+export function LoginForm({ providers, canReset, visitor = null, next = "/" }: { providers: Providers; canReset: boolean; visitor?: Visitor; next?: string }) {
   const { pending, error, run } = useSubmit()
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     const res = await run(() =>
-      authClient.signIn.email({ email: String(form.get("email")), password: String(form.get("password")), callbackURL: "/" }),
+      authClient.signIn.email({ email: String(form.get("email")), password: String(form.get("password")) }),
     )
-    if (res && !res.error) {
-      router.replace("/")
-      router.refresh()
-    }
+    // A full page load (as before, when Better Auth did it): nothing of the last person stays in the app's memory.
+    if (res && !res.error) window.location.replace(next)
   }
 
   return (
     <Screen title="Pick up where you left off">
-      <form onSubmit={onSubmit} className="grid gap-5.5">
+      <form method="post" onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <Field
           label="Password"
@@ -163,10 +189,10 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
         <ErrorText>{error}</ErrorText>
         <Submit pending={pending}>Log in</Submit>
       </form>
-      <SocialButtons providers={providers} />
+      <SocialButtons providers={providers} next={next} />
       <p className="mt-3 text-muted-foreground">
         No account yet?{" "}
-        <TextLink href="/signup" className="text-foreground">
+        <TextLink href={withNext("/signup", next)} className="text-foreground">
           Create one
         </TextLink>
       </p>
@@ -176,7 +202,7 @@ export function LoginForm({ providers, canReset, visitor = null }: { providers: 
   )
 }
 
-export function SignupForm({ providers, visitor = null }: { providers: Providers; visitor?: Visitor }) {
+export function SignupForm({ providers, visitor = null, next = "/" }: { providers: Providers; visitor?: Visitor; next?: string }) {
   const router = useRouter()
   const { pending, error, run } = useSubmit()
 
@@ -188,28 +214,27 @@ export function SignupForm({ providers, visitor = null }: { providers: Providers
         name: String(form.get("name")),
         email: String(form.get("email")),
         password: String(form.get("password")),
-        callbackURL: "/",
       }),
     )
     if (res && !res.error) {
-      router.replace("/")
+      router.replace(next)
       router.refresh()
     }
   }
 
   return (
     <Screen title={visitor === "guest" ? "Keep your pages" : "Start your second brain"}>
-      <form onSubmit={onSubmit} className="grid gap-5.5">
+      <form method="post" onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Name" name="name" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <Field label="Password (8 or more characters)" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>
         <Submit pending={pending}>Create account</Submit>
       </form>
-      <SocialButtons providers={providers} />
+      <SocialButtons providers={providers} next={next} />
       <p className="mt-3 text-muted-foreground">
         Have an account?{" "}
-        <TextLink href="/login" className="text-foreground">
+        <TextLink href={withNext("/login", next)} className="text-foreground">
           Log in
         </TextLink>
       </p>
@@ -247,7 +272,7 @@ export function ForgotPasswordForm() {
 
   return (
     <Screen title="Get a reset link">
-      <form onSubmit={onSubmit} className="grid gap-5.5">
+      <form method="post" onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         <ErrorText>{error}</ErrorText>
         <Submit pending={pending}>Send reset link</Submit>
@@ -257,20 +282,30 @@ export function ForgotPasswordForm() {
   )
 }
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ signedIn }: { signedIn: boolean }) {
   const router = useRouter()
   const params = useSearchParams()
   const token = params.get("token")
   const { pending, error, run } = useSubmit()
+  const [expired, setExpired] = useState(!token || Boolean(params.get("error")))
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const newPassword = String(new FormData(e.currentTarget).get("password"))
     const res = await run(() => authClient.resetPassword({ newPassword, token: token ?? "" }))
-    if (res && !res.error) router.push("/login")
+    if (!res) return
+    if (res.error) {
+      // Used already, or older than an hour.
+      if ("code" in res.error && res.error.code === "INVALID_TOKEN") setExpired(true)
+      return
+    }
+    // Every login of this account has just ended, this one too. A guest stays signed in: logging in keeps their pages.
+    if (signedIn) await authClient.signOut().catch(() => {})
+    toast("New password saved. Log in with it.")
+    router.replace("/login")
   }
 
-  if (!token || params.get("error")) {
+  if (expired) {
     return (
       <Screen title="This link has expired">
         <PenButton main wide href="/forgot-password">
@@ -282,7 +317,7 @@ export function ResetPasswordForm() {
 
   return (
     <Screen title="Choose a new password">
-      <form onSubmit={onSubmit} className="grid gap-5.5">
+      <form method="post" onSubmit={onSubmit} className="grid gap-5.5">
         <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         <ErrorText>{error}</ErrorText>
         <Submit pending={pending}>Save password</Submit>

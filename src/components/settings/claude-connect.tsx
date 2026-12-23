@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import { createApiKeyAction, revokeApiKeyAction } from "@/actions/settings"
 import { CopyButton } from "@/components/copy-button"
 import { ConfirmDelete } from "@/components/section-actions"
@@ -83,6 +84,8 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
       const device = /Mac/.test(navigator.userAgent) ? "Mac" : /Windows/.test(navigator.userAgent) ? "Windows" : "Linux"
       setNewKey(await createApiKeyAction(`Claude Code (${device})`))
       router.refresh()
+    } catch {
+      toast("Couldn't make a key. Check your connection.")
     } finally {
       setCreating(false)
     }
@@ -144,7 +147,11 @@ function ClaudeConnect({ keys, mcpUrl, pages }: { keys: Key[]; mcpUrl: string; p
         title={`Remove "${revoking?.name}"?`}
         description={`Claude stops being able to save ${pages ? "pages" : "notes"} with this key. You can make a new one any time.`}
         onConfirm={async () => {
-          if (revoking) await revokeApiKeyAction(revoking.id)
+          if (revoking) {
+            await revokeApiKeyAction(revoking.id)
+            // The key on screen was this one: it no longer works, so "Make a key" is back.
+            if (newKey?.startsWith(revoking.prefix)) setNewKey(null)
+          }
           router.refresh()
         }}
       />
