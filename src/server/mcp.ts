@@ -32,7 +32,7 @@ gist (every note): the main idea in at most 3 lines, each on its own line, each 
 The 5 steps (fill all of them)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].
 2. animate: 3 to 8 frames that play one after another, so the idea happens step by step: a request moving between browser and server, or a DSA problem's pointers or table changing on an example. Each frame is a small Mermaid flowchart or sequence diagram of the whole picture so far (the last frame plus one new part), with short labels and no styles, and one plain caption sentence.
-3. code: snippets worth typing out, each with one short line note per important part.
+3. code: snippets worth typing out, each with one short line note per important part. Group lines that belong together, with exactly one empty line between groups and none inside a group. The same goes for code in understand, starterCode and solution.
 4. sayIt (Markdown): the answer to say out loud in an interview, short like a real FAANG answer: 2 sentences for a concept or pattern ("X is ..., and we use it because ..." then one example or the complexity); for a problem, the 5 short lines (clarify, example, brute force, better way, "Should I code it?"). Wrap the words interviewers listen for in **bold**.
    keyPoints: 3 to 7 short, specific points the spoken answer must hit. Reviews grade the user's answer against them.
 5. questions: 3 or 4 questions on the idea, each from a different angle, with answers.

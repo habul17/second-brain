@@ -170,7 +170,7 @@ export function ProblemCard({ item, recall, allPatterns, onReveal, onDone }: { i
           </div>
           {recall.keyLines.trim() &&
             (more ? (
-              <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[2.4]">
+              <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[1.8]">
                 <code dangerouslySetInnerHTML={{ __html: colour(recall.keyLines) }} />
               </pre>
             ) : (

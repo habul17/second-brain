@@ -400,7 +400,7 @@ function CodeSteps({ note }: { note: Note }) {
       {steps.map((step, i) => (
         <div key={i} className="grid min-w-0 gap-1.5">
           <GroupLabel>{step.label}</GroupLabel>
-          <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[2.4]">
+          <pre style={SOFT} className="code-block overflow-x-auto font-mono text-sm leading-[1.8]">
             <code dangerouslySetInnerHTML={{ __html: colour(step.code) }} />
           </pre>
           {step.notes.length > 0 && (

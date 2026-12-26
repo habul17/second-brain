@@ -46,7 +46,7 @@ export const noteFields = {
     .array(
       z.object({
         file: z.string().trim().min(1).describe('File name or label, e.g. "auth.ts" or "solution.cpp"'),
-        code: z.string().min(1),
+        code: z.string().min(1).describe("Group lines that belong together, with exactly one empty line between groups and none inside a group."),
         notes: z.array(z.string()).default([]).describe("One short line per important part of the code"),
       }),
     )
@@ -71,7 +71,7 @@ export const noteFields = {
   link: z.string().trim().nullable().describe("DSA problem only: LeetCode (or other) URL."),
   patterns: z.array(z.string()).describe("DSA problem only: titles of the pattern notes it uses."),
   starterCode: z.string().describe("DSA problem only: C++ starting point (class Solution with the empty method)."),
-  solution: z.string().describe("DSA problem only: the full C++ solution (class Solution …)."),
+  solution: z.string().describe("DSA problem only: the full C++ solution (class Solution …). Group lines that belong together, with exactly one empty line between groups and none inside a group."),
   harness: z
     .string()
     .describe(
