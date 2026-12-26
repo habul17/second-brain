@@ -265,6 +265,8 @@
 }
 .code-block .sh__token--keyword { font-weight: 700; }
 .code-block .sh__token--comment { font-style: italic; }
+/* A note's Understand: the same soft colours as its Code part (SOFT in src/lib/code-colour.ts), in dark mode. */
+.dark .note-calm .code-block { --sh-keyword: oklch(0.8 0.09 250); --sh-class: oklch(0.85 0.09 85); --sh-type: oklch(0.84 0.08 165); }
 
 /* Line numbers for read-only code with no box around it (review compare step). */
 .code-lines { counter-reset: ln; }

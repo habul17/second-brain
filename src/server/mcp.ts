@@ -27,7 +27,7 @@ Where it goes
 - Call list_sections. Put the note in the right section (e.g. Dev, DSA, AI).
 - Topics can have one level of subtopics, written "React › Hooks". Reuse an existing topic or subtopic when it fits; otherwise name a new short one (it is created for you).
 
-gist (every note): the main idea in at most 3 lines, each on its own line, each at most 8 words. How it works, not the interview words. For a problem: the problem in one line. A note opens on the gist and the sayIt; everything else sits under "More". Keep both short: the user has ADHD.
+gist (every note): the main idea in at most 3 lines, each on its own line, each at most 8 words. How it works, not the interview words. For a problem: the problem in one line. A note opens straight on understand (a problem first shows its two ways: pattern, time and space); code and sayIt open from two icons at the top. So the first lines of understand must give the core idea. Keep it short: the user has ADHD.
 
 The 5 steps (fill all of them)
 1. understand (Markdown): everything needed to fully get it after one read. Plain words first, then an analogy, steps, a table or a \`\`\`mermaid diagram where they help, and a small example. Link related notes with [[Exact note title]].

@@ -5,7 +5,7 @@ import Link from "next/link"
 import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
-import { highlight } from "sugar-high"
+import { colour } from "@/lib/code-colour"
 import { cn } from "cn"
 import type { Link as MdLink, Parent, PhrasingContent, Root } from "mdast"
 import { ChevronDown } from "lucide-react"
@@ -226,7 +226,7 @@ export function Markdown({ children, linkMap = {}, pageLinks = false, mode = "bo
       if (language || text.includes("\n")) {
         return (
           <pre className="code-block">
-            <code dangerouslySetInnerHTML={{ __html: highlight(text.replace(/\n$/, "")) }} />
+            <code dangerouslySetInnerHTML={{ __html: colour(text.replace(/\n$/, "")) }} />
           </pre>
         )
       }

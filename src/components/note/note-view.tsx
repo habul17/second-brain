@@ -1,15 +1,16 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useLayoutEffect, useRef } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ChevronLeft, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
+import { BookOpen, CodeXml, Ellipsis, ExternalLink, Pencil, Square, Volume2, X } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "cn"
 import { archiveNotesAction, unarchiveNotesAction } from "@/actions/library"
 import { Markdown, speakable } from "@/components/markdown"
 import { archiveWithUndo } from "@/components/note/archive"
 import { WithInfo } from "@/components/info"
-import { Chevron, FocusScreen, GroupLabel, IconButton, PageTitle, QuietButton, Row, Rows, SectionHeading } from "@/components/kit"
+import { FocusScreen, GroupLabel, IconButton, PageTitle, QuietButton, SectionHeading } from "@/components/kit"
 import { PenBox } from "@/components/scribbles"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { colour, SOFT } from "@/lib/code-colour"
@@ -18,67 +19,83 @@ import type { Recall } from "@/db/schema"
 import type { FullNote, Note } from "@/server/notes"
 import { AnimateStep } from "./animate-step"
 
-type PartKey = "say" | "understand" | "code"
-
-const PART_LABEL: Record<PartKey, string> = { say: "Out loud", understand: "Understand", code: "Code" }
+type PartKey = "say" | "code"
+type View = "understand" | PartKey
 
 /**
- * Reading a note: one short screen. The title, the main idea (a problem: its two ways), what you'd say in an interview,
- * and a quiet "More". More shows up to 3 rows; each opens on its own screen (?part=…), so the phone's back gesture
- * returns here. Focus mode (data-focus): the top bar and tabs hide.
+ * Reading a note: it opens straight on Understand, the diagram at its end. A problem keeps its two ways at the top.
+ * One top bar on every screen of the note: Understand, Code and Out loud, the one you're on in white. Code and
+ * Out loud open as ?part=… on top of Understand, so the phone's back gesture always returns to it, where you were
+ * reading. Focus mode (data-focus): the app's own top bar and tabs hide.
  */
 export function NoteView({ full }: { full: FullNote }) {
   const { note, linkMap } = full
   const params = useSearchParams()
-  const [moreOpen, setMoreOpen] = useState(false)
-  // True once a row was opened from here, so ‹ can step back in history instead of adding to it.
+  // True once Code or Out loud was opened from Understand, so going back steps back in history instead of adding to it.
   const pushed = useRef(false)
+  // Where Understand was scrolled to when a part opened: coming back returns there.
+  const readAt = useRef(0)
   const ways = note.kind === "problem" && note.recall ? note.recall : null
-  // The answer sits under More for a problem (5 lines), and for an old long answer; a short one is on the front.
-  const sayInMore = note.kind === "problem" || words(note.sayIt) > 60
-  const rows = partsOf(note, sayInMore)
+  const parts = partsOf(note)
   const raw = params.get("part")
-  const part = rows.includes(raw as PartKey) ? (raw as PartKey) : null
+  const part = parts.includes(raw as PartKey) ? (raw as PartKey) : null
+  const view: View = part ?? "understand"
 
-  function open(key: PartKey) {
-    pushed.current = true
-    window.history.pushState(null, "", `?part=${key}`)
-    window.scrollTo({ top: 0 })
+  const shown = useRef(part)
+  useLayoutEffect(() => {
+    if (shown.current === part) return
+    shown.current = part
+    window.scrollTo({ top: part ? 0 : readAt.current, behavior: "instant" })
+  }, [part])
+
+  function go(to: View) {
+    if (to === view) return
+    if (to === "understand") {
+      if (pushed.current) window.history.back()
+      else window.history.replaceState(null, "", window.location.pathname)
+    } else if (view === "understand") {
+      pushed.current = true
+      readAt.current = window.scrollY
+      window.history.pushState(null, "", `?part=${to}`)
+    } else {
+      // From Code to Out loud or back: one step over Understand, never a pile of steps.
+      window.history.replaceState(null, "", `?part=${to}`)
+    }
   }
-  function back() {
-    if (pushed.current) window.history.back()
-    else window.history.replaceState(null, "", window.location.pathname)
-    window.scrollTo({ top: 0 })
-  }
+
+  const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
+  const tab = (to: View, label: string, icon: React.ReactNode) => (
+    <IconButton label={label} aria-current={view === to ? "page" : undefined} onClick={() => go(to)} className={cn(view === to && "text-foreground")}>
+      {icon}
+    </IconButton>
+  )
+  const header = (
+    <>
+      <IconButton label="Close" edge="start" href={topicHref}>
+        <X />
+      </IconButton>
+      <div className="flex items-center">
+        {tab("understand", "Understand", <BookOpen />)}
+        {parts.includes("code") && tab("code", "Code", <CodeXml />)}
+        {parts.includes("say") && tab("say", "Out loud", <Volume2 />)}
+        <NoteMore note={note} />
+      </div>
+    </>
+  )
 
   if (part) {
     return (
-      <FocusScreen
-        header={
-          <div className="flex min-w-0 items-center gap-1">
-            <IconButton label="Back" edge="start" onClick={back}>
-              <ChevronLeft className="size-6" />
-            </IconButton>
-            <p className="truncate text-muted-foreground">{note.title}</p>
-          </div>
-        }
-      >
+      <FocusScreen header={header}>
         <div key={part} className="enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
-          <div className="flex items-center gap-1">
-            <PageTitle>{PART_LABEL[part]}</PageTitle>
-            {part === "say" && <Listen text={note.sayIt} />}
-          </div>
-          {part === "say" && <SayIt note={note} linkMap={linkMap} />}
-          {part === "understand" && (
-            <>
-              <Understand note={note} linkMap={linkMap} problems={full.problems} />
-              {note.animate.length > 0 && (
-                <div className="grid min-w-0 gap-4">
-                  <SectionHeading>Diagram</SectionHeading>
-                  <AnimateStep frames={note.animate} />
-                </div>
-              )}
-            </>
+          <PageTitle>{note.title}</PageTitle>
+          {part === "say" && (
+            <div className="grid min-w-0 gap-3">
+              <div className="flex items-center gap-1">
+                <GroupLabel>Out loud</GroupLabel>
+                <Listen text={note.sayIt} />
+              </div>
+              <SayIt note={note} linkMap={linkMap} />
+            </div>
           )}
           {part === "code" && <CodeSteps note={note} />}
         </div>
@@ -86,19 +103,9 @@ export function NoteView({ full }: { full: FullNote }) {
     )
   }
 
-  const topicHref = `/s/${full.section.id}#t-${full.topic.id}`
+  const explained = Boolean(note.understand.trim() || note.statement.trim() || note.signals.length || full.problems.length)
   return (
-    <FocusScreen
-      className="gap-12"
-      header={
-        <>
-          <IconButton label="Close" edge="start" href={topicHref}>
-            <X />
-          </IconButton>
-          <NoteMore note={note} />
-        </>
-      }
-    >
+    <FocusScreen className="gap-10" header={header}>
       <div className="grid min-w-0 gap-5">
         <PageTitle>{note.title}</PageTitle>
         {note.archivedAt && (
@@ -106,68 +113,42 @@ export function NoteView({ full }: { full: FullNote }) {
             <p className="text-sm text-muted-foreground">Archived</p>
           </WithInfo>
         )}
-        <Lines text={gistOf(note)} />
         {ways && <Ways recall={ways} />}
-        {!gistOf(note) && !ways && <Empty noteId={note.id} what="No main idea yet." />}
       </div>
 
-      {!sayInMore && note.sayIt.trim() && <SayIt note={note} linkMap={linkMap} label />}
+      {explained ? (
+        <Understand note={note} linkMap={linkMap} problems={full.problems} />
+      ) : note.gist.trim() ? (
+        // An old note with only its main idea: those lines, rather than an empty page.
+        <Lines text={note.gist} />
+      ) : (
+        <Empty noteId={note.id} what="No explanation yet." />
+      )}
 
-      {rows.length > 0 &&
-        (moreOpen ? (
-          <Rows className="enter -mt-4">
-            {rows.map((key) => (
-              <Row key={key} label={PART_LABEL[key]} onClick={() => open(key)}>
-                <Chevron />
-              </Row>
-            ))}
-          </Rows>
-        ) : (
-          <QuietButton onClick={() => setMoreOpen(true)} className="-mt-4">
-            More
-          </QuietButton>
-        ))}
+      {note.animate.length > 0 && (
+        <div className="grid min-w-0 gap-4">
+          <SectionHeading>Diagram</SectionHeading>
+          <AnimateStep frames={note.animate} />
+        </div>
+      )}
     </FocusScreen>
   )
 }
 
-/** The rows under More, at most 3, only the parts the note has. A problem's answer sits here; a concept's is on the front. */
-function partsOf(note: Note, sayInMore: boolean): PartKey[] {
+/** The icons in the top bar: only the parts the note has. */
+function partsOf(note: Note): PartKey[] {
   const keys: PartKey[] = []
-  if (sayInMore && note.sayIt.trim()) keys.push("say")
-  if (note.understand.trim() || note.statement.trim() || note.animate.length || note.signals.length) keys.push("understand")
   if (note.code.length || note.solution.trim()) keys.push("code")
+  if (note.sayIt.trim()) keys.push("say")
   return keys
 }
 
-/** The first sentence of the first plain paragraph (no heading, list, table, code or diagram). */
-function firstSentence(markdown: string) {
-  const block = markdown
-    .trim()
-    .split(/\n\s*\n/)
-    .find((b) => !/^\s*(#|[-*+] |\d+\. |\||```|>)/.test(b))
-  return block?.trim().match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? block?.trim() ?? ""
-}
-
-/** The main idea: the gist, else (a problem) its one-line summary, else the explanation's first sentence. */
-const words = (t: string) => t.split(/\s+/).filter(Boolean).length
-
-function gistOf(note: Note) {
-  return (
-    note.gist.trim() ||
-    (note.recall ? firstSentence(note.recall.summary) : "") ||
-    (note.kind === "problem" ? firstSentence(note.statement) : "") ||
-    firstSentence(note.understand)
-  )
-}
-
-/** Short lines, each on its own line. One long line is split at its sentences. */
+/** Short lines, each on its own line. */
 function Lines({ text }: { text: string }) {
-  if (!text) return null
-  const lines = text.includes("\n") ? text.split("\n") : text.split(/(?<=[.!?])\s+/)
   return (
     <div className="grid gap-2 text-lg leading-relaxed">
-      {lines
+      {text
+        .split("\n")
         .map((l) => l.trim())
         .filter(Boolean)
         .map((l, i) => (
@@ -185,7 +166,7 @@ const pretty = (v: string) => v.replace(/\^2/g, "²").replace(/\^3/g, "³")
 function Ways({ recall }: { recall: Recall }) {
   const rows = [...(recall.brute ? [{ label: "Brute", way: recall.brute }] : []), { label: recall.brute ? "Better" : "Way", way: recall.better }]
   return (
-    <div className="mt-2 grid gap-5">
+    <div className="grid gap-5">
       {rows.map(({ label, way }) => (
         <div key={label} className="grid gap-0.5 text-lg leading-relaxed">
           <p>
@@ -451,16 +432,10 @@ function Listen({ text }: { text: string }) {
   )
 }
 
-/** The interview answer. With label: a small "Out loud" and the speaker above it (the front of a note). */
-function SayIt({ note, linkMap, label = false }: { note: Note; linkMap: Record<string, string>; label?: boolean }) {
+/** The interview answer. */
+function SayIt({ note, linkMap }: { note: Note; linkMap: Record<string, string> }) {
   return (
     <div className="grid min-w-0 gap-3">
-      {label && (
-        <div className="flex items-center gap-1">
-          <GroupLabel>Out loud</GroupLabel>
-          <Listen text={note.sayIt} />
-        </div>
-      )}
       <Markdown linkMap={linkMap} className="note-calm max-w-[65ch] [&_strong]:text-foreground">
         {/* Each [pause] starts a new line, so every step of the answer sits on its own line. */}
         {note.sayIt.replace(/\s*\[pause\]\s*/gi, "\n\n")}
