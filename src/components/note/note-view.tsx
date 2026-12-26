@@ -86,10 +86,10 @@ export function NoteView({ full }: { full: FullNote }) {
   if (part) {
     return (
       <FocusScreen header={header}>
-        <div key={part} className="enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
+        <div key={part} className="enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12">
           <PageTitle>{note.title}</PageTitle>
           {part === "say" && (
-            <div className="grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-4">
               <div className="flex items-center gap-1">
                 <GroupLabel>Out loud</GroupLabel>
                 <Listen text={note.sayIt} />
@@ -105,7 +105,7 @@ export function NoteView({ full }: { full: FullNote }) {
 
   const explained = Boolean(note.understand.trim() || note.statement.trim() || note.signals.length || full.problems.length)
   return (
-    <FocusScreen className="gap-10" header={header}>
+    <FocusScreen className="gap-12" header={header}>
       <div className="grid min-w-0 gap-5">
         <PageTitle>{note.title}</PageTitle>
         {note.archivedAt && (
@@ -166,7 +166,7 @@ const pretty = (v: string) => v.replace(/\^2/g, "²").replace(/\^3/g, "³")
 function Ways({ recall }: { recall: Recall }) {
   const rows = [...(recall.brute ? [{ label: "Brute", way: recall.brute }] : []), { label: recall.brute ? "Better" : "Way", way: recall.better }]
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       {rows.map(({ label, way }) => (
         <div key={label} className="grid gap-0.5 text-lg leading-relaxed">
           <p>
@@ -396,7 +396,7 @@ function Understand({ note, linkMap, problems }: { note: Note; linkMap: Record<s
 function CodeSteps({ note }: { note: Note }) {
   const steps = [...note.code.map((c) => ({ label: c.file, code: c.code, notes: c.notes ?? [] })), ...(note.kind === "problem" && note.solution.trim() ? [{ label: "Solution", code: note.solution, notes: [] }] : [])]
   return (
-    <div className="grid gap-9">
+    <div className="grid gap-12">
       {steps.map((step, i) => (
         <div key={i} className="grid min-w-0 gap-1.5">
           <GroupLabel>{step.label}</GroupLabel>
@@ -404,7 +404,7 @@ function CodeSteps({ note }: { note: Note }) {
             <code dangerouslySetInnerHTML={{ __html: colour(step.code) }} />
           </pre>
           {step.notes.length > 0 && (
-            <ul className="mt-1 grid gap-2 text-sm leading-relaxed text-muted-foreground">
+            <ul className="mt-2 grid gap-3 text-sm leading-relaxed text-muted-foreground">
               {step.notes.map((n, j) => (
                 <li key={j} className="flex gap-3">
                   <span>–</span>
